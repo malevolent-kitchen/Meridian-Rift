@@ -57,7 +57,10 @@
 		if(isnull(target_bodypart)) // Not every body configuration has a bodypart in every zone, even as a stump
 			continue
 		limbs_changed = TRUE
-		target_bodypart.bodypart_flags = initial(target_bodypart.bodypart_flags) // Reset bodypart flags so stumps can clear out when we select 'None'
+		// A stump took the limb's place, so we need a new limb when we select 'None'
+		if(IS_STUMP(target_bodypart) && target.regenerate_limb(body_zone))
+			target_bodypart = target.get_bodypart(body_zone)
+		target_bodypart.bodypart_flags = initial(target_bodypart.bodypart_flags)
 		target_bodypart.bodyshape      = initial(target_bodypart.bodyshape)
 		target_bodypart.limb_id        = initial(target_bodypart.limb_id)
 		target_bodypart.is_dimorphic   = initial(target_bodypart.is_dimorphic)
@@ -131,6 +134,10 @@
 			"species_whitelist"  = LAZYLISTDUPLICATE(augment.species_whitelist),
 			"ckey_whitelist"     = LAZYLISTDUPLICATE(augment.ckey_whitelist),
 		)
+		// Most of these don't apply to most items, so they're only there where they do.
+		for(var/key, value in entry.Copy())
+			if(isnull(value))
+				entry -= key
 		// The augments editor tints a brand finish's try-on with the skin when a styled augment draws greyscale.
 		if(limb_augment?.uses_robotic_styles && limb_augment.uses_greyscale)
 			entry["uses_greyscale"] = TRUE
@@ -319,7 +326,8 @@
 	// them by species/mismatched parts with the details marking_info sends once per marking.
 	data["marking_choices"]  = GLOB.body_markings_per_limb
 	data["marking_info"]     = build_marking_info()
-	data["marking_icons"] = custom_sprite_marking_icons()
+	// The client already knows the zones and choices. Send the shared suffix only once per name.
+	data["marking_icon_ids"] = custom_sprite_marking_icon_ids()
 	data["marking_presets"]  = build_marking_presets()
 	data["max_markings"]     = MAXIMUM_MARKINGS_PER_LIMB
 

@@ -1,0 +1,421 @@
+// THIS IS AN APHELION UI FILE
+@use 'sass:list';
+@use 'sass:math';
+
+$steel: #17181c;
+$picture: 870px 459px;
+
+.Visuals__room {
+  --lamp: var(--room-neon);
+  --light: color-mix(in srgb, var(--lamp), #fff 55%);
+
+  position: relative;
+  height: 439px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #000;
+  border-bottom: 1px solid var(--aug-line);
+
+  .theme-meridian_aphelion & {
+    --lamp: var(--room-hot);
+  }
+
+  .airlock,
+  i {
+    position: absolute;
+    inset: 0;
+  }
+
+  // The light blends with what's in here. The lamps stay out of it, so that a
+  // flicker doesn't draw the airlock again.
+  .airlock {
+    isolation: isolate;
+  }
+
+  // It opens from the middle, as other rooms' chambers do. Theirs are clipped,
+  // which would draw all of it again for each frame.
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 50%;
+    background: var(--aug-bg);
+    pointer-events: none;
+    animation: airlock-show 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  &::after {
+    --off: 100%;
+
+    inset: 50% 0 0;
+  }
+
+  // The left leaf reaches a pixel under the right one, so no seam shows.
+  .door {
+    --away: -186px;
+
+    inset: 48px 432px 47px 240px;
+    background:
+      linear-gradient(180deg, #0005, #0000 120px),
+      var(--preview-background);
+
+    &.is-right {
+      --away: 186px;
+
+      inset: 48px 240px 47px 433px;
+    }
+  }
+
+  .floor {
+    inset: 393px 180px 0;
+    background: var(--preview-background);
+  }
+
+  .walls,
+  .light {
+    inset: 0 auto auto -2px;
+    width: 870px;
+    height: 441px;
+  }
+
+  .walls {
+    background: var(--mr-px-airlock, none) 0 0 / #{$picture};
+    image-rendering: pixelated;
+  }
+
+  // All but the door, whose paint stays as picked.
+  .light {
+    background: var(--light);
+    mix-blend-mode: multiply;
+    clip-path: path(
+      evenodd,
+      'M0 0H870V441H0zM254 393V91L288 57H582L616 91V393z'
+    );
+  }
+
+  .lamp {
+    inset: 0 433px 0 0;
+    pointer-events: none;
+
+    &.is-right {
+      inset: 0 0 0 433px;
+      transform: scaleX(-1);
+    }
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+    }
+
+    &::before {
+      inset: 106px auto auto 220px;
+      width: 9px;
+      height: 258px;
+      background:
+        linear-gradient(180deg, $steel 6px, #0000 0 252px, $steel 0),
+        linear-gradient(90deg, var(--light) 3px, #fff 0 6px, var(--light) 0);
+      background-clip: padding-box;
+      border-inline: 6px solid #0000;
+      box-sizing: content-box;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    &::after {
+      inset: 0;
+      background: linear-gradient(90deg, #000 70%, #0000);
+      clip-path: path('M0 0H433V57H286L252 91V392H433V439H0z');
+      opacity: 0;
+    }
+
+    &.is-flickering::after {
+      animation: airlock-flicker 0.28s;
+    }
+  }
+
+  &.is-unlit .lamp::before {
+    background: #55585f content-box;
+  }
+}
+
+@keyframes airlock-show {
+  to {
+    transform: translateY(var(--off, -100%));
+  }
+}
+
+@keyframes airlock-flicker {
+  25% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 0;
+  }
+
+  87% {
+    opacity: 0.4;
+  }
+}
+
+// MARK: Deleting a character
+// Has to match SPACING in Room.tsx.
+$spacing: 2.2s;
+
+@function arms($colours...) {
+  $shadows: ();
+  @for $i from 1 through list.length($colours) {
+    $at: $i * 3px;
+    $colour: list.nth($colours, $i);
+    $shadows: list.join(
+      $shadows,
+      (0 (-$at) $colour, $at 0 $colour, 0 $at $colour, (-$at) 0 $colour),
+      comma
+    );
+  }
+  @return $shadows;
+}
+
+.Visuals__room.is-open {
+  animation: airlock-alarm 2s step-end;
+
+  .door {
+    animation: airlock-door $spacing;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 15px;
+      background:
+        linear-gradient(90deg, #0000 9px, #0b0b0d 0),
+        repeating-linear-gradient(135deg, #b98a2e 0 8px, $steel 0 16px);
+      opacity: 0;
+      animation: airlock-tape $spacing linear;
+    }
+
+    &.is-right::after {
+      inset: 0 auto 0 0;
+      transform: scaleX(-1);
+    }
+  }
+
+  .space {
+    inset: 48px 240px 47px;
+    overflow: hidden;
+    background: #020207;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      width: 3px;
+      height: 3px;
+    }
+
+    &::before {
+      margin: -3px;
+      box-shadow:
+        180px 225px #454b68,
+        363px 309px #8d95b5,
+        180px 207px #454b68,
+        234px 84px #cfe0ff,
+        315px 207px #8d95b5,
+        249px 246px #454b68,
+        78px 48px #8d95b5,
+        123px 66px #fff,
+        213px 321px #5d6484,
+        252px 27px #5d6484,
+        159px 183px #5d6484,
+        291px 246px #5d6484,
+        69px 249px #fff,
+        327px 213px #fff,
+        30px 24px #cfe0ff,
+        345px 102px #5d6484,
+        18px 309px #8d95b5,
+        132px 180px #5d6484,
+        330px 87px #5d6484,
+        96px 255px #ffe9c4,
+        198px 12px #5d6484,
+        39px 186px #5d6484,
+        114px 168px #5d6484,
+        366px 333px #fff,
+        279px 108px #ffe9c4,
+        300px 99px #5d6484,
+        117px 21px #fff,
+        225px 306px #fff,
+        162px 51px #454b68,
+        120px 159px #fff,
+        15px 273px #fff,
+        90px 90px #fff,
+        189px 156px #5d6484,
+        159px 171px #fff;
+    }
+
+    &::after {
+      left: 294px;
+      top: 72px;
+      background: #fff;
+      animation: airlock-twinkle $spacing step-end both;
+    }
+  }
+
+  .sill {
+    inset: 375px 240px 46px;
+    background:
+      linear-gradient(var(--light) 0 0),
+      var(--mr-px-airlock, none) -242px -441px / #{$picture},
+      var(--preview-background);
+    background-blend-mode: multiply, normal, normal;
+    image-rendering: pixelated;
+  }
+}
+
+.Visuals__spaced {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: 279px 122px;
+  animation: airlock-drift $spacing linear both;
+
+  > img {
+    position: absolute;
+    image-rendering: pixelated;
+    animation: airlock-tumble $spacing linear both;
+  }
+
+  // The next character waits for the door.
+  ~ .Visuals__stage {
+    > .AnatomyPreview,
+    > .Visuals__guides,
+    > .Visuals__part {
+      opacity: 0;
+      transition: none;
+    }
+  }
+}
+
+.Visuals__stage > .AnatomyPreview {
+  transition: opacity 0.2s;
+}
+
+@keyframes airlock-alarm {
+  0%,
+  16% {
+    --lamp: #ff4a34;
+  }
+
+  8% {
+    --lamp: #5a1810;
+  }
+}
+
+@keyframes airlock-door {
+  0% {
+    animation-timing-function: cubic-bezier(0.6, 0, 0.7, 1);
+  }
+
+  11%,
+  86% {
+    transform: translateX(var(--away));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.8);
+  }
+}
+
+// Gone beside a post, whose own stripes they would double, and when the leaves
+// are shut.
+@keyframes airlock-tape {
+  2%,
+  7.5% {
+    opacity: 1;
+  }
+
+  9%,
+  90% {
+    opacity: 0;
+  }
+
+  93%,
+  98% {
+    opacity: 1;
+  }
+}
+
+@keyframes airlock-drift {
+  0%,
+  7% {
+    scale: 1;
+  }
+
+  // As far away as it looks: the farther it is, the slower it shrinks.
+  @for $i from 1 through 12 {
+    #{7% + 5.9% * $i} {
+      scale: math.pow(math.$e, -3.4 * math.pow(math.div($i, 12), 1.15));
+      rotate: 3deg * $i;
+    }
+  }
+
+  78%,
+  100% {
+    scale: 0;
+  }
+}
+
+@keyframes airlock-tumble {
+  4% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+
+  9% {
+    rotate: -5deg;
+    translate: 0 -10px;
+  }
+
+  16% {
+    rotate: 12deg;
+    translate: 0 -14px;
+  }
+
+  78%,
+  100% {
+    rotate: 350deg;
+    translate: 0 0;
+  }
+}
+
+@keyframes airlock-twinkle {
+  0%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+
+  76%,
+  92% {
+    opacity: 1;
+    box-shadow: none;
+  }
+
+  79%,
+  90% {
+    opacity: 1;
+    box-shadow: arms(#fff);
+  }
+
+  82% {
+    opacity: 1;
+    box-shadow:
+      arms(#fff, #fff, #fff6cf, #ffe39a, #a8894f),
+      -3px -3px #fff,
+      3px -3px #fff,
+      -3px 3px #fff,
+      3px 3px #fff;
+  }
+
+  87% {
+    opacity: 1;
+    box-shadow: arms(#fff, #ffe39a, #a8894f);
+  }
+}

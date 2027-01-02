@@ -1,5 +1,5 @@
 import { range, sortBy } from 'es-toolkit';
-import { Component } from 'react';
+import { Component, memo } from 'react'; // @mod WAS: import { Component } from 'react';
 import { resolveAsset } from 'tgui/assets';
 import { useBackend } from 'tgui/backend';
 import {
@@ -11,7 +11,7 @@ import {
   TrackOutsideClicks,
 } from 'tgui-core/components';
 import type { KeyEvent } from 'tgui-core/events';
-import { fetchRetry } from 'tgui-core/http';
+import { preferenceAsset } from '../preferenceAsset'; // @mod WAS: import { fetchRetry } from 'tgui-core/http';
 import { isEscape, KEY } from 'tgui-core/keys';
 import type { BooleanLike } from 'tgui-core/react';
 
@@ -184,7 +184,12 @@ type KeybindingNameProps = {
   keybinding: Keybinding;
 };
 
+/* // @mod REMOVAL START
 function KeybindingName(props: KeybindingNameProps) {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+const KeybindingName = memo(function KeybindingName(props: KeybindingNameProps) {
+// @mod ADDITION END
   const { keybinding } = props;
 
   return keybinding.description ? (
@@ -201,13 +206,18 @@ function KeybindingName(props: KeybindingNameProps) {
   ) : (
     <span>{keybinding.name}</span>
   );
-}
+}); // @mod WAS: }
 
 type ResetToDefaultButtonProps = {
   keybindingId: string;
 };
 
+/* // @mod REMOVAL START
 function ResetToDefaultButton(props: ResetToDefaultButtonProps) {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+const ResetToDefaultButton = memo(function ResetToDefaultButton(props: ResetToDefaultButtonProps) {
+// @mod ADDITION END
   const { act } = useBackend<PreferencesMenuData>();
 
   return (
@@ -223,13 +233,70 @@ function ResetToDefaultButton(props: ResetToDefaultButtonProps) {
       Reset to Defaults
     </Button>
   );
+/* // @mod REMOVAL START
 }
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+});
 
+const loadKeybindings = preferenceAsset<Keybindings>();
+// @mod ADDITION END
+
+// @mod ADDITION START
+type KeybindingRowProps = {
+  keybindingId: string;
+  keybinding: Keybinding;
+  keys?: string[];
+  editing?: number;
+  typingHotkey?: string;
+  getKeybindingOnClick: (keybindingId: string, slot: number) => () => void;
+};
+
+// Editing a single slot leaves the other rows and their controls intact.
+const KeybindingRow = memo(function KeybindingRow(props: KeybindingRowProps) {
+  const {
+    keybindingId,
+    keybinding,
+    keys,
+    editing,
+    typingHotkey,
+    getKeybindingOnClick,
+  } = props;
+
+  return (
+    <Stack.Item mb={1}>
+      <Stack fill>
+        <Stack.Item basis="25%">
+          <KeybindingName keybinding={keybinding} />
+        </Stack.Item>
+        {range(0, keybinding.can_edit ? 3 : 1).map((key) => (
+          <Stack.Item key={key} grow basis="10%">
+            <KeybindingButton
+              can_edit={keybinding.can_edit}
+              currentHotkey={keys?.[key]}
+              typingHotkey={editing === key ? typingHotkey : undefined}
+              onClick={getKeybindingOnClick(keybindingId, key)}
+              defaults={keybinding.default}
+            />
+          </Stack.Item>
+        ))}
+        {!!keybinding.can_edit && (
+          <Stack.Item shrink>
+            <ResetToDefaultButton keybindingId={keybindingId} />
+          </Stack.Item>
+        )}
+      </Stack>
+    </Stack.Item>
+  );
+});
+
+// @mod ADDITION END
 // Generates react nodes for keybindings
 function getKeybindingNodes(
   input: Record<string, Keybinding>,
   searchText: string | undefined,
   selectedKeybindings: PreferencesMenuData['keybindings'] | undefined,
+  rebinding: KeybindingsPageState['rebindingHotkey'], // @mod ADDITION
   getTypingHotkey: (keybindingId: string, slot: number) => string | undefined,
   getKeybindingOnClick: (keybindingId: string, slot: number) => () => void,
 ) {
@@ -242,6 +309,7 @@ function getKeybindingNodes(
       ) {
         return null;
       }
+      /* // @mod REMOVAL START
       const keys = selectedKeybindings![keybindingId] || [];
 
       const name = (
@@ -250,7 +318,12 @@ function getKeybindingNodes(
         </Stack.Item>
       );
 
+      */ // @mod REMOVAL END
+      // @mod ADDITION START
+      const editing = rebinding?.[0] === keybindingId ? rebinding[1] : undefined;
+      // @mod ADDITION END
       return (
+        /* // @mod REMOVAL START
         <Stack.Item key={keybindingId} mb={1}>
           <Stack fill>
             {name}
@@ -272,6 +345,20 @@ function getKeybindingNodes(
             )}
           </Stack>
         </Stack.Item>
+        */ // @mod REMOVAL END
+        // @mod ADDITION START
+        <KeybindingRow
+          key={keybindingId}
+          keybindingId={keybindingId}
+          keybinding={keybinding}
+          keys={selectedKeybindings?.[keybindingId]}
+          editing={editing}
+          typingHotkey={
+            editing === undefined ? undefined : getTypingHotkey(keybindingId, editing)
+          }
+          getKeybindingOnClick={getKeybindingOnClick}
+        />
+        // @mod ADDITION END
       );
     })
     .filter((node) => node !== null);
@@ -294,6 +381,7 @@ export class KeybindingsPage extends Component<any, KeybindingsPageState> {
     super(props);
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.getKeybindingOnClick = this.getKeybindingOnClick.bind(this); // @mod ADDITION
     this.handleKeyUp = this.handleKeyUp.bind(this);
     this.state.searchText = '';
     this.state.setSearchText = ((text) => {
@@ -334,6 +422,9 @@ export class KeybindingsPage extends Component<any, KeybindingsPageState> {
       const [keybindName, slot] = state.rebindingHotkey;
 
       if (selectedKeybindings[keybindName]) {
+        // @mod ADDITION START
+        selectedKeybindings[keybindName] = [...selectedKeybindings[keybindName]];
+        // @mod ADDITION END
         if (value) {
           selectedKeybindings[keybindName][
             Math.min(selectedKeybindings[keybindName].length, slot)
@@ -441,10 +532,13 @@ export class KeybindingsPage extends Component<any, KeybindingsPageState> {
   }
 
   async populateKeybindings() {
-    const keybindingsResponse = await fetchRetry(
+    const keybindingsData = await loadKeybindings(
+      // @mod WAS: const keybindingsResponse = await fetchRetry(
       resolveAsset('keybindings.json'),
     );
+    /* // @mod REMOVAL START
     const keybindingsData: Keybindings = await keybindingsResponse.json();
+    */ // @mod REMOVAL END
 
     this.setState({
       keybindings: keybindingsData,
@@ -498,8 +592,9 @@ export class KeybindingsPage extends Component<any, KeybindingsPageState> {
                       keybindings,
                       this.state.searchText,
                       this.state.selectedKeybindings,
+                      this.state.rebindingHotkey, // @mod ADDITION
                       this.getTypingHotkey.bind(this),
-                      this.getKeybindingOnClick.bind(this),
+                      this.getKeybindingOnClick, // @mod WAS: this.getKeybindingOnClick.bind(this),
                     ),
                   ];
                 },

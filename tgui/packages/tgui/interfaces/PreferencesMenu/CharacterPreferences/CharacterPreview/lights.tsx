@@ -24,6 +24,7 @@ function usePreviewLights() {
 }
 
 type Props = {
+  color?: string;
   fontSize?: string;
   tooltipPosition?: 'top' | 'bottom';
 };
@@ -31,14 +32,7 @@ type Props = {
 /** The preview's lights switch, for a tab's preview controls. */
 export function PreviewLightsButton(props: Props) {
   const [off, toggle] = usePreviewLights();
-  return (
-    <LightsButton
-      off={off}
-      fontSize={props.fontSize}
-      tooltipPosition={props.tooltipPosition}
-      onToggle={toggle}
-    />
-  );
+  return <LightsButton {...props} off={off} onToggle={toggle} />;
 }
 
 /** Keeps a press on the key to the key: no turn, pan or reset of the view under it. */
@@ -53,9 +47,9 @@ const FACE = (
 );
 
 /**
- * The preview's lights switch as a key on its frame, the way a smart mirror
- * has one: a bulb in a ring, in the frame's own colours, that lights up while
- * the lights are off, which says all it needs to. Its face is there twice, as
+ * The preview's lights switch as a key, the way a smart mirror has one: a bulb
+ * in a ring, in the theme's own colours, that lights up while the lights are
+ * off, which says all it needs to. Its face is there twice, as
  * printed and as lit, so the light comes up over the print rather than the
  * print changing colour; see _character_preview.scss. It draws again only
  * when the lights change, not with the preview round it.

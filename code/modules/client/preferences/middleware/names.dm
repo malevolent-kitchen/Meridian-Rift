@@ -35,11 +35,14 @@
 /datum/preference_middleware/names/proc/get_name_to_use()
 	var/highest_priority_job = preferences.get_highest_priority_job()
 
+	/* // @mod REMOVAL START - Every update asks this, and few preferences are names
 	for (var/preference_type in GLOB.preference_entries)
 		var/datum/preference/name/name_preference = GLOB.preference_entries[preference_type]
 		if (!istype(name_preference))
 			continue
 
+	*/ // @mod REMOVAL END
+	for (var/datum/preference/name/name_preference in get_preferences_in_priority_order()) // @mod ADDITION
 		if (isnull(name_preference.relevant_job))
 			continue
 

@@ -30,6 +30,7 @@
 			var/spritesheet_key = preference.get_spritesheet_key(preference.serialize(preference_value))
 			insert_icon(spritesheet_key, icon)
 	custom_sprite_insert_marking_icons(src) // @mod ADDITION - Shared cached marking picker.
+	insert_censor_bars() // @mod ADDITION - Censor preview frames.
 
 /// Returns the key that will be used in the spritesheet for a given value.
 /datum/preference/proc/get_spritesheet_key(value)
@@ -56,4 +57,5 @@
 		if (!isnull(data))
 			preference_data[preference_entry.savefile_key] = data
 
+	index_species_features(preference_data) // @mod ADDITION - Share repeated names in the preferences asset.
 	return preference_data

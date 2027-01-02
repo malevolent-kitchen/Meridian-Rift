@@ -245,7 +245,6 @@
  * sizes, so it starts over; imports and restorations it held still count when the draft saves.
  */
 /datum/sprite_editor_workspace/custom_sprite/proc/resize_height(new_height)
-	trimmed_rotations = unsaved_rotations()
 	var/list/blank = list()
 	for(var/x in 1 to width)
 		blank += "#00000000"
@@ -258,11 +257,7 @@
 			else
 				frame.Cut(1, height - new_height + 1)
 	height = new_height
-	undo_stack.Cut()
-	undo_names.Cut()
-	redo_stack.Cut()
-	redo_names.Cut()
-	saved_transactions = list()
+	forget_history()
 	// The editor's rebuild bounds the new size.
 	draw_bounds = null
 	draw_mask = null
@@ -343,10 +338,11 @@
  * whole-canvas steps would otherwise be read pixel by pixel on every palette refresh.
  */
 /datum/sprite_editor_workspace/custom_sprite/proc/step_colors(list/transaction)
-	var/list/colors = transaction["kept_colors"]
-	if(colors)
-		return colors
-	colors = list()
+	return transaction["kept_colors"] ||= read_step_colors(transaction)
+
+/// Reads one history step's colors off its points and layers, for step_colors().
+/datum/sprite_editor_workspace/custom_sprite/proc/read_step_colors(list/transaction)
+	var/list/colors = list()
 	// Pixel value -> TRUE once looked at: one step can repeat a few values thousands of times.
 	var/list/seen = list()
 	var/color = transaction["color"]
@@ -371,7 +367,6 @@
 			for(var/list/row as anything in frame)
 				for(var/pixel in row)
 					NOTE_COLOR(pixel)
-	transaction["kept_colors"] = colors
 	return colors
 
 /// Appendage layers a history step keeps whole: the one it adds or removes, or both sets a replacement swaps.
@@ -514,20 +509,31 @@
 			trimmed_rotations |= oldest["rotate"]
 		points -= step_points(oldest)
 
+/// Starts the history over. Imports and restorations it held still count when the draft saves.
+/datum/sprite_editor_workspace/custom_sprite/proc/forget_history()
+	trimmed_rotations = unsaved_rotations()
+	saved_transactions = list()
+	undo_stack.Cut()
+	undo_names.Cut()
+	redo_stack.Cut()
+	redo_names.Cut()
+
 /**
  * The pixels one history step records: its points, every view a replacement changed, and every pixel of a layer it keeps
  * whole. Counted once and kept on the step, which never changes once it is in the history, as trim_history() counts the
  * whole history after every stroke.
  */
 /datum/sprite_editor_workspace/custom_sprite/proc/step_points(list/transaction)
-	. = transaction["recorded_points"]
-	if(!isnull(.))
-		return
+	if(isnull(transaction["recorded_points"]))
+		transaction["recorded_points"] = count_step_points(transaction)
+	return transaction["recorded_points"]
+
+/// Counts the pixels one history step records, for step_points().
+/datum/sprite_editor_workspace/custom_sprite/proc/count_step_points(list/transaction)
 	. = length(transaction["points"])
 	for(var/_direction, points in transaction["replaced"])
 		. += length(points)
 	. += length(step_layers(transaction)) * width * height * dirs
-	transaction["recorded_points"] = .
 
 /// The last applied history entry, or null.
 /datum/sprite_editor_workspace/custom_sprite/proc/last_transaction()
@@ -1137,24 +1143,148 @@
  * Every pixel of paint belongs to a region, so every tool, the eraser included, stays inside the
  * regions. Fill stops at region edges and Clear works on one region. markings_context and emissive
  * are zone-keyed maps here; replace transactions swap them whole, so undo restores them.
+ *
+ * The draft is every region's own pixels. The canvas shows each pixel's owner, so paint under another
+ * limb or a body part, and paint on a part that isn't shown, is in the draft without being on the canvas.
+ * A history step that changes paint keeps the map it was made on, so undo and redo find its pixels again
+ * once the canvas shows the body another way.
  */
 /datum/sprite_editor_workspace/custom_sprite/regions
-	/// Direction -> row strings naming the region that owns each pixel, "0" for none.
+	/// The custom_sprite_body_map() the canvas shows.
+	var/datum/custom_sprite_body_map/body_map
+	/// body_map's regions: direction -> row strings naming the region that owns each pixel, "0" for none.
 	var/list/region_map
-	/// Zone -> views ("2" -> TRUE) that Clear, an import or a restoration replaced outright. Paint other limbs cover there goes too.
-	var/list/resets
+	/// body_map's zones: a region character N means region_zones[N].
+	var/list/region_zones
+	/// How the canvas shows the body: CUSTOM_SPRITE_PARTS_HIDDEN and the flags with it.
+	var/exposure = NONE
+	/// Zone -> the region's pixels the canvas was last drawn from, as custom_sprite_zones_pixels() gives them. Never written to.
+	var/list/ground
+	/// Direction -> the canvas as it was drawn from them. Never written to.
+	var/list/baseline
 	/// Region characters no tool may change right now, such as regions worn clothing covers.
 	var/list/locked
+
+/**
+ * Shows the draft on another region map. Paint on the canvas goes back to its regions first, so none is lost, and nothing
+ * is recorded for undo.
+ *
+ * Arguments:
+ * - map: A custom_sprite_body_map() of this canvas's size.
+ * - pixels: Zone -> the pixels to show instead of the draft's, as when it opens.
+ */
+/datum/sprite_editor_workspace/custom_sprite/regions/proc/show_map(datum/custom_sprite_body_map/map, list/pixels)
+	if(map == body_map && !pixels)
+		return
+	pixels ||= draft_pixels()
+	body_map = map
+	region_map = map.regions
+	region_zones = map.zones
+	draw_zones(pixels)
+
+/// Every region's pixels as the draft has them, or as it would with `frames` on the canvas. Views nothing was painted in are `ground`'s own lists.
+/datum/sprite_editor_workspace/custom_sprite/regions/proc/draft_pixels(list/frames)
+	RETURN_TYPE(/list)
+	return custom_sprite_split_pixels(frames || layers[1]["data"], baseline, ground, region_map, region_zones, width, height)
+
+/// Draws the canvas from every region's pixels, which paint is measured against from then on.
+/datum/sprite_editor_workspace/custom_sprite/regions/proc/draw_zones(list/pixels)
+	for(var/zone, blank in custom_sprite_zones_pixels(null, region_zones))
+		if(!pixels[zone])
+			pixels[zone] = blank
+	ground = pixels
+	baseline = custom_sprite_compose_pixels(pixels, region_map, region_zones, width, height)
+	for(var/direction, view in layers[1]["data"])
+		var/list/frame = view
+		var/changed = FALSE
+		for(var/y in 1 to height)
+			var/list/row = frame[y]
+			var/list/drawn = baseline[direction][y]
+			if(row ~= drawn)
+				continue
+			row.Cut()
+			row += drawn
+			changed = TRUE
+		if(changed)
+			update_edited_direction(direction)
+			pixels_changed(direction)
+
+/**
+ * Shows the canvas as it was when a history step changed its paint, so each of the step's pixels is the same region's again,
+ * and the editor's buttons follow. A stroke is also measured against the paint its regions had then, so undoing it brings
+ * back an arm's paint that it covered under the hand's.
+ */
+/datum/sprite_editor_workspace/custom_sprite/regions/proc/show_step(list/transaction)
+	var/datum/custom_sprite_body_map/map = transaction["map"]
+	var/other_map = map && map != body_map
+	if(other_map)
+		exposure = transaction["exposure"]
+		show_map(map)
+	var/list/step_ground = transaction["ground"]
+	if(step_ground && step_ground != ground)
+		ground = step_ground
+		baseline = custom_sprite_compose_pixels(ground, region_map, region_zones, width, height)
+	if(other_map)
+		var/datum/custom_sprite_editor/markings/editor = owner_ref?.resolve()
+		editor?.follow_canvas()
+
+/// A stroke drawn while the canvas showed the body another way would paint other regions, so it's refused.
+/datum/sprite_editor_workspace/custom_sprite/regions/stroke_layer_matches(list/transaction)
+	return ..() && (isnull(transaction["exposure"]) || transaction["exposure"] == exposure)
+
+/// A new step that changes paint keeps the map it's made on. One done again goes back to its map first.
+/datum/sprite_editor_workspace/custom_sprite/regions/transact(list/transaction)
+	if(transaction["map"])
+		show_step(transaction)
+	else if(transaction["type"] != "replace" || length(transaction["zones_new"]))
+		transaction["map"] = body_map
+		transaction["exposure"] = exposure
+		// A replacement holds its regions' whole paint itself.
+		if(transaction["type"] != "replace")
+			transaction["ground"] = ground
+	..()
+
+/// Reverses a step on the map it was made on.
+/datum/sprite_editor_workspace/custom_sprite/regions/reverse_transact(list/transaction)
+	show_step(transaction)
+	..()
+
+/// Also the colors of the regions a step swaps whole.
+/datum/sprite_editor_workspace/custom_sprite/regions/read_step_colors(list/transaction)
+	var/list/colors = ..()
+	var/list/seen = list()
+	for(var/key in list("zones_old", "zones_new"))
+		for(var/_zone, views in transaction[key])
+			for(var/_direction, view in views)
+				for(var/color in view)
+					if(color && !seen[color])
+						seen[color] = TRUE
+						colors |= color
+	return colors
+
+/// Also the regions a step swaps whole: a recorded point takes about the memory of eight pixels of a region's view, and an unpainted view none.
+/datum/sprite_editor_workspace/custom_sprite/regions/count_step_points(list/transaction)
+	. = ..()
+	for(var/key in list("zones_old", "zones_new"))
+		for(var/_zone, views in transaction[key])
+			for(var/_direction, view in views)
+				if(view != custom_sprite_blank_pixels(length(view)))
+					. += length(view) / 8
 
 /// Regions may hold more than CUSTOM_SPRITE_MAX_COLORS colors between them, as saves and imports can; only new colors wait for room.
 /datum/sprite_editor_workspace/custom_sprite/regions/update_palette(list/available_palette)
 	return admit_colors(kept_colors(), available_palette)
 
-/// Also swaps which regions the step replaced outright.
+/// Also swaps the pixels of the regions the step replaced.
 /datum/sprite_editor_workspace/custom_sprite/regions/apply_replacement(list/transaction, forward)
 	..()
-	if("resets_new" in transaction)
-		resets = forward ? transaction["resets_new"] : transaction["resets_old"]
+	var/list/zones = transaction[forward ? "zones_new" : "zones_old"]
+	if(!length(zones))
+		return
+	var/list/pixels = draft_pixels()
+	for(var/zone, views in zones)
+		pixels[zone] = views
+	draw_zones(pixels)
 
 /// Region replacements record only the regions whose emission they change, so undo leaves later toggles elsewhere alone.
 /datum/sprite_editor_workspace/custom_sprite/regions/apply_replacement_emissive(list/transaction, forward)
@@ -1206,64 +1336,65 @@
 	var/list/point = transaction["point"]
 	masked_fill(transaction, region_map?[direction], region_at(point[1], point[2], direction))
 
-/// Fills the canvas as a draft opens, without history.
-/datum/sprite_editor_workspace/custom_sprite/regions/proc/load_frames(list/frames)
-	for(var/direction, frame in layers[1]["data"])
-		var/list/source = frames[direction]
-		for(var/y in 1 to height)
-			for(var/x in 1 to width)
-				frame[y][x] = source[y][x]
-		update_edited_direction(direction)
-	pixels_changed()
-	palette = used_colors()
-
 /**
- * Erases one region's pixels in one view as a single undoable step.
+ * Erases one region's paint in one view as a single undoable step, paint other limbs and parts cover there included.
  *
- * With covered_zone, that region's saved paint under other limbs in this view goes too when it saves.
+ * An arm and its hand share a limb, so each keeps its paint on the other's pixels.
  */
-/datum/sprite_editor_workspace/custom_sprite/regions/proc/clear_region(direction, region, covered_zone)
-	if(!istext(direction) || !(direction in layers[1]["data"]) || !istext(region) || region == "0")
+/datum/sprite_editor_workspace/custom_sprite/regions/proc/clear_region(direction, zone)
+	if(!istext(direction) || !(direction in layers[1]["data"]) || !(zone in region_zones))
 		return FALSE
-	var/list/frames = deep_copy_list(layers[1]["data"])
-	var/list/frame = frames[direction]
-	var/erased = FALSE
-	for(var/y in 0 to height - 1)
-		for(var/x in 0 to width - 1)
-			if(region_at(x, y, direction) == region && !endswith(frame[y + 1][x + 1], "00"))
-				frame[y + 1][x + 1] = "#00000000"
-				erased = TRUE
-	var/list/new_resets = resets
-	if(covered_zone && !resets?[covered_zone]?[direction])
-		new_resets = resets ? resets.Copy() : list()
-		var/list/views = new_resets[covered_zone]
-		views = views ? views.Copy() : list()
-		views[direction] = TRUE
-		new_resets[covered_zone] = views
-	else if(!erased)
+	var/list/pixels = draft_pixels()
+	var/list/cleared = list()
+	var/partner = custom_marking_partner(zone)
+	for(var/painted in list(zone, partner))
+		var/list/view = pixels[painted]?[direction]
+		for(var/position in 1 to length(view))
+			if(!view[position])
+				continue
+			var/owner = custom_sprite_position_owner(painted, position, region_map[direction], region_zones, width, height)
+			if(painted == zone ? (partner && owner == partner) : owner != zone)
+				continue
+			view = custom_sprite_private_view(pixels, cleared, painted, direction)
+			view[position] = null
+	if(!length(cleared))
 		return FALSE
-	return replace_frames(frames, "Clear", markings_context, emissive, new_resets)
+	var/list/new_pixels = list()
+	new_pixels[zone] = pixels[zone]
+	if(partner)
+		new_pixels[partner] = pixels[partner]
+	return replace_zones(new_pixels, "Clear")
 
 /**
- * Replaces the canvas, the per-region base markings and emission as one undoable action.
+ * Replaces whole regions, the per-region base markings and emission as one undoable action.
  *
- * new_resets, when given, also changes which regions are replaced outright in which views.
+ * Arguments:
+ * - new_pixels: Zone -> custom_sprite_drawing_pixels(), for the regions that change. All of a region's old paint goes,
+ * what other limbs and parts cover included.
+ * - name: The undo history label.
+ * - new_markings_context, new_emissive: Every region's, as they are now unless given.
  *
  * Returns TRUE, replaced or already identical: regions may hold more than CUSTOM_SPRITE_MAX_COLORS
  * colors between them (see update_palette()), so no replacement is refused for its colors.
  */
-/datum/sprite_editor_workspace/custom_sprite/regions/proc/replace_frames(list/frames, name, list/new_markings_context, list/new_emissive, list/new_resets)
-	if(isnull(new_resets))
-		new_resets = resets
-	var/list/replaced = frame_changes(frames)
+/datum/sprite_editor_workspace/custom_sprite/regions/proc/replace_zones(list/new_pixels, name, list/new_markings_context = markings_context, list/new_emissive = emissive)
+	var/list/pixels = draft_pixels()
+	var/list/zones_old = list()
+	var/list/zones_new = list()
+	for(var/zone, views in new_pixels)
+		var/list/current = pixels[zone] || custom_sprite_zone_pixels(zone)
+		if(custom_sprite_same_pixels(current, views))
+			continue
+		zones_old[zone] = current
+		zones_new[zone] = views
 	var/list/emissive_old = list()
 	var/list/emissive_new = list()
 	for(var/zone, settings in new_emissive)
 		if(json_encode(emissive[zone]) != json_encode(settings))
 			emissive_old[zone] = emissive[zone]
 			emissive_new[zone] = settings
-	if(!length(replaced) && !length(emissive_new) && json_encode(markings_context) == json_encode(new_markings_context) && json_encode(resets) == json_encode(new_resets))
+	if(!length(zones_new) && !length(emissive_new) && json_encode(markings_context) == json_encode(new_markings_context))
 		return TRUE
-	return record_step(list("type" = "replace", "name" = name, "replaced" = replaced, "hair_old" = hair_context, "hair_new" = hair_context, "emissive_old" = emissive_old, "emissive_new" = emissive_new, "tint_old" = tint, "tint_new" = tint, "markings_old" = markings_context, "markings_new" = new_markings_context, "resets_old" = resets, "resets_new" = new_resets), check_palette = TRUE)
+	return record_step(list("type" = "replace", "name" = name, "zones_old" = zones_old, "zones_new" = zones_new, "emissive_old" = emissive_old, "emissive_new" = emissive_new, "tint_old" = tint, "tint_new" = tint, "markings_old" = markings_context, "markings_new" = new_markings_context), check_palette = TRUE)
 
 #undef NOTE_COLOR

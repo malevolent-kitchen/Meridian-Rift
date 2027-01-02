@@ -12,6 +12,7 @@ import {
   previewFrameStyle,
   previewMovedY,
   type ShownPreview,
+  wholePixels,
 } from './drawing';
 
 const tile: CharacterPreviewDrawing = {
@@ -27,15 +28,32 @@ const tile: CharacterPreviewDrawing = {
 };
 
 describe('previewFit', () => {
-  it('stands a character as large as the box is wide, all it draws centred', () => {
+  it('stands a character as large as the box is wide, its tile in the middle', () => {
     // Drawn from its feet to 2px under the top of its tile.
     const fit = previewFit(tile, 272, 480, [8, 2, 24, 32]);
 
     expect(fit.scale).toBe(8);
-    // The tile's centre across the middle; its floor 15 rows of 8 below the
-    // middle, so the 30 drawn rows sit centred.
     expect(fit.x).toBe(136);
-    expect(fit.y).toBe(240 + 15 * 8);
+    expect(fit.y).toBe(240 + 16 * 8);
+  });
+
+  it('keeps a character in place when it puts on a hat', () => {
+    const bare = previewFit(tile, 258, 261, [8, 2, 24, 32]);
+    // The hat reaches the top of the tile, then 1px above it.
+    expect(previewFit(tile, 258, 261, [8, 0, 24, 32]).y).toBe(bare.y);
+    const tall = { ...tile, height: 33 };
+    expect(previewFit(tall, 258, 280, [8, 0, 24, 33]).y).toBe(
+      previewFit(tile, 258, 280, [8, 2, 24, 32]).y,
+    );
+  });
+
+  it('moves a character only as far as what it draws would be cut off', () => {
+    // 48 rows at 8x in a box of 50: the tile in its middle has 9 rows above it.
+    const tall = { ...tile, height: 48 };
+    const fit = previewFit(tall, 272, 400, [0, 0, 32, 48]);
+
+    expect(fit.scale).toBe(8);
+    expect(fit.y - 48 * fit.scale).toBe(0);
   });
 
   it('fits a wide character by how far it reaches from its tile', () => {
@@ -64,21 +82,21 @@ describe('previewFit', () => {
     expect(previewFit(grown, 272, 480, [0, 0, 32, 32]).scale).toBe(6);
   });
 
-  it('zooms a whole step at a time, from 1x to twice the fit, still centred', () => {
+  it('zooms a whole step at a time, from 1x to twice the fit, about its middle', () => {
     const bounds = [8, 2, 24, 32] as const;
     const closer = previewFit(tile, 272, 480, [...bounds], 1);
 
     expect(closer.fitScale).toBe(8);
     expect(closer.scale).toBe(9);
-    expect(closer.y).toBe(240 + 15 * 9);
+    expect(closer.y).toBe(240 + 16 * 9);
     expect(previewFit(tile, 272, 480, [...bounds], 100).scale).toBe(16);
     expect(previewFit(tile, 272, 480, [...bounds], -100).scale).toBe(1);
   });
 
   it('pans as far as brings any part of what it draws to the middle, at any zoom', () => {
     const bounds: DrawnBounds = [8, 2, 24, 32];
-    // 8px each side of the tile's centre, and 30 rows centred up and down.
-    const across = { minX: -8, maxX: 8, minY: -15, maxY: 15 };
+    // 8px each side of the tile's centre, 16 rows below it and 14 above.
+    const across = { minX: -8, maxX: 8, minY: -16, maxY: 14 };
 
     expect(previewFit(tile, 272, 480, bounds).panBounds).toEqual(across);
     expect(previewFit(tile, 272, 480, bounds, 1).panBounds).toEqual(across);
@@ -119,15 +137,19 @@ describe('previewBodyFit', () => {
     );
   });
 
-  it('centres what a taur draws inside its tile, before its image has loaded too', () => {
-    // Drawn up to 24 rows above its floor inside its tile: those rows centred,
-    // whatever its lower body draws past the tile.
+  it('stands a short taur on the same floor, before its image has loaded too', () => {
+    // Drawn up to 24 rows above its floor inside its tile.
     const short = previewBodyFit(taur, ...stage, [0, 8, 64, 32], 0, 12);
-    expect(short.y).toBe(260 + (24 / 2) * 12);
-    // No bounds yet: the whole tile.
-    expect(previewBodyFit(taur, ...stage, undefined, 0, 12).y).toBe(
-      260 + 16 * 12,
-    );
+    expect(short.y).toBe(260 + 16 * 12);
+    expect(previewBodyFit(taur, ...stage, undefined, 0, 12).y).toBe(short.y);
+  });
+});
+
+describe('wholePixels', () => {
+  it('rounds down to whole screen pixels, but not for a hair less', () => {
+    expect(wholePixels(2, 1.25)).toEqual({ count: 2, pixel: 0.8 });
+    // UI scaling off at 225%: the browser gives the page's zoom as 44.4444%.
+    expect(wholePixels(2, 2.25 * 0.444444).count).toBe(2);
   });
 });
 
@@ -175,7 +197,28 @@ describe('previewMovedY', () => {
       rows: [[0, 18, 2]] as CharacterPreviewDrawing['rows'],
     };
     expect(previewMovedY(tall, 6.5)).toBe(4.5);
-    expect(previewMovedY(tall, 1.5)).toBe(1.5);
+  });
+
+  it('puts a row height cuts out at the next one that still shows', () => {
+    // A dwarf's: rows 10 and 16 are gone, and from 17 on nothing moves.
+    const cut = {
+      ...tile,
+      rows: [
+        [0, 2, -1],
+        [2, 10, 0],
+        [12, 5, 11],
+      ] as CharacterPreviewDrawing['rows'],
+    };
+    const rows = [9.5, 10.5, 11, 15.5, 16.5, 17];
+    expect(rows.map((row) => previewMovedY(cut, row))).toEqual([
+      11.5, 12, 12, 16.5, 17, 17,
+    ]);
+    // A tall body's top rows can leave the frame.
+    const tall = {
+      ...tile,
+      rows: [[0, 18, 2]] as CharacterPreviewDrawing['rows'],
+    };
+    expect(previewMovedY(tall, 1.5)).toBe(0);
   });
 
   it('leaves every row where it is without height', () => {

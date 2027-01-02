@@ -1,4 +1,3 @@
-import { withMuscles } from '../../../CharacterPreferences/Muscles'; // @mod ADDITION - Muscle size and definition
 import { Gender } from '../../gender';
 import type { FeatureChoiced } from '../base';
 import {
@@ -9,7 +8,7 @@ import {
 
 export const body_type: FeatureChoiced = {
   name: 'Body type',
-  component: withMuscles(FeatureBodyTypeDropdownInput), // @mod WAS - Muscle size and definition: component: FeatureBodyTypeDropdownInput,
+  component: FeatureBodyTypeDropdownInput,
 };
 
 function FeatureBodyTypeDropdownInput(props: DropdownInputProps) {

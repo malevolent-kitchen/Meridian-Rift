@@ -30,7 +30,8 @@
 	for (var/name in input)
 		input[name] = ..(input[name], preferences) // ULTIMATE MODULARITY BULLSHIT GO
 		for (var/path, details in input[name])
-			encode_custom_text(details)
+			if (length(details))
+				encode_custom_text(details)
 
 	return input
 

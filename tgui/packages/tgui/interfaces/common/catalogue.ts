@@ -10,7 +10,14 @@ export type CatalogueRef = {
  * Makes the hooks for loading one kind of catalogue file. Each kind keeps its own builds,
  * so a window that gets reused for another interface keeps what it was showing.
  */
+/* // @mod REMOVAL START
 export function createCatalogueLoader<Contents extends { version: number }>() {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+export function createCatalogueLoader<Contents extends { version: number }>(
+  decode?: (file: Contents) => Contents,
+) {
+// @mod ADDITION END
   /** A catalogue build we've asked for - its url, version and file */
   type CatalogueBuild = {
     url: string;
@@ -65,7 +72,7 @@ export function createCatalogueLoader<Contents extends { version: number }>() {
               `catalogue build ${file.version} is not ${build.version}`,
             );
           }
-          build.load?.(file);
+          build.load?.(decode ? decode(file) : file); // @mod WAS: build.load?.(file);
           build.load = undefined;
         })
         .catch(() => {
@@ -110,5 +117,14 @@ export function createCatalogueLoader<Contents extends { version: number }>() {
     return file;
   }
 
+  /* // @mod REMOVAL START
   return { useShownCatalogue, useCatalogueFile };
+  */ // @mod REMOVAL END
+  // @mod ADDITION START
+  /** Whether this version is already on screen or ready to reopen. */
+  const isShownCatalogue = (catalogue: CatalogueRef) =>
+    isBuild(shownBuild, catalogue);
+
+  return { useShownCatalogue, useCatalogueFile, isShownCatalogue };
+  // @mod ADDITION END
 }

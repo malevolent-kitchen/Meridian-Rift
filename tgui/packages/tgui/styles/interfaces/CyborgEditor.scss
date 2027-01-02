@@ -161,6 +161,7 @@
     flex: 0 0 6rem;
   }
   &__divider,
+  &__placement,
   &__presets {
     border-top: 1px solid rgba(255, 255, 255, 0.12);
     padding-top: 1rem;
@@ -172,11 +173,13 @@
       margin: 0;
     }
   }
-  &__presetHeading {
+  &__presetHeading,
+  &__modelDefaults {
     cursor: help;
   }
-  &__presetGroup {
+  &__explained {
     cursor: help;
+    text-decoration: underline dotted;
   }
   &__modelDefaults {
     border-top: 1px solid rgba(255, 255, 255, 0.12);

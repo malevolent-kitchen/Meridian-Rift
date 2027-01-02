@@ -1,10 +1,13 @@
 // THIS IS AN APHELION UI FILE
 import { useEffect, useId, useRef, useState } from 'react';
+import { Tooltip } from 'tgui-core/components';
 import { useDebouncedCommit } from './useDebouncedCommit';
 
 /** Bounded, keyboard-accessible adjustment with exact entry and delayed updates. */
 export function AdjustmentSlider(props: {
   label: string;
+  /** Explains the label on hover. */
+  hint?: string;
   value: number;
   min: number;
   max: number;
@@ -16,6 +19,7 @@ export function AdjustmentSlider(props: {
 }) {
   const {
     label,
+    hint,
     value,
     min,
     max,
@@ -60,7 +64,13 @@ export function AdjustmentSlider(props: {
   return (
     <div className="AdjustmentSlider">
       <label id={`${id}-label`} htmlFor={id}>
-        {label}
+        {hint ? (
+          <Tooltip content={hint}>
+            <span className="CyborgEditor__explained">{label}</span>
+          </Tooltip>
+        ) : (
+          label
+        )}
       </label>
       <div className="AdjustmentSlider__row">
         <input

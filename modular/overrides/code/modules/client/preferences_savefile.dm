@@ -3,7 +3,7 @@
  * You can't really use the non-modular version, least you eventually want asinine merge
  * conflicts and/or potentially disastrous issues to arise, so here's your own.
  */
-#define MODULAR_SAVEFILE_VERSION_MAX 23
+#define MODULAR_SAVEFILE_VERSION_MAX 24
 
 #define MODULAR_SAVEFILE_UP_TO_DATE -1
 
@@ -29,6 +29,7 @@
 #define VERSION_MARKING_DATUMS 21
 #define VERSION_MARKING_CONTENT 22
 #define VERSION_MOTH_EXTRA_ARMS 23
+#define VERSION_SADDLEBAGS 24
 
 #define INDEX_UNDERWEAR 1
 #define INDEX_BRA 2
@@ -45,6 +46,32 @@
 
 	return MODULAR_SAVEFILE_UP_TO_DATE
 
+
+/**
+ * Moves what a preference would throw away as it's read. No preference of this character is read yet, and those cached may
+ * be another character's, so this can only use what's saved.
+ */
+/datum/preferences/proc/update_unread_character_nova(list/save_data)
+	var/current_version = savefile_needs_update_nova(save_data)
+	if(current_version == MODULAR_SAVEFILE_UP_TO_DATE)
+		return
+
+	if(current_version < VERSION_SADDLEBAGS)
+		move_saddlebags(save_data)
+
+/// Saddlebags were in the loadout. Takes them out, and notes for update_character_nova() if the character spawned with them.
+/datum/preferences/proc/move_saddlebags(list/save_data)
+	var/saddlebags = "[/obj/item/storage/backpack/saddlebags]"
+	var/list/presets = save_data["loadout_lists"]
+	if(!length(presets))
+		presets = list("Default" = save_data["loadout_list"])
+	var/selected = save_data["loadout_index"] || presets[1]
+	for(var/preset, items in presets)
+		if(!islist(items) || !(saddlebags in items))
+			continue
+		items -= saddlebags
+		if(preset == selected)
+			save_data["had_saddlebags"] = TRUE
 
 /// Loads the modular customizations of a character from the savefile
 /datum/preferences/proc/load_character_nova(list/save_data)
@@ -366,6 +393,12 @@
 	// Moths made before moths grew chest arms keep the two they had; new moths, and old characters made moths later, start with four
 	if(current_version < VERSION_MOTH_EXTRA_ARMS && ispath(read_preference(/datum/preference/choiced/species), /datum/species/moth))
 		write_preference(GLOB.preference_entries[/datum/preference/toggle/moth_extra_arms], FALSE)
+
+	// Characters who spawned with saddlebags, and can wear them, now have them as their backpack
+	if(current_version < VERSION_SADDLEBAGS)
+		if(save_data["had_saddlebags"] && can_wear_saddle())
+			write_preference(GLOB.preference_entries[/datum/preference/choiced/backpack], SADDLEBAGS)
+		save_data -= "had_saddlebags"
 
 /**
  * Returns whether turning allow_mismatched_parts on would leave how this character is drawn as it is. The toggle reaches a body
@@ -722,6 +755,7 @@
 #undef VERSION_MARKING_DATUMS
 #undef VERSION_MARKING_CONTENT
 #undef VERSION_MOTH_EXTRA_ARMS
+#undef VERSION_SADDLEBAGS
 #undef INDEX_UNDERWEAR
 #undef INDEX_BRA
 #undef VERSION_HEIGHT_UPDATE

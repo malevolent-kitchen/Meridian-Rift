@@ -7,7 +7,8 @@ Module ID: CUSTOM_SPRITES
 Adds pixel editors for custom hair and markings in character preferences. You can
 add to an existing haircut or give individual body zones their own drawings.
 Markings are drawn on one whole-body canvas that saves each region into its own
-per-zone drawing. Barbers and tattoo artists can use the same editor on
+per-zone drawing. Snouts, ears, horns, wings, genitals and other body parts take paint
+of their own there. Barbers and tattoo artists can use the same editor on
 other players, with consent, a mirror preview and an optional save. Everything
 uses the existing SpriteEditor.
 
@@ -38,8 +39,9 @@ Every Custom button, and the Taur body button, opens the same whole-body
 **Custom Markings** window with that region selected. If the window is already
 open, the button brings it forward and selects that region; a region the body
 doesn't have leaves the selection alone and says so. Drawings are still stored
-per zone: ordinary zone, hand and taur-zone drawings stay separate, and only the
-editor shows them as one body.
+per zone: ordinary zone, hand, taur-zone and body part drawings stay separate, and only
+the editor shows them as one body. Body parts have no button of their own: open any
+region, then click the part.
 
 Hands aren't limbs of their own: they're the arm's auxiliary zone. A hand drawing
 covers the hand plus the three arm rows just above it, so it can't climb the arm,
@@ -48,10 +50,12 @@ rows belong to the arm, so the arm's region runs its whole length and the hand's
 is just the hand. Hand paint already on them still shows, as it does in game;
 painting over it moves it to the arm.
 
-Hair and ordinary limb drawings are 32 by 32, taur-zone drawings 64 by 32, and
-tall hair drawings 32 by 48 (see Tall custom hair).
-The markings canvas is 64 by 32 whenever the body has a taur organ, even a hidden
-one, so it doesn't change size with clothing; otherwise it's 32 by 32. All have
+Hair and ordinary limb drawings are 32 by 32, taur-zone and wing drawings 64 by 32, and
+tall hair drawings 32 by 48 (see Tall custom hair). Drawings of ears, horns and head
+accessories are 32 by 48 too once paint reaches above the tile.
+The markings canvas is 64 wide whenever the body has a taur organ or wings, and 48 high
+when its ears, horns or head accessory have tall art, even while those are hidden, so
+it doesn't change size with clothing; otherwise it's 32 by 32. All have
 Front, Back, Right and Left views, switched with one framed group of buttons; the pip
 after each view's name is a hollow ring when that view has no paint and a lit disc when
 it does. Hair and facial hair can be
@@ -194,15 +198,17 @@ the 32 KiB single-target import limit.
 #### Regions and selection
 
 Every pixel of the markings canvas belongs to one region or none: Head, Torso,
-Left arm, Right arm, Left hand, Right hand, Left leg, Right leg or Taur lower
-body. The server builds a region map for each view. It fills every present
-region's editing mask with an ID color, pushes it through that region's real
-overlay type, and composes the results in the game's draw order: the body's limb
-order, each hand above its arm, the leg layer split and the taur organ's native
-layers. The region on top owns the pixel; a blended edge pixel goes to the
-region that shows most in it. ID colors sit on a circle, so a blend of two
-regions never reads as a third. Maps are cached by the geometry that produced
-them, and building one leaves the shared icon caches alone.
+Left arm, Right arm, Left hand, Right hand, Left leg, Right leg, Taur lower
+body or one of the body's parts (see Body parts). The server builds a region map for
+each view. It fills every present limb region's editing mask with an ID color, pushes it
+through that region's real overlay type, recolors each image a body part draws, and
+composes the results in the game's draw order: the body's limb
+order, each hand above its arm, the leg layer split and the native layers of the taur
+organ and the parts. The region on top owns the pixel; a blended edge pixel goes to the
+region that shows most in it. ID colors sit on a sphere, so a blend of
+regions never reads as another one. The map also names the layer each pixel's paint
+draws on, for the covers and previews below. Maps are cached by the geometry that
+produced them, and building one leaves the shared icon caches alone.
 Whenever an arm's drawing overlay is created again, its hand overlays move back
 above it, so hand paint draws over arm paint on shared pixels, in game and on the
 canvas.
@@ -222,7 +228,7 @@ canvas.
   Moved pixels belong to whichever region they land in.
 - The canvas shows each region's saved paint at the pixels it owns. At an arm or
   hand pixel it shows the hand's paint when there is any, otherwise the arm's,
-  as the game draws them. Paint hidden under a different limb isn't shown.
+  as the game draws them. Paint hidden under a different limb or a body part isn't shown.
 
 The overlays are black and white and drawn at screen resolution. They never cover
 the highlighted region's own pixels: brackets, tag and outline sit just outside
@@ -233,11 +239,12 @@ the top-left bracket, or below the box when there's no room. The tag shows for
 a second and a half after a region is selected, then fades; the brackets stay.
 Hovering another region outlines it faintly, just outside its pixels.
 
-Paint that hair, a mutant part or underwear draws over in game (anything on a layer above
-the marking layer: snouts, ears, tails, wings, hair, and the underwear, bra, undershirt and
-socks piece by piece) is washed dark and struck through on the canvas, whether or not the
-guide shows that part, and resting the cursor on such a pixel names the part on top:
-"Hidden by snout" (the hair layer is always "hair"). On a tattoo, what the recipient wears
+Paint that something draws over in game (hair, tails and other parts that take no paint,
+and the underwear, bra, undershirt and socks piece by piece, wherever they sit on a layer
+above that paint's own) is washed dark and struck through on the canvas, whether or not
+the guide shows it, and resting the cursor on such a pixel names what's on top:
+"Hidden by tail" (the hair layer is always "hair"). Body parts the canvas shows hide nothing:
+their pixels are theirs to paint. On a tattoo, what the recipient wears
 counts too, under the item's own name: over a region that clothing locks, the tip reads
 "Blocked by the black jacket" whether or not the pixel is painted, and elsewhere clothing
 only hides paint like any part. The server builds those pixels once per body geometry with
@@ -245,13 +252,53 @@ the guides (`custom_sprite_cover_looks()` stamped into rows by `custom_sprite_co
 lowest look first) and sends them as the static `coverMask` rows of marks with the
 `coverParts` labels they index and `coverWorn` flags for worn items; hair editors send none. Nothing is recomputed per stroke. The rows are cached by what they were
 flattened from (each part's render key and placement, the hair look, the body height and the
-paint layer), so a Parts or Underwear toggle, a salon clothing refresh or a reopened editor
-reuses them, and only the view's own drawable box, before any view lock, is read pixel by
-pixel. Each region is judged against its own paint layer: hand paint sits above the body's
-parts (`custom_sprite_merge_cover_rows()`), and the taur's paint is never covered.
+region map), so a Parts or Underwear toggle, a salon clothing refresh or a reopened editor
+reuses them, and only owned pixels inside the view's own drawable box, before any view lock,
+are read. Each pixel is judged against the layer its own region's paint draws on: hand paint
+sits above most parts, a snout's paint is covered by whatever draws over the snout, and the
+taur's paint is never covered.
 
 A drag ends up in the region it is released over; released off the body, the last region
 the drag crossed stays selected. A plain click off the body changes nothing.
+
+#### Body parts
+
+These parts take paint of their own: snouts, ears, horns, frills, spines, antennae, fluff,
+head and neck accessories, pod and skrell hair, mushroom caps, synth antennae, xenomorph
+dorsals and heads, wings, breasts, penises, testicles, vaginas and butts
+(`custom_marking_part_types()` in `code/parts.dm`). Each is a region of the markings
+canvas like a limb, and the switch is automatic: paint on the snout goes on the snout,
+paint beside it on the head. Tails take none (they move too much), nor do spread functional
+wings (too wide for a canvas), synth screens (a picture already) or hair (it has editors of
+its own).
+
+- A part's drawing is saved under its organ slot's name. A penis has two drawings, soft and
+  fully erect; a sheath and taur mode use the soft one. The **Erect** toggle switches the
+  canvas between the two.
+- The part's own bodypart overlay holds the paint and draws it straight over each layer of
+  its art, cut to that art, in the same limb image. So the paint hides whenever the part
+  does, for one player's Game Options too, keeps to art that moves in every frame, and stays
+  in the part's place in the drawing order. A MODsuit's hardlight covers it, and a husk
+  shows none.
+- Paint goes where the organ goes: a part that's cut out or moved to another body keeps it,
+  and one that grows back takes it from its owner's DNA.
+- Another style keeps the whole drawing and shows what the new art has room for. That's also
+  why an import may bring paint that falls outside the part.
+- A part that clothing or underwear hides has no region until it shows.
+- **Parts**, in the visibility tray, takes them off the canvas so that what is behind them
+  can be painted: each of their pixels then belongs to the body behind it. Turned on again,
+  that paint is still there, under the part. The preview always shows the parts. The toggle
+  is only there for a body that has one of them.
+- A history step keeps the map it was made on. Undo and redo put the canvas back on that map
+  first, with its toggles, so each pixel goes back to the region it came from.
+- Strokes name how the canvas showed the body when they were drawn, and one from before a
+  toggle is refused rather than painted on another region. Between pressing a toggle and the
+  new picture the canvas takes no paint at all.
+- The editors' body stands at average height. Height moves the head of a taur and stretches
+  its limbs, and pictures leave the stretching out, so parts would leave the pixels they're
+  painted on.
+- A part's see-through pixels belong to the part. Its paint is as see-through there as its
+  art, and paint behind it shows through.
 
 #### Tools and controls
 
@@ -301,9 +348,9 @@ the drag crossed stays selected. A plain click off the body changes nothing.
   include the release position and send one transaction per stroke. Fill stops
   at holes in a zone's silhouette.
 - Markings clip to the body instead. The whole-body canvas only holds paint
-  inside its regions; saved paint outside them, or hidden under another limb,
-  stays in the save untouched until Clear, an import or a restoration replaces
-  that region (see Saving and loading). In the salon, regions the recipient
+  inside its regions; saved paint outside them, or hidden under another limb or a
+  body part, stays in the save untouched until Clear, an import or a restoration
+  replaces that region (see Saving and loading). In the salon, regions the recipient
   can't be tattooed on right now are locked; see Custom haircuts and tattoos.
   Imports that paint outside the destination are refused rather than trimmed.
 - The eyedropper takes painted color first. If there is no paint at that pixel,
@@ -321,16 +368,18 @@ the drag crossed stays selected. A plain click off the body changes nothing.
   also remove old paint outside bounds that changed with the character's body
   shape. It is undoable. Clearing an empty view leaves redo alone. In the
   markings editor it reads **Clear left arm** and clears only the selected region
-  in the current view, including its saved paint other limbs cover there, which
-  the canvas can't show.
+  in the current view, including its paint other limbs or body parts cover there,
+  which the canvas can't show.
 - The visibility toggles sit in one recessed tray at the right of the first row and
-  all mean *show*, lit when visible: Guide, Parts (markings only), Underwear (markings
+  all mean *show*, lit when visible: Guide, Parts (markings, on a body with a part that
+  takes paint; see Body parts), Underwear (markings
   in character setup; it starts unlit when character setup previews the character
-  naked), Gradient (hair only) and Grid. The server flags stay `hideParts` and
-  `hideUnderwear`; the window inverts them. The guide shows the body as it is,
-  underwear included unless hidden, and excludes the drawing being edited. Parts only
-  changes the guide; the preview always shows hair and parts. Guide and paint share
-  the same canvas and pixel grid.
+  naked), Erect (markings in character setup, with a penis outside taur mode; it starts as
+  character setup previews the character), Gradient (hair only) and Grid. The server flags
+  stay `hideParts` and `hideUnderwear`; the window inverts them. The guide shows the body as
+  it is, underwear included unless hidden, and excludes the drawing being edited. A markings
+  guide leaves out hair, tails and other parts that take no paint, so they can't cover what
+  does; the preview always shows them. Guide and paint share the same canvas and pixel grid.
 - Markings editors name the selected region beside the view switcher, with
   "(not in this view)" when the region has no pixels in that view; the status line
   under the canvas keeps only a locked region's reason.
@@ -338,7 +387,8 @@ the drag crossed stays selected. A plain click off the body changes nothing.
   the same order as the character preview's.
 - Tile swatches under the preview pick the backdrop behind the canvas, the
   preview and the import/restore previews: **Transparent** (the checkerboard),
-  then Nova's `background_state` tiles, doubled side by side on a wide canvas.
+  then Nova's `background_state` tiles, doubled side by side on a wide canvas and
+  repeated upward on a tall one.
   The row starts on the character's own background, or the artist's in the
   salon. The choice is never saved, since writing a preference would save and
   close the editor.
@@ -506,7 +556,7 @@ validates and selects that slot's drawings from the loaded data.
 | Stored value | Scope and contents |
 | --- | --- |
 | `characterN.hair` | One custom hair drawing for that character slot. |
-| `characterN.limb_markings` | Drawings keyed by `head`, `chest`, `l_arm`, `r_arm`, `l_leg`, `r_leg` and `taur`. Unknown zones are discarded. |
+| `characterN.limb_markings` | Drawings keyed by `head`, `chest`, `l_arm`, `r_arm`, `l_hand`, `r_hand`, `l_leg`, `r_leg`, `taur` and the body parts' organ slots, with `penis_erect` for the erect one (`GLOB.custom_marking_zone_labels`). Unknown zones are discarded. |
 | `custom_sprite_palette` in `preferences.json` | The account's Custom swatches, separate from drawing data. |
 
 A drawing stores `version`, `palette`, `dirs`, `tint` and optional `emissive`
@@ -526,9 +576,10 @@ when compression would be larger.
 | 4 | 32 by 48, 1,536 pixels | 63 | 1,537 characters |
 
 Version 3 is fixed at 64 by 32 and version 4 at 32 by 48; dimensions are not
-supplied by the file. Version 3 is allowed only for taur-zone markings, and
-version 4 only for hair, where it always has an explicit color filter. Other zones
-remain 32 by 32; the taur zone requires version 3. Only used colors are saved.
+supplied by the file. Version 3 is allowed only for the taur zone and wings, which
+require it, and version 4 only for hair, where it always has an explicit color filter,
+and for ears, horns and head accessories, which use it once paint reaches above the
+tile. Other zones remain 32 by 32. Only used colors are saved.
 The decoder checks lengths, indexes and expanded size before accepting data.
 
 Save and close and Ctrl+S save the drawing; Ctrl+S keeps editing. Closing the
@@ -543,21 +594,25 @@ successful save. Deleting a character slot discards its editor
 and removes its drawings. Character exports exclude the drawing file;
 successful preference imports remove old drawings and their recovery files.
 
-The markings editor saves regions, not a canvas. Opening it composes the canvas
-from every region's saved drawing and keeps that composite as the baseline.
-Saving splits the canvas back into regions. A pixel is edited when it differs
+The markings editor saves regions, not a canvas. Its draft is every region's own
+pixels: the canvas is composed from them, and that composite is the baseline.
+Splitting the canvas gives them back. A pixel is edited when it differs
 from the baseline, and for each region:
 
 | Pixel | The region's result |
 | --- | --- |
-| Not edited | Its saved value, byte for byte, including paint hidden under another limb or outside every region. |
+| Not edited | Its value in the draft, including paint hidden under another limb or a body part, or outside every region. |
 | Edited, and the region owns it | The canvas value. |
 | Edited, and the region's arm or hand partner owns it | Cleared, so it can't draw over the new value. |
-| Edited, and another limb owns it | Its saved value; that paint is hidden there. |
+| Edited, and another region owns it | Its value in the draft; that paint is hidden there. |
+
+The Parts, Underwear and Erect toggles show the draft on another region map: the canvas
+is split on the old map, then composed on the new one, with nothing recorded for undo.
+A region whose pixels come out as its save has them keeps that save byte for byte.
 
 Clear, an import or a restoration replaces a region outright in the views it
-touches: the region's saved paint under other limbs or outside every region goes
-too, so it saves exactly what the canvas showed.
+touches: the region's paint under other limbs and parts or outside every region goes
+too.
 
 A region whose result has no paint saves as no drawing, which is how Clear and
 erasing a region's pixels work. Only regions whose pixels, base markings or
@@ -569,10 +624,11 @@ published, and the character and `preferences.json` are saved once. Previous
 saved styles still rotate per zone (`markings:l_arm`), and only for regions an
 import or restoration changed. The saved canvas becomes the next baseline.
 
-The sidecar writer uses rust-g and caps the file at 16 MiB. This accommodates the
-100-slot account limit with all nine drawing targets and a previous saved style
-for each, including both wide marking targets. A clean, unchanged save does no
-disk write. For a changed file it:
+The sidecar writer uses rust-g and caps the file at 16 MiB. A hundred slots of very
+detailed bodies, every usual body part and a previous saved style for each included, take
+under half of that; only a hundred slots of noise would go over. A save that would is
+refused, the file stays as it was, and the message says to clear some drawings. A clean,
+unchanged save does no disk write. For a changed file it:
 
 1. Writes the new JSON to `.new` and reads it back to verify the full contents.
 2. Makes sure `.bak` contains the last verified revision.
@@ -607,6 +663,13 @@ the organ's own rule moves the taur body under it (`height_location()`, in
 layers contribute their original alpha to the mask. Glow and blocker masks keep
 the same width, layers and offset. Organ gain/loss signals update these snapshots.
 
+A body part's paint is no overlay of its own: `get_overlay()` of the part adds it after each
+layer's images, with the glow and blocker masks a limb's paint has. `cut()` whitens that
+layer's art, frames included, and multiplies the paint into it at the art's own size and
+offset, so nothing is composed again when the part moves. A layer none of the paint shows on
+adds nothing. The paint is in the part's render key, and in what a bulge look records of the
+anatomy it draws. An unpainted part does none of this.
+
 On the first render of a drawing, its pixel data is decoded and painted directly
 into a BYOND icon as horizontal runs. This needs no temporary workspace or files.
 All four views are present, including blank ones. Later renders reuse the icon
@@ -618,11 +681,12 @@ by its content hash. Turning uses the icon's existing direction frames.
 | Clipped limb, taur and split-leg icons | Paint content, native geometry and relevant layer. Taur keys include the organ's current render key, less dirt's entries (`custom_sprite_taur_key()`), and chest gender. |
 | Directional glow/blocker icons | Paint/mask geometry and the enabled directions. |
 | Sampled palettes | Source icon file and state. |
-| Body/zone editing masks | Canvas width, zone and contributing limb geometry; taur geometry includes the organ's current render key, less dirt's entries, and chest gender. |
-| Region maps | Canvas width, the present regions, each region's editing mask and the taur organ's render key, less dirt's entries. |
+| Body part paint, cut to its art | Paint content, and the icon, state and offset of the layer's images. |
+| Body/zone editing masks | Canvas size, zone and contributing limb geometry; taur geometry includes the organ's current render key, less dirt's entries, and chest gender. |
+| Region maps | Canvas size, the present regions, each limb region's editing mask, every image a body part draws and the taur organ's render key, less dirt's entries. |
 
-Each of these caches is shared server-wide and capped at 256 entries, with the
-oldest inserted entry evicted first. Cached icons and lists are treated as
+Each of these caches is shared server-wide and capped at 256 entries (1,024 for body
+part paint), with the oldest inserted entry evicted first. Cached icons and lists are treated as
 immutable. They are runtime caches; the JSON is what persists across restarts.
 Drawing tint, marking opacity and emissive choices do not rebuild raw paint or
 clipped pixels, but final appearance keys include settings that affect the result. Hair
@@ -670,10 +734,18 @@ pixel changed. The window lights the picture from its glow itself.
 
 Idle windows don't resend drawings. Hairstyle and native-marking choices,
 guides, the paintable mask and the region map are static UI data, and the sorted
-hairstyle lists are shared. A rebuild or a lock change sends them in one full
-update. So does showing a view for the first time after the window opens or
-rebuilds, because its guide is static data. Picking a palette color or a region doesn't update the window, which
-already shows it. Refreshes never bring the window forward; only opening it
+hairstyle lists are shared. A rebuild sends static data in one full update. So does
+showing a view for the first time after the window opens or rebuilds, because its
+guide is static data. A full update to an open window leaves out what that window
+already has and nothing changed, such as the choices, the backgrounds, the guides and the
+region map of the same body (`needs_static()`); the window keeps what an update leaves out.
+Each view's preview picture and glow travel under a key of their own (`preview2`, `glow2`),
+so an update has only those drawn again since the last (`sent_pictures`): the answer to a
+stroke has none, and the refresh after the pause has the one view that changed. `canvasResync`
+brings them all again.
+A markings window makes its paintable mask itself, from the region map and the locked
+regions, so a lock change there sends only the locks. Picking a palette color or a
+region doesn't update the window, which already shows it. Refreshes never bring the window forward; only opening it
 does. Salon guides listen for the recipient's worn-overlay changes, including
 adjusting clothes already being worn. Changes within a second share one refresh
 and one UI update. Held items are left out of salon guides and mirror pictures,
@@ -691,13 +763,32 @@ only change the draft and mark work; bursts draw once for their final state.
 The per-view cache and 0.6-second preview pause described above still apply.
 
 Whole-body markings previews are composed rather than flattened. Each view of the
-body without paint is flattened once per rebuild into three slices: under body
-paint, between body and hand paint, and over hand paint. A preview is those
-slices with the canvas pixels between them, each at its limb's marking opacity,
-which matches flattening the painted body exactly. The slices and the paint go
-to iconforge as one recipe per view, the paint as boxes of colour. Only views
-whose pixels changed are drawn again. A taur, a tinted or translucent body, or a canvas over
-the shared colour limit falls back to flattening the painted body.
+body without paint is cut once per rebuild into slices, at every layer the canvas's
+paint draws on: body paint, hand paint and each layer of a painted-on part. A preview is
+those slices with the canvas pixels of each layer between them, each at its limb's marking
+opacity, which matches flattening the painted body exactly. With Parts off, the slices hold
+the parts as the draft has them painted. A taur, a tinted or translucent body, one with
+see-through limbs (a slimeperson) or a canvas over the shared colour limit falls back to
+flattening the painted body.
+
+The subsystem's run after a rebuild draws every view's slices into one file
+(`file_slices()`), and then the views the window isn't showing. Those and all later previews
+read that file instead of each sprite file the body is made of, and switching back and forth
+costs no file. The slices and the paint go to iconforge as one recipe per view, the paint
+as runs of one colour along the rows. Only views whose pixels changed are drawn again. Filling
+a box takes iconforge longer than anything else in a recipe, so each run is a small picture
+blended on, which it keeps for the next of that colour and length (`custom_sprite_run_transform()`).
+Its text is long, and BYOND takes its time to copy one, so all of a recipe is joined at once
+(`custom_sprite_runs_transform()`).
+
+Where a part is see-through, the paint of more than one region shows in a pixel, and the
+canvas holds only its owner's. The body map lists what shows there and how opaque
+(`pixel_stack()`), and the preview takes the other regions' paint from their own pixels
+(`draw_sheer_paint()`). Where a see-through part lies over another on the same layer, the
+art of the two can be a shade off; the paint isn't. Where something the canvas doesn't show
+lies over a part on the part's own layer, as a tail does that was put on after the wings,
+it's already in the slice under the paint, so the paint it covers is left out
+(`find_covered_paint()`, looked up with the cover rows).
 
 Floating selection previews reuse those same rendering paths. The window sends
 one compact placement when a gesture finishes, never on pointer movement. The
@@ -708,10 +799,11 @@ changed view for the preview; authoritative pixels and history stay untouched.
 A new gesture, cancellation, a real draft edit, a view change or changed region
 locks clears the temporary picture.
 
-Toggling parts, underwear or the gradient, changing the base hair, base markings,
-undo or redo across a base look change, confirming an import and the salon's
-clothing refresh apply their change at once and rebuild resources in the
-background; changes that come while a rebuild waits end on their latest state.
+Toggling parts, underwear, erect or the gradient, changing the base hair, base markings,
+undo or redo across a base look change or one of those toggles, confirming an import and the
+salon's clothing refresh apply their change at once and rebuild resources in the
+background; changes that come while a rebuild waits end on their latest state. The parts,
+underwear and erect toggles keep the preview body.
 
 Rebuilds, new editors and Restore previous saved style previews cost tens of
 milliseconds each, so they share one pace per player, across all their editors.
@@ -744,12 +836,12 @@ still runs over is the windows' updates and preview refreshes, which it doesn't
 count. Up to 30 fully painted editors keep the server within 3% either way, and
 one editor's base look still redraws in about 0.2 s.
 
-iconforge keeps each picture it draws, about 28 KB of one, until it is told to
-let go (measured replaying 3,000 of the editors' recipes). The pictures count a
-tenth of a character preview's drawing each toward the letting go that the
-character preview does (`iconforge_drawn()`), so painting alone never makes
-the server's memory grow for good. The first pictures after it cost about half
-a millisecond more.
+iconforge keeps each picture it draws, with its recipe, until it is told to let go:
+up to 2 bytes for each letter of the recipe, 50 KB for a preview of a plain body. So
+every 60,000 letters count as a character preview's drawing toward the letting go
+that the character preview does (`iconforge_drawn()`), and painting alone never makes
+the server's memory grow for good. tg's asset loader has it let go too, every two
+seconds in a round, so most previews are drawn with nothing kept.
 
 A restore that has to wait says "Wait a moment before trying that again."; restores
 also wait while a preview is waiting for an answer.
@@ -807,7 +899,8 @@ budget none of this happens.
 
 #### Older saves and limits
 
-Version 1 and 2 drawings still load at 32 by 32. Wide paint is never silently
+Version 1 and 2 drawings still load at 32 by 32. Body parts only add keys to a slot's
+`limb_markings`: a save from before them loads, and is written again, unchanged. Wide paint is never silently
 shrunk into a narrow editor. The whole-body marking was removed: a slot's old
 `markings` drawing and its previous style are ignored on load and dropped the
 next time that slot's drawings are saved. A legacy
@@ -823,13 +916,13 @@ old drawings can still inherit that filter. New drawings use literal colors.
 
 | Limit | Value |
 | --- | --- |
-| Drawing size | 32 by 32; the taur-zone canvas is 64 by 32 and tall hair 32 by 48. Four directions. |
-| Drawings per character | Eight targets: hair, six limb zones and the taur zone. |
+| Drawing size | 32 by 32; taur-zone and wing drawings are 64 by 32, and tall hair, ears, horns and head accessories 32 by 48. Four directions. |
+| Drawings per character | Hair, facial hair, eight limb and hand zones, the taur zone and 22 body part zones. |
 | Saved Custom swatches | 16 per account. |
 | Colors in one drawing | 63 opaque colors, plus transparency. Undoable colors also reserve room. |
 | Undo history | 100 actions or 40,000 recorded pixels per open custom editor, whichever runs out first (about 25 whole-canvas placements); one undo or redo action takes at most 10 steps. |
 | Background work | A player's rebuilds, new editors and previous-style previews share one pace: up to four half a second apart, each coming back after 1.5 seconds, so nonstop work gets one per 1.5 seconds. Across players, what such work runs past the ends of ticks stays within 150 ms of each second. |
-| Drawing sidecar | 16 MiB per account, supporting up to 100 slots with all targets and their previous saved styles. |
+| Drawing sidecar | 16 MiB per account, for up to 100 slots and their previous saved styles. |
 | Animation and extra canvas layers | Not supported by the custom editors. |
 
 #### Custom haircuts and tattoos
@@ -985,15 +1078,27 @@ through the same draft, preview and approval as changes made in the editor.
 
 Salon guides and previews show the whole body, wearing what the recipient is
 actually wearing, so the artist works on the person in front of them. Dressing or
-undressing rebuilds them within a second. Marking guides leave hair, wings, tails and
-other hanging parts out, so they can't cover the limb; the **Parts** toggle in the
-visibility tray puts them back on. The preview body only loses them while the guides
-are drawn, so previews always show the whole look. Hair editors keep those parts
-visible and don't offer this toggle.
-A taur body always stays, since
-it carries a drawing of its own. The area that can be painted still follows the
-drawing's own bounds, which are taken from the limb itself and don't change with
-this toggle.
+undressing rebuilds them within a second. Marking guides leave hair, tails and
+other parts that take no paint out, so they can't cover what does. The preview body only
+loses them while the guides are drawn, so previews always show the whole look. Hair editors
+keep those parts visible.
+A taur body and the parts that take paint stay, since they carry drawings of their
+own; the **Parts** toggle takes the latter off the canvas (see Body parts).
+
+Body parts are tattooed like limbs, bound to the organ work started on. A covered part has a
+region too, locked, and one that grows during the work gets its region then. Genitals have more
+conditions. One has a region, appears in the artist's window and is offered by
+**Restore previous** only while it shows on the recipient, both players have their ERP
+preference on, and the artist doesn't hide that part of characters in Game Options
+(`custom_sprite_salon_unseen()`). Tattooing your own needs your ERP preference too. The
+artist's preview body leaves out every other genital (`custom_sprite_copy_parts()`), so no
+picture sent to the artist holds one. The recipient's mirror leaves them all out while the
+recipient has ERP off. When either player changes one of those settings during
+the work (`update_unseen()`), the region locks at once and leaves the window, the export and
+the proposal; its drafted paint is back when the setting is, and the rest can be finished
+without it. The undo history starts over then, since undoing an older step would show the
+region again. The salon draws a penis as the recipient has it: there's no Erect
+toggle, and a draft on the other drawing waits until that one shows again.
 
 Preview bodies are private dummies built from the recipient's live appearance:
 species, features, bodyparts (including customized limb sprite files), markings,
@@ -1005,8 +1110,9 @@ recipient's worn appearances using the same layer set as worn-emissive
 rendering, except held items.
 
 Donor parts keep their own skin, native markings and drawing snapshots in the
-preview. Taur dummies copy the actual organ's accessory, colors, visibility and
-pose, then the chest's independent taur-zone paint snapshot.
+preview. Visible organs follow the recipient's own, with their accessory, colors,
+visibility, pose and paint (`custom_sprite_copy_parts()`); only tails keep what DNA gives
+them. The chest's independent taur-zone paint snapshot follows.
 Drafts, exports and history read the attached head, limb or taur-zone overlay's
 drawing. Hair also uses the head's visible gradient and opacity.
 Native species opacity stays implicit; an opaque donor head keeps its explicit
@@ -1103,8 +1209,8 @@ The server enforces the import boundary:
   Account sidecars, other formats and versions, and unknown fields are refused.
 - Four views at the drawing version's fixed size: 32 by 32 for versions 1/2,
   64 by 32 for version 3, or 32 by 48 for version 4. Wide drawings are limited to
-  taur-zone markings, and taur-zone drawings must be wide; tall drawings are
-  limited to hair. Markings without a body zone are refused. The color and run limits remain
+  taur-zone and wing markings, which must be wide; tall drawings are limited to hair,
+  ears, horns and head accessories. Markings without a body zone are refused. The color and run limits remain
   strict. Nothing is salvaged: one bad view rejects the file. A non-null drawing
   with no paint is refused, so bad data can never act as Clear.
 - Hair files may carry up to three appendages, numbered from 1 in order, each
@@ -1115,7 +1221,7 @@ The server enforces the import boundary:
   opacity access, and the destination's emissive setting. The last preferences
   tab opened does not affect eligibility.
 - Paint outside the destination's bounds or limb silhouette is refused, naming
-  the view.
+  the view. A body part keeps all of its drawing instead, and shows what fits its art.
 - One transfer per account at a time. Imports have a five-second cooldown and
   exports two seconds; failed attempts use the cooldown too.
 - Owner, slot, session and draft revision are checked again after the file
@@ -1175,7 +1281,9 @@ persistence and saved styles (`persistence.dm`, `saved_styles.dm`), import
 validation (`transfer.dm`), regions and how drafts split into them
 (`composite.dm`, `regions.dm`, `region_selection.dm`, `taur_paint.dm`), the
 workspace and editors (`workspace.dm`, `editor.dm`, `markings_editor.dm`,
-`selection_placement.dm`, `palette.dm`, `appendages.dm`), rendering
+`selection_placement.dm`, `palette.dm`, `appendages.dm`), body parts (`parts.dm`: the
+map against the drawn body, hiding and undo, surgery, style changes, transfers and players who
+hide genitals), rendering
 (`appearance.dm`, `tall_hair.dm`, `lifted_hair.dm`), the salon's consent and
 checks (`salon.dm`) and hostile windows (`hardening.dm`: stroke masks,
 placements, kept colours and the history and stroke queue bounds). Each test's
@@ -1241,30 +1349,31 @@ All paths here are relative to this module unless stated otherwise.
 
 | File | Types, overrides and owned behavior |
 | --- | --- |
-| `code/editor.dm` | `/datum/config_entry/flag/disallow_custom_sprite_editing`; `/datum/preference_middleware/custom_sprites` implements `get_ui_data()`, `apply_to_human()`, `pre_set_preference()` and `on_new_character()`. `/datum/custom_sprite_editor` owns the window, draft, palette actions, guides, previews, import/export and candidates. It is the preferences context; its context hooks include `initial_package()`, `create_preview_body()`, `emissives_allowed()`, `hair_context_problem()`, `render_overlays()`, `draft_changed()`, `context_act()`, `context_ui_data()` and `update_restorable()`. Markings requests go to the whole-body editor through `markings_editor()`, and static data carries the background tiles. Guides and previews are drawn for every view from one walk: `render_guide()` and `render_preview()` draw the view the window shows and leave the others to `draw_waiting_views()` in the next deferred run, `draw_previews()` draws a set of views, `publish_picture()` makes a drawn file the window's data URL, and `guide_icon()` loads a guide for reading its pixels. With the window's lights off (`lights_off`, the `previewLights` action), `draw_glows()` draws each drawn view's glow from `glow_recipe()`, a context hook, into `glow_urls`, sent as `glows` with the player's `bloom`. `setView` calls `request_view()`, and `run_deferred_work()` dispatches `render_guide()` and `render_preview()`. Guides, the mask and the region map are static data, sent when `static_dirty`. `rebuild_resources()` captures `cover_looks` (keyed by `cover_key`) and publishes their `cover_rows` as the static `coverMask` with each view's guide. |
+| `code/editor.dm` | `/datum/config_entry/flag/disallow_custom_sprite_editing`; `/datum/preference_middleware/custom_sprites` implements `get_ui_data()`, `apply_to_human()`, `pre_set_preference()` and `on_new_character()`. `/datum/custom_sprite_editor` owns the window, draft, palette actions, guides, previews, import/export and candidates. It is the preferences context; its context hooks include `initial_package()`, `create_preview_body()`, `emissives_allowed()`, `hair_context_problem()`, `render_overlays()`, `draft_changed()`, `context_act()`, `context_ui_data()` and `update_restorable()`. Markings requests go to the whole-body editor through `markings_editor()`, and static data carries the background tiles. Guides and previews are drawn for every view from one walk: `render_guide()` and `render_preview()` draw the view the window shows and leave the others to `draw_waiting_views()` in the next deferred run, `draw_previews()` draws a set of views, `publish_picture()` makes a drawn file the window's data URL, and `guide_icon()` loads a guide for reading its pixels. With the window's lights off (`lights_off`, the `previewLights` action), `draw_glows()` draws each drawn view's glow from `glow_recipe()`, a context hook, into `glow_urls`. `ui_data()` sends each view's preview (`preview2` and so on) and glow (`glow2`) once it's drawn again (`sent_pictures`), with the player's `bloom`. `setView` calls `request_view()`, and `run_deferred_work()` dispatches `render_guide()` and `render_preview()`. Guides, the mask and the region map are static data, sent when `static_dirty`; `needs_static()` leaves out what an open window already has. `rebuild_resources()` captures `cover_looks` (keyed by `cover_key`) and publishes their `cover_rows` as the static `coverMask` with each view's guide. The hair editors' pictures of each hairstyle are a sheet of their own, `/datum/asset/spritesheet_batched/editor_hair`. |
 | `code/hair_copy.dm` | Copy all (Ctrl+Shift+C) of the native base under a selection. `request_base_copy()` validates the request (`validated_base_copy()`) and queues it as deferred work; `finish_base_copy()` runs it at the costly-work pace, and `build_base_copy()` encodes the base pixels as palette indexes for the window's clipboard. `prepare_base_copy_paste()` admits only that copy's colours when it's pasted. The head's `custom_sprite_copy_base_hair()` flattens the native hair without paint, gradient or opacity. Hooks the markings editor overrides: `base_copy_context()`, `base_copy_ready()`, `base_copy_origin()`, `render_base_copy_frame()` and `base_copy_placement_valid()`. |
 | `code/markings_copy.dm` | The markings editor's Copy all hooks: copies follow the draft's native markings; `render_base_copy_frame()` samples each region's own native markings, never the body, clothing or taur art, and where translucent layers overlap takes the topmost one's pixel; `base_copy_placement_valid()` refuses a paste that lands on a locked region or takes a region past its colour limit. |
 | `code/selection_preview.dm` | Floating selection previews on markings canvases: `queue_selection_preview()` keeps one bounded placement per editor, `apply_selection_preview()` validates it as a real drop would and paints a copy of that view for the preview, and `clear_selection_preview()` drops it. |
-| `code/markings_picker.dm` | `custom_sprite_marking_icons()` and `custom_sprite_insert_marking_icons()`: every zone's native markings as classes in the preferences spritesheet, shared by character setup's marking pickers and the editors' Base markings sections; the markings editor's `ui_assets()`. |
+| `code/markings_picker.dm` | `custom_sprite_marking_icons()` and `custom_sprite_insert_marking_icons()`: every zone's native markings as classes in the preferences spritesheet, shared by character setup's marking pickers and the editors' Base markings sections; `custom_sprite_marking_icon_ids()`, what a marking's classes end in, from which the markings window names them for each zone; the markings editor's `ui_assets()`. |
 | `code/base_marking_overlays.dm` | `/obj/item/bodypart/proc/append_base_marking_overlays()`: a limb's native marking overlays in layer order, for the limb renderer in `_bodyparts.dm` and the markings copy, optionally for one zone, without emissives or at a set opacity. |
-| `code/markings_editor.dm` | `/datum/custom_sprite_editor/markings`: the whole-body window, region selection and focus, per-region emissive (which draws the preview's glow again with the lights off), Clear and base markings, changed-region saves, previews, export/restore prompts and region imports. Also `custom_sprite_apply_region_results()`. Context hooks `reference_packages()`, `locked_regions()` and `map_follows_body()`; region locks shade and refuse locked regions. |
-| `code/regions.dm` | Present regions in draw order, region ID colors, the cached per-view region map composed through the real overlay types, region lookup and the paintable mask. `custom_sprite_merge_cover_rows()` blends body and hand covers by region owner. |
-| `code/composite.dm` | Composes region drawings into one canvas and splits an edited canvas back into per-region drawings by the save rule. |
+| `code/markings_editor.dm` | `/datum/custom_sprite_editor/markings`: the whole-body window, region selection and focus, how the canvas shows the body (`exposure()`, `body_map()`, `pose_preview_body()`, the Erect toggle, and `follow_canvas()` when undo changes it), per-region emissive (which draws the preview's glow again with the lights off), Clear and base markings, changed-region saves, previews, export/restore prompts and region imports. Also `custom_sprite_apply_region_results()`. Context hooks `reference_packages()`, `locked_regions()`, `body_zones()` and `body_map()`; region locks shade and refuse locked regions. |
+| `code/parts.dm` | Body parts that take paint: which ones (`custom_marking_part_types()`), `/datum/custom_part_paint` and its cut icons, the `custom_paint` of `/datum/bodypart_overlay/mutant` with its render key and overlays, the parts and images a body shows, DNA synchronization, and `custom_sprite_copy_parts()` for the salon's preview body. Overrides `on_mob_insert()` so a part takes its paint from DNA when it takes its look from there. |
+| `code/regions.dm` | Present regions in draw order, region ID colors, `/datum/custom_sprite_body_map` (each pixel's region in every view, the layer its paint draws on, everything that shows at the parts' see-through pixels, and the paintable mask with its bounds) and its cache (`custom_sprite_body_map()`), region lookup and the mask with regions locked. |
+| `code/composite.dm` | Composes every region's pixels into one canvas, splits an edited canvas back into them, and turns them into the drawings a save would write. |
 | `code/salon.dm` | `/datum/custom_sprite_salon` session over a set of drawings (one for hair, one per region for a tattoo), request/restore procs including the whole-body-or-region restore choice, live style packages and preview dummies, five-second round application of the touched drawings, optional approved save and per-drawing history on `/mob/living/carbon/human`. Brush sounds and the salon's window actions live on the session. `/datum/custom_sprite_editor/salon` (hair) and `/datum/custom_sprite_editor/markings/salon` (the tattoo canvas, which locks regions the recipient can't be tattooed on) inherit shared context, authorization and lifecycle hooks through the base editor's optional typed `session`; permanent salon context guards detached sessions. They specialize initial packages, region mapping and hair constraints. Recipient overlay signals coalesce guide refreshes; equipment signals resync region and mirror locks at once. |
-| `code/mirror.dm` | `/datum/custom_sprite_mirror` approval countdown, static comparison images, every view drawn when the look is captured (`custom_sprite_render_views()`; the `setView` action only turns the window), approval-only export, result window and recipient saves, the tattoo change list and one-write saves of every applied region. `custom_sprite_cover_looks()` gathers the hair and each mutant part drawn on the body as labelled looks, lowest layer first, keyed by `custom_sprite_hair_cover_key()`, each part's render key and `custom_sprite_placement_key()`. |
+| `code/mirror.dm` | `/datum/custom_sprite_mirror` approval countdown, static comparison images, every view drawn when the look is captured (`custom_sprite_render_views()`; the `setView` action only turns the window), approval-only export, result window and recipient saves, the tattoo change list and one-write saves of every applied region. `custom_sprite_cover_looks()` gathers the hair and each mutant part drawn on the body that carries no paint of its own as labelled looks, lowest layer first, keyed by `custom_sprite_hair_cover_key()`, each part's render key and `custom_sprite_placement_key()`. `custom_sprite_markings_canvas()` is the canvas size a body needs. |
 | `code/tools.dm` | `/obj/item/tattoo_machine`, which opens the tool menu on the whole body; `attack_self()` resume on it and `/obj/item/scissors`; the shared tool menu and timed salon sounds. |
 | `code/transfer.dm` | Style package format, strict validation, export text, geometry checks and transfer helpers, including the whole-body `"target": "body"` file. |
 | `code/saved_styles.dm` | Previous saved styles and complete hair and native marking saves. `commit_custom_styles()` validates and writes several regions in one sidecar write. |
 | `code/achievements.dm` | The four `/datum/award/achievement/misc/custom_*` awards. |
 | `code/persistence.dm` | `/datum/json_savefile/custom_sprites` overrides `New()`, `load()`, `save()`, `set_entry()`, `remove_entry()` and `wipe()` for verified sidecar writes and recovery. Adds the preferences-owned drawing fields and load/save/close/delete helpers, plus `custom_sprites_after_import()`. |
 | `code/palette.dm` | `/datum/preference/custom_sprite_palette` implements account storage, default/deserialize/serialize/validation and `is_accessible()`. Its UI is owned by the editor. |
-| `code/workspace.dm` | `/datum/sprite_editor_workspace/custom_sprite` overrides `New()`, `is_point_allowed()`, `new_transaction()`, `preprocess_new_transaction()`, `transact()`, `reverse_transact()` and `sprite_editor_ui_data()`. Owns palette validation, mask-aware fill, history limits (each step's recorded pixels counted once and kept on the step), serialization, the window's compact canvas (`canvas_ui_data()`, which encodes again only the pixels a step changed, from `canvas_code_lists` and `canvas_patches`), Clear, tint baking and undoable whole-drawing replacement. Adds shared `valid_point_pair()`, `valid_box()`, `is_point_allowed()`, `all_points_allowed()`, `stroke_mask_slots()` (the slots a compact stroke is cut down to as it is read, null but on a graffiti poster's canvas), `prepare_selection_move()` (a box and offset, or a placed selection's final pixels through `prepare_selection_placement()`) and `sanitize_transaction()` helpers. A tall hair canvas saves as a normal drawing until paint reaches its extra rows. `/datum/sprite_editor_workspace/custom_sprite/regions` bounds fill by region, clears one region and replaces frames as one undoable step. The region canvas refuses locked regions for every tool and selection move. |
+| `code/workspace.dm` | `/datum/sprite_editor_workspace/custom_sprite` overrides `New()`, `is_point_allowed()`, `new_transaction()`, `preprocess_new_transaction()`, `transact()`, `reverse_transact()` and `sprite_editor_ui_data()`. Owns palette validation, mask-aware fill, history limits (each step's recorded pixels counted once and kept on the step), serialization, the window's compact canvas (`canvas_ui_data()`, which encodes again only the pixels a step changed, from `canvas_code_lists` and `canvas_patches`), Clear, tint baking and undoable whole-drawing replacement. Adds shared `valid_point_pair()`, `valid_box()`, `is_point_allowed()`, `all_points_allowed()`, `stroke_mask_slots()` (the slots a compact stroke is cut down to as it is read, null but on a graffiti poster's canvas), `prepare_selection_move()` (a box and offset, or a placed selection's final pixels through `prepare_selection_placement()`) and `sanitize_transaction()` helpers. A tall hair canvas saves as a normal drawing until paint reaches its extra rows. `/datum/sprite_editor_workspace/custom_sprite/regions` holds every region's own pixels and the map the canvas shows them on (`show_map()`, `draft_pixels()`), bounds fill by region, clears one region and replaces whole regions as one undoable step, each step on its own map. The region canvas refuses locked regions for every tool and selection move. |
 | `code/appearance.dm` | Adds DNA/head drawing fields, human synchronization and `/datum/component/custom_sprite_appearance` limb/organ signals. `/datum/bodypart_overlay/custom_marking` owns limb rendering; `/zone` keeps limb-zone paint separate, and `/taur` plus `/taur/zone` render the two lower-body snapshots on the chest, just above the organ's own layers. Adds the taur overlay's read-only `custom_sprite_layers()` accessor. Also owns hair and directional emission/blocker helpers, and the human's `has_custom_hair()` and `remove_custom_hair()` for hair interactions. Re-creating an arm's zone overlay moves its hand overlays back above it. `/mob/living/carbon/human/dummy/apply_height()` carries the preview dummy's height maps above its tile and gives it room for what they lift. |
-| `code/images.dm` | Palette sampling, bounded runtime caches, width-aware drawing hydration/icon generation, fixed-origin flattening, canvas and mask bounds, native limb/taur silhouettes, directional editing masks (whose rows, like the region map's, come from `custom_sprite_icon_rows()`) and the background tiles, which character setup's preview backgrounds also use. `custom_sprite_cover_rows()` stamps one view of those looks into rows of marks above a paint layer, cached by the cover key and read only inside the drawable box; `custom_sprite_cover_char()` and `custom_sprite_cover_labels()` name the marks. The pictures: `custom_sprite_view_recipes()` walks a look once, crops it to the editor's window and stamps it with each view, and `custom_sprite_glow_view_recipes()` does the same for what glows in it, or returns null when nothing does; `custom_sprite_draw_recipes()` draws a PNG per view with iconforge, kept under a name and overwritten, or deleted once published, each counting toward iconforge letting go of what it keeps; `custom_sprite_picture_path()`, `custom_sprite_forget_pictures()`, `custom_sprite_picture_url()` and `custom_sprite_picture_icon()`. |
-| `code/codec.dm` | Drawing and zone-map validation, palette-index encoding/decoding, fixed canvas dimensions, centered legacy expansion, emission normalization, content hashes, arm/hand partners and zone widths. |
+| `code/images.dm` | Palette sampling, bounded runtime caches, width-aware drawing hydration/icon generation, fixed-origin flattening, canvas and mask bounds, native limb/taur silhouettes, directional editing masks (whose rows, like the markings room's map of augments, come from `custom_sprite_icon_rows()`) and the background tiles, which character setup's preview backgrounds also use. `custom_sprite_cover_rows()` stamps one view of those looks into rows of marks, each pixel above its own paint's layer, cached by the cover key and the region map and read only inside the drawable box; `custom_sprite_index_char()`, which region maps use too, and `custom_sprite_cover_labels()` name the marks. The pictures: `custom_sprite_view_recipes()` walks a look once, crops it to the editor's window and stamps it with each view; `custom_sprite_draw_recipes()` draws a PNG per view with iconforge, kept under a name and overwritten, or deleted once published; `custom_sprite_draw_file()` draws any file of pictures, each counting toward iconforge letting go of what it keeps; `custom_sprite_picture_path()`, `custom_sprite_forget_pictures()`, `custom_sprite_picture_url()` and `custom_sprite_picture_icon()`. |
+| `code/codec.dm` | Drawing and zone-map validation, palette-index encoding/decoding, fixed canvas dimensions, centered legacy expansion, emission normalization, content hashes, arm/hand partners, and which zones there are with their widths and heights. |
 | `code/limits.dm` | `SScustom_sprite_work` and the editor's deferred work: `request_view()`, `request_rebuild()`, `request_refresh()` and `run_deferred_work()`, the per-player `/datum/custom_sprite_pace` (on `/datum/preferences` as `custom_sprite_pace`), `rebuild_for_opening()`, the middleware's `open_deferred()` for new editors, `act_blocked()` for restore previews, the hairstyle window (`request_hairstyle()`, `apply_pending_hairstyle()`, `apply_hairstyle()`), `save_unchanged()`, `custom_sprite_mask_points()` and `custom_sprite_mask_pixels()` for compact strokes, read by character code through `custom_sprite_mask_tables()` (the first cutting each character down to an `allowed` slot when given), and `custom_sprite_history_jump()`. The stroke budget and queue: the pace's `stroke_fits()`, `take_stroke()`, `drain_strokes()`, `push()` (an update that waits while strokes do) and `custom_sprite_transaction_pixels()`; `request_candidate()` for candidate previews, and `request_other_views()` for the views the window isn't showing, drawn after a candidate and only once no refresh is waiting. `costly_work_due()` tells the subsystem which work the overrun budget holds back while it is spent. |
 | `code/appendages.dm` | Hair appendages: name cleaning, lenient and strict validation and export; the head's `custom_appendage_masks()` and `append_custom_appendage_overlays()` with a bounded masked-icon cache; the Try on hats (`GLOB.custom_hair_try_on_hats`), their cached mask rows and placed views, and the preview hat; the editor's `appendage_act()`, `set_try_on()`, `appendage_ui_data()` and `set_appendage_emissive()`; the workspace's layer id check `stroke_layer_matches()` and unpainted-layer carry-over when a recolor also resizes. The workspace's layer steps and `resize_height()` live in `code/workspace.dm`. |
-| `code/compose.dm` | Whole-body markings previews composed from paint-free slices and the canvas: `can_compose_previews()`, `refresh_composed_previews()`, `composed_recipe()`, `view_slice_recipes()`, `capture_paintless_look()`, `slice_look()`, `paint_recipes()`, `custom_sprite_boxes_recipe()`, and the markings `render_preview()` override, which draws every view whose pixels changed. Their glows, with the lights off: the `glow_recipe()` override, `composed_glow_recipe()`, `view_glow_slice_recipes()` (the slices' emissive overlays, through the character preview module's `glow.dm`) and `paint_recipes()`'s `glow`, which draws the paint as its masks are. |
+| `code/compose.dm` | Whole-body markings previews composed from paint-free slices and the canvas: `can_compose_previews()`, `slices_current()`, `refresh_composed_previews()`, `composed_recipe()`, `view_slice_recipes()`, `file_slices()` for the file they're drawn in, `capture_paintless_look()`, `slice_look()`, `paint_recipes()` (with `draw_sheer_paint()` for a part's see-through pixels, `find_covered_paint()` for paint that something on its own layer covers and `paint_look()` for how a region's paint is drawn), `custom_sprite_run_transform()`, `custom_sprite_runs_transform()` and `custom_sprite_blank_recipe()` for the recipes of the paint, and the markings `render_preview()`, `preview_recipe()` and `draw_waiting_views()` overrides, which draw the view shown at once and the others from the slices' file. Their glows, with the lights off: the `glow_recipe()` override, `view_glow_slice_recipes()` (the slices' emissive overlays, through the character preview module's `glow.dm`) and `paint_recipes()`'s `glow`, which draws the paint as its masks are. |
 
 ### Defines:
 
@@ -1273,7 +1382,9 @@ All paths here are relative to this module unless stated otherwise.
 | `code/__DEFINES/~aphelion_defines/custom_sprites.dm` at repository root | `CUSTOM_SPRITE_MAX_CUSTOM_COLORS`, `CUSTOM_SPRITE_MAX_COLORS` | 16 account swatches; 63 opaque drawing colors. |
 | Same file | `CUSTOM_SPRITE_INDEX_ALPHABET` | `0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_`; index 0 is transparent. |
 | Same file | `CUSTOM_SPRITE_TAUR_WIDTH`, `CUSTOM_MARKING_ZONE_TAUR` | 64-pixel canvas width and the `taur` zone key. |
-| Same file | `CUSTOM_SPRITE_TALL_HEIGHT`, `CUSTOM_SPRITE_TALL_HAIRSTYLE` | 48-row tall hair canvas and the name of the bald base that opens it. |
+| Same file | `CUSTOM_MARKING_ZONE_PENIS_ERECT` | The zone key of a penis's second drawing. |
+| Same file | `CUSTOM_SPRITE_PARTS_HIDDEN`, `CUSTOM_SPRITE_UNDERWEAR_HIDDEN`, `CUSTOM_SPRITE_ERECT` | How a markings canvas shows the body, which its strokes and history steps name. |
+| Same file | `CUSTOM_SPRITE_TALL_HEIGHT`, `CUSTOM_SPRITE_TALL_HAIRSTYLE` | 48-row tall canvas and the name of the bald base that opens it for hair. |
 | Same file | `CUSTOM_SPRITE_MAX_SIDECAR_BYTES`, `CUSTOM_STYLE_MAX_BYTES` | 16 MiB drawing-file limit; 32 KiB single-target import limit. |
 | Same file | `CUSTOM_SPRITE_MAX_APPENDAGES`, `CUSTOM_SPRITE_MAX_APPENDAGE_NAME` | 3 hair appendage layers; 20-character appendage names. |
 | Same file | `CUSTOM_STYLE_MAX_BODY_BYTES` | 160 KiB whole-body import limit, checked before any file is read. |
@@ -1305,6 +1416,9 @@ are also required.
 | `modular/modules/salon/icons/items_lefthand.dmi`, `items_righthand.dmi` | Angled in-hands in all four directions for the tattoo machine, scissors, electric razor, hairspray and straight razor. |
 | `modular/modules/salon/sound/haircut.ogg`, `tattoo_ambience.ogg`, `tattoo1.ogg` | Hair snips, looping machine ambience and the occasional pitch-varied needle sound. |
 | `config/nova/config_nova.txt` | Documents the editing switch. |
+| `modular/overrides/code/datums/bodypart_overlays/mutant_bodypart_overlay.dm` | `/datum/bodypart_overlay/mutant/get_overlay()` adds the part's paint, and `icon_render_key()` names it. |
+| `modular/modules/bulge/code/look.dm` | `bulge_anatomy` records the paint of the penis and testicles a look draws, so new paint draws it again. |
+| `modular/modules/modular_items/lewd_items/code/lewd_organs/penis.dm` | `update_sprite_suffix()` tells the overlay whether it's fully erect, for which drawing it wears. |
 | `modular/modules/preferences/code/middleware/limbs_and_markings.dm` | Refuses new leg markings while a taur body replaces the legs, and markings a limb already wears. Sends the per-limb marking cap. |
 | `code/modules/unit_tests/~nova/limb_markings.dm` | Adding and renaming limb markings never duplicates one. |
 | `modular/modules/preferences_import/code/import_verb.dm` | `prefs_import_invalidate_cache()` calls the drawing cleanup after a successful import. |

@@ -172,7 +172,7 @@ GAME_VERB_PROC_DESC(/client, import_preferences, "Import Character Preferences",
 		old_prefs.path = null
 		if(old_prefs.savefile)
 			old_prefs.savefile.path = null
-	GLOB.preferences_datums[target_ckey] = null
+	GLOB.preferences_datums -= target_ckey
 
 /// Write and verify the candidate before touching the destination. Returns an error, or null on success.
 /proc/prefs_import_replace(savefile_path, contents)

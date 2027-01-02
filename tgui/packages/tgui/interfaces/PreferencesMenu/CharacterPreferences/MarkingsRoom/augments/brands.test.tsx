@@ -5,6 +5,7 @@ import {
   describe,
   expect,
   it,
+  jest,
   mock,
   spyOn,
 } from 'bun:test';
@@ -29,8 +30,9 @@ import { AugmentsStage } from './index';
 // The window's own pages, which webpack's require.context loads and bun
 // can't: the window opens on a page of nothing, and its tabs are as they are.
 mock.module('../../AntagsPage', () => ({ AntagsPage: () => null }));
+mock.module('../../CharacterPage', () => ({ CharacterPage: () => null }));
 mock.module('../../MainPage', () => ({
-  MainPage: () => null,
+  GenderButton: () => null,
   PreferenceList: () => null,
   getRandomization: () => ({}),
 }));
@@ -39,6 +41,8 @@ const server = { species: {} } as unknown as ServerData;
 const originalConfig = store.get(configAtom);
 const originalData = store.get(gameDataAtom);
 const originalStatic = store.get(gameStaticDataAtom);
+const originalSuspended = store.get(suspendedAtom);
+const originalAsked = store.get(brandSpritesAskedAtom);
 let sent: ReturnType<typeof spyOn>;
 beforeEach(() => {
   store.set(configAtom, {
@@ -56,64 +60,62 @@ beforeEach(() => {
   sent = spyOn(acts, 'sendAct');
 });
 afterEach(async () => {
+  jest.useRealTimers();
   await act(async () => {});
   cleanup();
   sent.mockRestore();
   store.set(configAtom, originalConfig);
   store.set(gameDataAtom, originalData);
   store.set(gameStaticDataAtom, originalStatic);
+  store.set(suspendedAtom, originalSuspended);
+  store.set(brandSpritesAskedAtom, originalAsked);
 });
 
 /** Past the stage's wait for the window to be idle: happy-dom has no requestIdleCallback, so its 500 ms fallback. */
-const IDLE = 600;
+const waitForIdle = () =>
+  act(() => new Promise((resolve) => setTimeout(resolve, 600)));
 
 /** The window's asks for the brand sprites so far. */
 const asks = () =>
   sent.mock.calls.filter(([action]) => action === 'augment_brand_sprites')
     .length;
 
-const wait = (ms: number) =>
-  act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+function advance(ms: number) {
+  act(() => {
+    jest.advanceTimersByTime(ms);
+  });
+}
+
 /** Past the 100 ms a pointer or the keyboard must rest on a way in before the window asks. */
 const REST = 150;
 
 /** The pointer resting on it, then the keyboard, then both moving on. */
-async function rest(element: Element) {
-  act(() => {
-    fireEvent.mouseEnter(element);
-  });
-  await wait(REST);
+function rest(element: Element) {
+  fireEvent.mouseEnter(element);
+  advance(REST);
   act(() => {
     fireEvent.mouseLeave(element);
     fireEvent.focus(element);
   });
-  await wait(REST);
-  act(() => {
-    fireEvent.blur(element);
-  });
+  advance(REST);
+  fireEvent.blur(element);
 }
 
 /** The pointer passing over it, unhurried but never stopping, then the keyboard, moving on. */
-async function pass(element: Element) {
-  act(() => {
-    fireEvent.mouseEnter(element);
-  });
+function pass(element: Element) {
+  fireEvent.mouseEnter(element);
   for (let step = 0; step < 5; step++) {
-    await wait(40);
-    act(() => {
-      fireEvent.mouseMove(element);
-    });
+    advance(40);
+    fireEvent.mouseMove(element);
   }
-  await wait(40);
+  advance(40);
   act(() => {
     fireEvent.mouseLeave(element);
     fireEvent.focus(element);
   });
-  await wait(40);
-  act(() => {
-    fireEvent.blur(element);
-  });
-  await wait(REST);
+  advance(40);
+  fireEvent.blur(element);
+  advance(REST);
 }
 
 describe('the brand sprites', () => {
@@ -126,26 +128,27 @@ describe('the brand sprites', () => {
         </ServerPrefs.Provider>
       </Provider>,
     );
+    jest.useFakeTimers();
     const tabs = [...document.querySelectorAll('.Button')].filter(
       (button) => !['', 'Augments+'].includes(button.textContent?.trim() ?? ''),
     );
     expect(tabs.length).toBeGreaterThan(4);
     // The window opens on another tab, and the pointer and the keyboard rest on every other one.
     for (const tab of tabs) {
-      await rest(tab);
+      rest(tab);
     }
     expect(asks()).toBe(0);
     const augments = [...document.querySelectorAll('.Button')].find(
       (button) => button.textContent?.trim() === 'Augments+',
     ) as Element;
-    await pass(augments);
+    pass(augments);
     expect(asks()).toBe(0);
-    await rest(augments);
-    await rest(augments);
+    rest(augments);
+    rest(augments);
     expect(asks()).toBe(1);
   });
 
-  it("are asked for from a rest on the room's Augments button, not as it opens on the markings", async () => {
+  it("are asked for from a rest on the room's Augments button, not as it opens on the markings", () => {
     render(
       <Provider store={store}>
         <ServerPrefs.Provider value={server}>
@@ -160,22 +163,21 @@ describe('the brand sprites', () => {
         </ServerPrefs.Provider>
       </Provider>,
     );
-    await rest(
-      document.querySelector('.AugmentsRoom__mode--markings') as Element,
-    );
+    jest.useFakeTimers();
+    rest(document.querySelector('.AugmentsRoom__mode--markings') as Element);
     const augments = document.querySelector(
       '.AugmentsRoom__mode--augments',
     ) as Element;
-    await pass(augments);
+    pass(augments);
     expect(asks()).toBe(0);
-    await rest(augments);
+    rest(augments);
     expect(asks()).toBe(1);
     // The window put away and opened again asks again, in case that ask went unanswered.
     act(() => {
       store.set(suspendedAtom, Date.now());
       store.set(suspendedAtom, false);
     });
-    await rest(augments);
+    rest(augments);
     expect(asks()).toBe(2);
   });
 
@@ -196,11 +198,11 @@ describe('the brand sprites', () => {
     stage();
     // Not as it draws: the window's first load goes first.
     expect(asks()).toBe(0);
-    await act(() => new Promise((resolve) => setTimeout(resolve, IDLE)));
+    await waitForIdle();
     expect(asks()).toBe(1);
     cleanup();
     stage();
-    await act(() => new Promise((resolve) => setTimeout(resolve, IDLE)));
+    await waitForIdle();
     expect(asks()).toBe(1);
   });
 
@@ -230,7 +232,7 @@ describe('the brand sprites', () => {
         document.querySelector('.AugmentsRoom__mode--augments') as Element,
       );
     });
-    await wait(IDLE);
+    await waitForIdle();
     expect(asks()).toBe(1);
   });
 });

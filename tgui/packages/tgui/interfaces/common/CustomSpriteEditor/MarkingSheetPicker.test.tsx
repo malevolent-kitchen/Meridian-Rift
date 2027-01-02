@@ -1,21 +1,16 @@
 // THIS IS AN APHELION UI FILE
-import { afterEach, describe, expect, it, mock } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 
 import { MarkingSheetPicker } from './MarkingSheetPicker';
 import type { MarkingSheetsData, RegionMarking } from './types';
-
-afterEach(async () => {
-  await act(async () => {});
-  cleanup();
-});
 
 // A vulpkanin's left arm wearing Tiger, which shares its stripes with Zebra.
 const sheets: MarkingSheetsData = {
@@ -83,9 +78,14 @@ async function open(
 
 const sheet = () => screen.getByRole('dialog', { name: 'Left arm markings' });
 
+async function pick(dialog: HTMLElement, name: string) {
+  fireEvent.click(within(dialog).getByRole('button', { name }));
+  await waitFor(() => expect(dialog.isConnected).toBe(false));
+}
+
 describe('MarkingSheetPicker', () => {
-  it("opens the markings room's sheet, the species' own first", async () => {
-    await open(0);
+  it("shows the species' markings first and swaps the selected row", async () => {
+    const send = await open(0);
     const dialog = sheet();
     expect(within(dialog).getByText('Suits Vulpkanin · 2')).toBeTruthy();
     expect(within(dialog).getByText('Other species · 2')).toBeTruthy();
@@ -93,44 +93,36 @@ describe('MarkingSheetPicker', () => {
     // Swapping Tiger out, its stripes keep nothing off.
     expect(within(dialog).getByRole('button', { name: 'Zebra' })).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Tiger' })).toBeTruthy();
-  });
-
-  it('keeps off what the backend refuses beside what the region wears', async () => {
-    await open(null);
-    // Tiger is on, and Zebra shares its stripes.
-    for (const name of ['Tiger', 'Zebra']) {
-      expect(
-        within(sheet()).getByRole('button', { name: `${name}, already on` }),
-      ).toBeTruthy();
-    }
-    expect(within(sheet()).getByRole('button', { name: 'Pilot' })).toBeTruthy();
-  });
-
-  it('swaps the row out, takes it off, or adds one', async () => {
-    let send = await open(0);
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Pilot' }));
+    await pick(dialog, 'Pilot');
     expect(send).toHaveBeenCalledWith('setBaseMarking', {
       zone: 'l_arm',
       index: 1,
       name: 'Pilot',
     });
-    cleanup();
+  });
 
-    send = await open(0);
-    fireEvent.click(
-      within(sheet()).getByRole('button', { name: 'None, take off Tiger' }),
-    );
+  it('removes the selected marking when picking None', async () => {
+    const send = await open(0);
+    await pick(sheet(), 'None, take off Tiger');
     expect(send).toHaveBeenCalledWith('removeBaseMarking', {
       zone: 'l_arm',
       index: 1,
     });
-    cleanup();
+  });
 
-    send = await open(null);
-    expect(
-      within(sheet()).getByText('Add a marking · slot 2 of 3'),
-    ).toBeTruthy();
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Fox Socks' }));
+  it('excludes conflicting choices when adding a marking to the next slot', async () => {
+    const send = await open(null);
+    const dialog = sheet();
+    const options = within(dialog);
+    expect(options.getByText('Add a marking · slot 2 of 3')).toBeTruthy();
+    // Tiger is on, and Zebra shares its stripes.
+    for (const name of ['Tiger', 'Zebra']) {
+      expect(
+        options.getByRole('button', { name: `${name}, already on` }),
+      ).toBeTruthy();
+    }
+    expect(options.getByRole('button', { name: 'Pilot' })).toBeTruthy();
+    await pick(dialog, 'Fox Socks');
     expect(send).toHaveBeenCalledWith('addBaseMarking', {
       zone: 'l_arm',
       name: 'Fox Socks',

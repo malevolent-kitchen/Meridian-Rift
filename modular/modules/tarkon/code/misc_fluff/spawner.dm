@@ -66,6 +66,8 @@
 				back = /obj/item/storage/backpack/tinypakc
 			if(UDCPACK)
 				back = /obj/item/storage/backpack/udc //No guncase option as of yet.
+			if(SADDLEBAGS)
+				back = tarkon.can_wear_saddle() ? /obj/item/storage/backpack/saddlebags : backpack
 			else
 				back = backpack //faction backpack fallback incase bag pref shits bed
 

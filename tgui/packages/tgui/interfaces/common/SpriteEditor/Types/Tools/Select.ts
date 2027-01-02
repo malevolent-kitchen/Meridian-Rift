@@ -169,7 +169,7 @@ const flatten = (frames: StringLayer[]) =>
 type LayerRef = ReturnType<typeof strokeLayer>;
 
 const sameLayer = (a: LayerRef, b: LayerRef) =>
-  a.layer === b.layer && a.layerId === b.layerId;
+  a.layer === b.layer && a.layerId === b.layerId && a.exposure === b.exposure;
 
 /**
  * The selection with a rectangle taken out of it, tightened around what's left: a plain box when

@@ -1,7 +1,7 @@
 import { useSetAtom } from 'jotai'; // @mod ADDITION - Drawn character preview
 import { Suspense, useEffect, useState } from 'react';
 import { exhaustiveCheck } from 'tgui-core/exhaustive';
-import { fetchRetry } from 'tgui-core/http';
+import { preferenceAsset, unpackPreferences } from './preferenceAsset'; // @mod WAS: import { fetchRetry } from 'tgui-core/http';
 
 import { resolveAsset } from '../../assets';
 import { useBackend } from '../../backend';
@@ -21,20 +21,16 @@ import {
 } from './types';
 import { RandomToggleState } from './useRandomToggleState';
 import { ServerPrefs } from './useServerPrefs';
-// @mod ADDITION START
-import type { AugmentsTab } from './CharacterPreferences/LimbsPage';
-
+// @mod ADDITION START - Species page: two whole rows of its roster, in every theme, under the chamber.
 // Window dimensions per state
 const WINDOW_WIDTH_DEFAULT = 920;
 const WINDOW_HEIGHT_DEFAULT = 820;
-const WINDOW_HEIGHT_MARKINGS_BODYPARTS = 980; // taller to fit three-column markings layout
+const WINDOW_HEIGHT_CHARACTER = 980; // The character's pages are all as tall as the tallest, so it never resizes.
 // @mod ADDITION END
-const WINDOW_HEIGHT_SPECIES = 860; // @mod ADDITION - Species page: two whole rows of its roster, in every theme, under the chamber.
 
 export function PreferencesMenu(props) {
   // @mod ADDITION START
-  const [augmentsTab, setAugmentsTab] = useState<AugmentsTab | null>(null);
-  const [speciesShown, setSpeciesShown] = useState(false);
+  const { data } = useBackend<PreferencesMenuData>();
   // Drawn character preview: tgui keeps a closed window's page for the next, so the
   // character is turned back to face south as the window opens, as the game's preview was.
   const setPreviewTurn = useSetAtom(previewTurnAtom);
@@ -43,47 +39,33 @@ export function PreferencesMenu(props) {
   const setPreviewLightsOff = useSetAtom(previewLightsOffAtom);
   useEffect(() => setPreviewLightsOff(false), []);
 
-  // A theme's Augments+ room keeps its size whatever the theme frames the window with: a thicker frame takes a
-  // larger window.
+  // The character's rooms keep their size whatever the theme frames the window with: a thicker frame takes a larger window.
+  const isCharacter = data.window === PrefsWindow.Character;
   const roomTheme = useRoomTheme();
-  const [frameWidth, frameHeight] =
-    augmentsTab !== null && roomTheme ? roomTheme.frame : [0, 0];
-  const WINDOW_WIDTH = WINDOW_WIDTH_DEFAULT + frameWidth;
+  const [frameWidth, frameHeight] = (isCharacter && roomTheme?.frame) || [0, 0];
+  const width = WINDOW_WIDTH_DEFAULT + frameWidth;
   const height =
-    (augmentsTab !== null
-      ? WINDOW_HEIGHT_MARKINGS_BODYPARTS
-      : speciesShown
-        ? WINDOW_HEIGHT_SPECIES
-        : WINDOW_HEIGHT_DEFAULT) + frameHeight;
+    (isCharacter ? WINDOW_HEIGHT_CHARACTER : WINDOW_HEIGHT_DEFAULT) +
+    frameHeight;
   // @mod ADDITION END
   return (
     // @mod WAS: <Window width={920} height={770}>
-    <Window width={WINDOW_WIDTH} height={height}>
+    <Window width={width} height={height}>
       <Window.Content>
         <Suspense fallback={<LoadingScreen />}>
-          {/* @mod REMOVAL START - Species page
           <PrefsWindowInner />
-          @mod REMOVAL END */}
-          {/* @mod ADDITION START */}
-          <PrefsWindowInner
-            onAugmentsTabChange={setAugmentsTab}
-            onSpeciesPageShown={setSpeciesShown}
-          />
-          {/* @mod ADDITION END */}
         </Suspense>
       </Window.Content>
     </Window>
   );
 }
 
-/** We're abstracting this by one level to use Suspense */
-//function PrefsWindowInner(props) { // @mod REMOVAL
 // @mod ADDITION START
-function PrefsWindowInner(props: {
-  onAugmentsTabChange: (tab: AugmentsTab | null) => void; // MERIDIAN_UI also accepts null here.
-  onSpeciesPageShown: (shown: boolean) => void;
-}) {
-  // @mod ADDITION END
+const loadPreferences = preferenceAsset<ServerData>(unpackPreferences);
+
+// @mod ADDITION END
+/** We're abstracting this by one level to use Suspense */
+function PrefsWindowInner(props) {
   const { data } = useBackend<PreferencesMenuData>();
   const { window } = data;
 
@@ -91,8 +73,13 @@ function PrefsWindowInner(props: {
   const randomization = useState(false);
 
   useEffect(() => {
+    /* // @mod REMOVAL START
     fetchRetry(resolveAsset('preferences.json'))
       .then((response) => response.json())
+    */ // @mod REMOVAL END
+    // @mod ADDITION START
+    loadPreferences(resolveAsset('preferences.json'))
+    // @mod ADDITION END
       .then((data) => {
         setServerData(data);
       })
@@ -105,17 +92,7 @@ function PrefsWindowInner(props: {
   let title;
   switch (window) {
     case PrefsWindow.Character:
-      /* // @mod REMOVAL START - Species page
       content = <CharacterPreferenceWindow />;
-      */ // @mod REMOVAL END
-      // @mod ADDITION START
-      content = (
-        <CharacterPreferenceWindow
-          onAugmentsTabChange={props.onAugmentsTabChange}
-          onSpeciesPageShown={props.onSpeciesPageShown}
-        />
-      );
-      // @mod ADDITION END
       title = 'Character Preferences';
       break;
     case PrefsWindow.Game:

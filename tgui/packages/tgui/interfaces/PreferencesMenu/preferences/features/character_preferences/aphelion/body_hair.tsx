@@ -28,7 +28,7 @@ export const feature_pubes: Feature<string> = {
 };
 
 export const body_hair_matches_hair: FeatureToggle = {
-  name: 'Body hair matches hair color',
+  name: 'Match hair color',
   description:
     'Armpit and pubic hair take your hair color, and follow it when it changes. Turn this off to pick their own.',
   component: CheckboxInput,

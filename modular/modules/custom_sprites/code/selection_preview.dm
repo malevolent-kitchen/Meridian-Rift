@@ -20,7 +20,7 @@
 	// Cheap envelope limits before retaining anything. Full placement/color/layer/lock validation runs after the burst settles.
 	if(!islist(area) || length(area) != 4 || !islist(palette) || !length(palette) || length(palette) > pixels || !istext(codes) || length(codes) > pixels * 2 || !(transaction["digits"] in list(1, 2)))
 		return FALSE
-	selection_request = list("type" = "move", "layer" = transaction["layer"], "layerId" = transaction["layerId"], "dir" = transaction["dir"], "area" = area, "palette" = palette, "digits" = transaction["digits"], "codes" = codes)
+	selection_request = list("type" = "move", "layer" = transaction["layer"], "layerId" = transaction["layerId"], "exposure" = transaction["exposure"], "dir" = transaction["dir"], "area" = area, "palette" = palette, "digits" = transaction["digits"], "codes" = codes)
 	if(!isnull(transaction["baseCopy"]))
 		selection_request["baseCopy"] = transaction["baseCopy"]
 		selection_request["baseCopySource"] = transaction["baseCopySource"]

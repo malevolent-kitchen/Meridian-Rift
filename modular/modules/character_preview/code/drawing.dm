@@ -69,6 +69,7 @@ GLOBAL_VAR(character_preview_cleanup_due)
 	action_delegations = list(
 		"character_preview" = PROC_REF(request_preview),
 		"character_preview_lights" = PROC_REF(set_lights),
+		"character_preview_parts" = PROC_REF(send_parts),
 	)
 	/// The look last drawn, held rather than its ref kept, so the ref can't be reused.
 	var/drawn_look
@@ -113,9 +114,17 @@ GLOBAL_VAR(character_preview_cleanup_due)
 	window_closed()
 	return ..()
 
+/// What glows in the preview blooms as far as the player set it to on the game preferences page.
+/datum/preference_middleware/character_preview/get_ui_static_data(mob/user)
+	return list("emissive_bloom" = preferences.read_preference(/datum/preference/numeric/emissive_bloom))
+
 /// The window asks for the preview, saying which drawing it holds.
 /datum/preference_middleware/character_preview/proc/request_preview(list/params, mob/user)
 	preview_on_page = params["have"]
+	// A page that was reloaded has no list of styles open.
+	if(preferences.open_style_list)
+		preferences.open_style_list = null
+		preferences.character_preview_view?.update_body()
 	preview_changed()
 	return FALSE
 
@@ -272,7 +281,7 @@ GLOBAL_VAR(character_preview_cleanup_due)
 	drawn_lights_off = glow
 
 	var/name = drawn["name"]
-	var/key = "[name] [species] [preferences.default_slot] [json_encode(effects)]"
+	var/key = look_key(name, species, effects)
 	if(key == preview_key)
 		return
 	preview_key = key
@@ -288,6 +297,14 @@ GLOBAL_VAR(character_preview_cleanup_due)
 	preview["slot"] = preferences.default_slot
 	for(var/effect, value in effects)
 		preview[effect] = value
+
+/// Everything a drawing shows, to tell whether another shows the same.
+/datum/preference_middleware/character_preview/proc/look_key(name, species, list/effects)
+	return "[name] [species] [preferences.default_slot] [json_encode(effects)]"
+
+/// Whether the character has changed since the page's drawing of it.
+/datum/preference_middleware/character_preview/proc/change_waiting()
+	return drawing || answer_due || !isnull(waiting_since) || preferences.character_preview_view?.body_stale
 
 /**
  * Rebuilds the preview mob if a change left it stale: at once if there's room, and otherwise once its turn comes, while
@@ -340,7 +357,8 @@ GLOBAL_VAR(character_preview_cleanup_due)
 	preview_key = null
 	drawn_look = null
 	preview_on_page = null
-	// A window opens with its lights on.
+	// A window opens with its lights on and no list of styles open.
+	preferences?.open_style_list = null
 	lights_off = FALSE
 	drawn_lights_off = FALSE
 	animation_read = FALSE
@@ -488,25 +506,25 @@ GLOBAL_VAR(character_preview_cleanup_due)
  * turns, like a head whose worn feature offsets move glasses and hats to the side it faces (golems, Teshari), is turned
  * and walked once per facing instead, each walk cropped to the canvas that fits all four.
  *
+ * A caller drawing only some directions can pass their named `facings` in display order.
  * With `glow`, a look with something that glows also gets "glow_recipes": each facing's glow on the same canvas; see
  * character_preview_glow(). A look with nothing that glows draws no more than it would without.
  *
  * With `animate`, a look with something animated also gets "animation": its patches and their steps; see
- * character_preview_animation().
+ * character_preview_animation(). `stretch` is character_preview_flatten()'s.
  */
-/proc/character_preview_walk(atom/look, glow = FALSE, animate = FALSE)
+/proc/character_preview_walk(atom/look, glow = FALSE, animate = FALSE, stretch = character_preview_stretches(look), list/facings = GLOB.character_preview_facings)
 	var/mob/living/body = look
-	var/stretch = character_preview_stretches(look)
 	if(!istype(body) || !character_preview_turns_itself(body))
 		var/datum/universal_icon/flat = character_preview_flatten(look, UP, stretch)
 		var/list/box = character_preview_flat_box(flat)
-		. = list("recipes" = uni_icon_facings_json(flat, GLOB.character_preview_facings), "height" = box[4], "x" = 1 - box[1], "y" = 1 - box[2])
+		. = list("recipes" = uni_icon_facings_json(flat, facings), "height" = box[4], "x" = 1 - box[1], "y" = 1 - box[2])
 		var/datum/universal_icon/glow_flat = glow ? character_preview_glow(look, UP, box) : null
 		if(glow_flat)
-			.["glow_recipes"] = uni_icon_facings_json(glow_flat, GLOB.character_preview_facings)
+			.["glow_recipes"] = uni_icon_facings_json(glow_flat, facings)
 		if(animate)
 			var/list/same_flat = list()
-			for(var/facing in GLOB.character_preview_facings)
+			for(var/facing in facings)
 				same_flat[facing] = flat
 			var/list/animation = character_preview_animation(same_flat, TRUE, box[3], box[4])
 			if(animation)
@@ -515,7 +533,7 @@ GLOBAL_VAR(character_preview_cleanup_due)
 	var/old_dir = body.dir
 	var/list/flats = list()
 	var/list/glows = glow && emissive_branches_lit(emissive_branches(body)) ? list() : null
-	for(var/facing, dir in GLOB.character_preview_facings)
+	for(var/facing, dir in facings)
 		body.setDir(dir)
 		var/datum/universal_icon/flat = character_preview_flatten(body, dir, stretch)
 		flats[facing] = flat

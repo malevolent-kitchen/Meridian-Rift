@@ -1,7 +1,8 @@
 // THIS IS AN APHELION UI FILE
 import type { CharacterPreviewDrawing } from '../../types';
-import { TILE } from '../CharacterPreview/drawing';
+import { limbRows, TILE } from '../CharacterPreview/drawing';
 import type { SpriteDir } from '../SpeciesRegistry/constants';
+import { TAUR_ZONE } from './constants';
 
 /**
  * Which body region owns each pixel of the preview body, facing each way, as
@@ -70,9 +71,11 @@ export function frameRegions(
     }
   });
   // Height's rows, as drawPreviewFacing moves them: each run across the tile
-  // takes the rows it shows from the frame as it was, or is cleared.
+  // takes the rows it shows from the frame as it was, or is cleared. A taur's
+  // lower body stays, and a limb that rises from behind it carries on down to it.
+  const taur = preview.drawn_rows ? regions.zones.indexOf(TAUR_ZONE) + 1 : 0;
   const index = laid.slice();
-  for (const [first, count, source] of preview.rows ?? []) {
+  for (const [first, count, source] of limbRows(preview)) {
     for (let line = 0; line < count; line++) {
       const to = first + line;
       const from = source + line;
@@ -84,10 +87,15 @@ export function frameRegions(
         if (frameX < 0 || frameX >= width) {
           continue;
         }
-        index[to * width + frameX] =
+        const at = to * width + frameX;
+        if (taur && laid[at] === taur) {
+          continue;
+        }
+        const region =
           source >= 0 && from >= 0 && from < height
             ? laid[from * width + frameX]
             : 0;
+        index[at] = taur && region === taur ? index[at - width] : region;
       }
     }
   }
@@ -103,6 +111,10 @@ const laid = new WeakMap<
   Map<string, FrameRegions | undefined>
 >();
 
+/** What of a drawing says where on its frame the regions go. */
+export const frameGeometry = (preview: CharacterPreviewDrawing) =>
+  `${preview.width} ${preview.height} ${preview.x} ${preview.y} ${JSON.stringify(limbRows(preview))}`;
+
 /**
  * One facing's regions on its frame, as frameRegions() lays them, the same
  * object for as long as the map and the frame's geometry are the same.
@@ -112,7 +124,7 @@ export function frameRegionsOf(
   regions: MarkingRegions,
   dir: SpriteDir,
 ) {
-  const geometry = `${dir} ${preview.width} ${preview.height} ${preview.x} ${preview.y} ${JSON.stringify(preview.rows ?? null)}`;
+  const geometry = `${dir} ${frameGeometry(preview)}`;
   let byGeometry = laid.get(regions);
   if (!byGeometry) {
     byGeometry = new Map();
@@ -153,16 +165,37 @@ export function regionAt(map: FrameRegions, x: number, y: number) {
   return region ? map.zones[region - 1] : undefined;
 }
 
-/** A region's bounds on the frame, [left, top, right, bottom), or undefined when it has no pixels. */
-export function regionBounds(map: FrameRegions, zone: string) {
-  const region = map.zones.indexOf(zone) + 1;
-  if (!region) {
+/** The region at a point of the page, for a map laid on `frame`: the element where previewFrameStyle() puts the drawing. */
+export function regionUnder(
+  map: FrameRegions | null | undefined,
+  frame: HTMLElement | null,
+  clientX: number,
+  clientY: number,
+) {
+  const box = frame?.getBoundingClientRect();
+  if (!map || !box?.width || !box.height) {
     return undefined;
   }
+  return regionAt(
+    map,
+    ((clientX - box.left) / box.width) * map.width,
+    ((clientY - box.top) / box.height) * map.height,
+  );
+}
+
+/** The numbers of these regions in a map's index. */
+const regionNumbers = (map: FrameRegions, zones: readonly string[]) =>
+  new Set(
+    zones.map((zone) => map.zones.indexOf(zone) + 1).filter((region) => region),
+  );
+
+/** The bounds of one or more regions on the frame, [left, top, right, bottom), or undefined when they have no pixels. */
+export function regionBounds(map: FrameRegions, ...zones: string[]) {
+  const wanted = regionNumbers(map, zones);
   let [left, top, right, bottom] = [map.width, map.height, 0, 0];
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
-      if (map.index[y * map.width + x] === region) {
+      if (wanted.has(map.index[y * map.width + x])) {
         left = Math.min(left, x);
         right = Math.max(right, x + 1);
         top = Math.min(top, y);
@@ -271,9 +304,7 @@ function drawMask(
   if (known) {
     return known;
   }
-  const wanted = new Set(
-    zones.map((zone) => map.zones.indexOf(zone) + 1).filter((region) => region),
-  );
+  const wanted = regionNumbers(map, zones);
   if (!maskCanvas) {
     maskCanvas = document.createElement('canvas');
     maskContext = maskCanvas.getContext('2d', { willReadFrequently: true });

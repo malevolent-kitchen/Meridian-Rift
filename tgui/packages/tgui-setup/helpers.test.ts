@@ -115,5 +115,17 @@ for (const [name, helpers] of Object.entries(HELPERS)) {
       );
       expect(navigated).toEqual(webview.posted.slice(1));
     });
+
+    test('reads a message, and the numbers BYOND has to spell out', () => {
+      const { parseJson } = loadHelpers(helpers, true).page.Byond;
+      expect(parseJson('{"a":[1,{"b":null}],"c":"d"}')).toEqual({
+        a: [1, { b: null }],
+        c: 'd',
+      });
+      expect(
+        parseJson('{"a":[1,{"__number__":"-2.5"}],"b":{"__number__":"1e3"}}'),
+      ).toEqual({ a: [1, -2.5], b: 1000 });
+      expect(() => parseJson('{')).toThrow('JSON parsing error');
+    });
   });
 }

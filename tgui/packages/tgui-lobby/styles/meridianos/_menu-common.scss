@@ -54,7 +54,7 @@
       transform: none;
     }
 
-    &:active::before {
+    &:active:not(:disabled)::before {
       content: '›';
       animation: none;
     }

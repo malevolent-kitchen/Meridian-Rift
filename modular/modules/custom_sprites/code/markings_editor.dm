@@ -15,9 +15,7 @@
 	/// The immutable markings snapshot whose rows the window is showing.
 	var/list/rows_context
 	var/list/marking_rows
-	/// Direction -> the canvas as it stood when the draft opened or was last saved.
-	var/list/baseline
-	/// Direction -> row strings naming the region that owns each pixel.
+	/// Direction -> row strings naming the region that owns each pixel, as the canvas shows the body now.
 	var/list/region_map
 	/// Regions in draw order. A region map character N means region_zones[N].
 	var/list/region_zones
@@ -31,8 +29,14 @@
 	var/results_revision
 	/// locked_regions() as apply_region_locks() last worked it out, which the canvas enforces.
 	var/list/lock_reasons
+	/// Whether the canvas shows a penis erect, which has a drawing of its own.
+	var/erect = FALSE
+	/// Whether the preview body had body parts to hide at the last rebuild.
+	var/has_parts = FALSE
 
 /datum/custom_sprite_editor/markings/New(datum/preferences/preferences, focus_zone)
+	// Start the way character setup is already previewing the character.
+	erect = context != "salon" && (preferences.preview_pref in list(PREVIEW_PREF_UNDERWEAR_AROUSED, PREVIEW_PREF_NAKED_AROUSED))
 	..(preferences, "markings")
 	focus_region(focus_zone)
 
@@ -41,22 +45,27 @@
 	return list()
 
 /datum/custom_sprite_editor/markings/create_workspace(list/package)
-	build_region_map()
 	load_saved_state()
-	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = new(null, list(), null, null, region_width())
-	canvas.region_map = region_map
+	var/list/size = custom_sprite_markings_canvas(preview_body)
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = new(null, list(), null, null, size[1], size[2])
 	canvas.tint = "#ffffff"
-	canvas.load_frames(custom_sprite_compose_regions(saved_drawings, region_map, region_zones, canvas.width))
-	var/list/markings = list()
-	for(var/zone, entries in saved_markings)
-		markings[zone] = custom_style_copy_markings(entries)
-	canvas.markings_context = markings
-	var/list/emissive = list()
-	for(var/zone in region_zones)
-		emissive[zone] = custom_sprite_emissive_settings(saved_drawings[zone]?["emissive"])
-	canvas.emissive = emissive
-	baseline = deep_copy_list(canvas.layers[1]["data"])
+	canvas.markings_context = list()
+	canvas.emissive = list()
+	pose_preview_body()
+	canvas.show_map(body_map(canvas), saved_pixels.Copy())
+	add_regions(canvas)
 	return canvas
+
+/// Gives the regions the canvas shows that are new to the draft their saved emission and base markings.
+/datum/custom_sprite_editor/markings/proc/add_regions(datum/sprite_editor_workspace/custom_sprite/regions/canvas)
+	var/list/emissive = canvas.emissive.Copy()
+	var/list/markings = canvas.markings_context.Copy()
+	for(var/zone in canvas.region_zones)
+		emissive[zone] ||= custom_sprite_emissive_settings(saved_drawings[zone]?["emissive"])
+		if(!(zone in markings) && (zone in saved_markings))
+			markings[zone] = custom_style_copy_markings(saved_markings[zone])
+	canvas.emissive = emissive
+	canvas.markings_context = markings
 
 /// Reads what every region is measured against: the reference for spotting changes.
 /datum/custom_sprite_editor/markings/proc/load_saved_state()
@@ -68,11 +77,10 @@
 		if(!drawing)
 			continue
 		saved_drawings[zone] = deep_copy_list(drawing)
-		saved_pixels[zone] = custom_sprite_drawing_pixels(drawing, custom_marking_zone_width(zone))
+		saved_pixels[zone] = custom_sprite_zone_pixels(zone, drawing)
 	saved_markings = list()
-	for(var/zone in region_zones)
-		if(zone in GLOB.body_markings_per_limb)
-			saved_markings[zone] = custom_style_copy_markings(references[zone]?["markings"])
+	for(var/zone in GLOB.body_markings_per_limb)
+		saved_markings[zone] = custom_style_copy_markings(references[zone]?["markings"])
 	results_cache = null
 
 /**
@@ -90,55 +98,86 @@
 /datum/custom_sprite_editor/markings/proc/locked_regions()
 	return list()
 
-/**
- * Rebuilds which region owns each pixel from the preview body.
- *
- * A changed map drops results worked out on the old one. A region that appeared since the draft
- * opened gets its saved emission and base markings. A context whose map doesn't follow the body
- * keeps the first one.
- */
-/datum/custom_sprite_editor/markings/proc/build_region_map()
-	// Body changes then only lock regions, through locked_regions().
-	if(region_map && !map_follows_body())
-		return
-	var/list/old_map = region_map
-	region_zones = custom_sprite_present_regions(preview_body)
-	region_map = custom_sprite_region_map(preview_body, region_zones, region_width())
-	if(region_map != old_map)
-		results_cache = null
-		clear_selection_preview()
-	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
-	if(!canvas)
-		return
-	var/list/emissive = canvas.emissive.Copy()
-	var/list/markings = canvas.markings_context.Copy()
-	var/list/references
-	for(var/zone in region_zones)
-		if(!emissive[zone])
-			emissive[zone] = custom_sprite_emissive_settings(saved_drawings?[zone]?["emissive"])
-		if(!(zone in markings) && (zone in GLOB.body_markings_per_limb))
-			references ||= reference_packages()
-			saved_markings[zone] = custom_style_copy_markings(references[zone]?["markings"])
-			markings[zone] = custom_style_copy_markings(saved_markings[zone])
-	canvas.emissive = emissive
-	canvas.markings_context = markings
+/// How the canvas shows the body now, as CUSTOM_SPRITE_* flags.
+/datum/custom_sprite_editor/markings/proc/exposure()
+	return (hide_parts ? CUSTOM_SPRITE_PARTS_HIDDEN : NONE) | (hide_underwear ? CUSTOM_SPRITE_UNDERWEAR_HIDDEN : NONE) | (erect ? CUSTOM_SPRITE_ERECT : NONE)
 
-/// A taur organ widens the canvas, even while hidden, so it doesn't change size.
-/datum/custom_sprite_editor/markings/proc/region_width()
-	return custom_sprite_taur_overlay(preview_body) ? CUSTOM_SPRITE_TAUR_WIDTH : 32
+/// Context hook: the custom_sprite_body_map() the canvas shows now, with the body's parts or without them. Character setup's follows the preview body.
+/datum/custom_sprite_editor/markings/proc/body_map(datum/sprite_editor_workspace/custom_sprite/regions/canvas)
+	RETURN_TYPE(/datum/custom_sprite_body_map)
+	return custom_sprite_body_map(preview_body, custom_sprite_present_regions(preview_body, parts = !hide_parts), canvas.width, canvas.height)
 
-/// Context hook: whether the region map follows the preview body after the draft opens. The salon keeps its first map, so paint never changes region.
-/datum/custom_sprite_editor/markings/proc/map_follows_body()
-	return TRUE
+/// Every region this draft holds, whether or not the canvas shows it now, such as hidden parts and both drawings of a penis.
+/datum/custom_sprite_editor/markings/proc/body_zones()
+	return preview_body ? custom_sprite_body_zones(preview_body) : region_zones
+
+/datum/custom_sprite_editor/markings/can_hide_parts()
+	return has_parts
+
+/// Whether the canvas can switch between a penis's two drawings. The salon draws on what the recipient shows.
+/datum/custom_sprite_editor/markings/proc/can_show_erect()
+	var/obj/item/organ/genital/penis/penis = preview_body?.get_organ_slot(ORGAN_SLOT_PENIS)
+	return context != "salon" && penis && !penis.uses_taur_mode()
+
+/// Stands the preview body as the canvas shows it, for the redraw that follows.
+/datum/custom_sprite_editor/markings/proc/pose_preview_body()
+	if(can_hide_underwear())
+		preview_body.underwear_visibility = hide_underwear ? UNDERWEAR_HIDE_ALL : NONE
+	if(can_show_erect())
+		var/obj/item/organ/genital/penis/penis = preview_body.get_organ_slot(ORGAN_SLOT_PENIS)
+		penis.aroused = erect ? AROUSAL_FULL : AROUSAL_NONE
+		penis.update_sprite_suffix()
 
 /datum/custom_sprite_editor/markings/update_draw_area()
-	build_region_map()
 	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
-	canvas.region_map = region_map
+	has_parts = !!length(custom_sprite_body_parts(preview_body))
+	canvas.exposure = exposure()
+	canvas.show_map(body_map(canvas))
+	fit_regions()
+
+/// The canvas went back to how it showed the body when a history step was made: the window's buttons follow, and its guides once they're drawn.
+/datum/custom_sprite_editor/markings/proc/follow_canvas()
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	hide_parts = !!(canvas.exposure & CUSTOM_SPRITE_PARTS_HIDDEN)
+	hide_underwear = !!(canvas.exposure & CUSTOM_SPRITE_UNDERWEAR_HIDDEN)
+	erect = !!(canvas.exposure & CUSTOM_SPRITE_ERECT)
+	fit_regions()
+	unlocked_bounds = deep_copy_list(workspace.draw_bounds)
+	sync_locked_views(push = FALSE)
+	refresh_custom_palette()
+	request_rebuild(reuse_body = TRUE)
+
+/// Fits everything that goes by region to the map the canvas shows: the drawable area, the locks and the selection.
+/datum/custom_sprite_editor/markings/proc/fit_regions()
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	if(region_map != canvas.region_map)
+		region_map = canvas.region_map
+		region_zones = canvas.region_zones
+		static_dirty = TRUE
+		results_cache = null
+		clear_selection_preview()
+		keep_selection_shown()
+	add_regions(canvas)
 	// Bounds cover every region, locked or not; the mask decides what can be painted.
-	workspace.draw_bounds = custom_sprite_mask_bounds(custom_sprite_region_mask(region_map), workspace.width)
+	canvas.draw_bounds = deep_copy_list(canvas.body_map.bounds)
 	canvas.locked = null
 	apply_region_locks()
+
+/// Moves the selection off a region the canvas no longer shows: from a body part to its other drawing, or else to the limb it's on.
+/datum/custom_sprite_editor/markings/proc/keep_selection_shown()
+	if(!selected_zone || !preview_body || (selected_zone in region_zones))
+		return
+	var/list/nearest = list()
+	for(var/datum/bodypart_overlay/mutant/part, limb in custom_sprite_body_parts(preview_body))
+		var/list/part_zones = part.custom_marking_zones()
+		if(selected_zone in part_zones)
+			var/obj/item/bodypart/carrier = limb
+			nearest += part_zones + carrier.body_zone
+	nearest += BODY_ZONE_CHEST
+	nearest += region_zones
+	nearest &= region_zones
+	selected_zone = length(nearest) ? nearest[1] : null
+	focus_revision++
 
 /**
  * Keeps locked regions out of the paintable mask, so the canvas shades them and every tool refuses them.
@@ -155,13 +194,12 @@
 	var/list/locked = list()
 	for(var/index in 1 to length(region_zones))
 		if(reasons[region_zones[index]])
-			locked += "[index]"
+			locked += custom_sprite_index_char(index)
 	if(canvas.locked && compare_list(canvas.locked, locked))
 		return FALSE
 	canvas.locked = locked
 	clear_selection_preview(schedule = TRUE)
-	canvas.draw_mask = custom_sprite_region_mask(region_map, locked)
-	static_dirty = TRUE
+	canvas.draw_mask = length(locked) ? custom_sprite_region_mask(region_map, locked) : canvas.body_map.mask
 	return TRUE
 
 /// Zone -> why it's locked, as the canvas enforces it. Worked out afresh only while the canvas isn't built.
@@ -169,16 +207,32 @@
 	return resources_ready ? lock_reasons : locked_regions()
 
 /datum/custom_sprite_editor/markings/sync_locked_views(push = TRUE)
-	var/regions_changed = resources_ready && apply_region_locks()
+	// First what the artist may see, which locks regions too.
 	var/views_changed = ..(FALSE)
+	var/regions_changed = resources_ready && apply_region_locks()
 	if(push && (regions_changed || views_changed))
 		push()
 	return regions_changed || views_changed
 
 /datum/custom_sprite_editor/markings/apply_draft_base_markings()
+	pose_preview_body()
 	for(var/zone, entries in workspace.markings_context)
 		custom_style_apply_base_markings(preview_body, zone, entries, emissives_allowed())
 	preview_body.update_body()
+
+/// Captured before anything is taken off for the guide: paint is covered whether or not the guide shows what covers it.
+/datum/custom_sprite_editor/markings/capture_covers()
+	var/list/key = list()
+	var/hidden_underwear = preview_body.underwear_visibility
+	if(can_hide_underwear())
+		preview_body.underwear_visibility = NONE
+	cover_looks = custom_sprite_cover_looks(preview_body, key, context == "salon" ? session?.recipient() : null, parts = !hide_parts)
+	preview_body.underwear_visibility = hidden_underwear
+	cover_key = json_encode(key)
+
+/datum/custom_sprite_editor/markings/cover_rows_for(direction)
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	return custom_sprite_cover_rows(cover_looks, direction, canvas.body_map, cover_key, unlocked_bounds?[direction])
 
 /**
  * Selects a region from outside the window, such as a limb's Custom button.
@@ -215,9 +269,8 @@
 	if(!preview_frames && results_cache && results_revision == revision)
 		return results_cache
 	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
-	var/list/split = custom_sprite_split_regions(preview_frames || canvas.layers[1]["data"], baseline, saved_drawings, region_map, region_zones, canvas.width, saved_pixels, canvas.resets)
 	. = list()
-	for(var/zone, entry in split)
+	for(var/zone, entry in custom_sprite_zone_results(canvas.draft_pixels(preview_frames), saved_drawings, saved_pixels))
 		var/list/drawing = entry["drawing"]
 		var/changed = entry["changed"]
 		var/list/emissive = workspace.emissive[zone]
@@ -237,11 +290,11 @@
 /datum/custom_sprite_editor/markings/proc/region_package(zone, list/results)
 	return custom_style_package("markings", zone, results[zone]?["drawing"], null, results[zone]?["markings"])
 
-/// Every present region's would-be-saved package, zone -> package, as a whole-body export holds them.
+/// The would-be-saved package of every region this body has, zone -> package, as a whole-body export holds them.
 /datum/custom_sprite_editor/markings/proc/body_packages()
 	. = list()
 	var/list/results = region_results()
-	for(var/zone in region_zones)
+	for(var/zone in body_zones())
 		.[zone] = region_package(zone, results)
 
 /datum/custom_sprite_editor/markings/current_package()
@@ -257,7 +310,7 @@
 		if(!result["changed"])
 			continue
 		if(result["error"])
-			save_error = "[GLOB.custom_marking_zone_labels[zone]] [result["error"]] Your drawing is kept in this session. Press Ctrl+S to retry."
+			save_error = "[result["error"]] Your drawing is kept in this session. Press Ctrl+S to retry."
 			push()
 			return FALSE
 		packages += list(region_package(zone, results))
@@ -278,7 +331,6 @@
 /// The saved canvas becomes the reference for the next save.
 /datum/custom_sprite_editor/markings/proc/mark_saved()
 	load_saved_state()
-	baseline = deep_copy_list(workspace.layers[1]["data"])
 	workspace.mark_saved()
 
 /datum/custom_sprite_editor/markings/refresh_preview(push = TRUE)
@@ -309,7 +361,7 @@
 
 /// All four views' data URLs of the preview body wearing these results, for import and restore previews.
 /datum/custom_sprite_editor/markings/proc/render_region_previews(list/results)
-	return custom_sprite_render_views(capture_region_previews(results), custom_sprite_preview_width(preview_body), CALLBACK(src, PROC_REF(publish_picture)), 32, "[picture_name]_candidate")
+	return custom_sprite_render_views(capture_region_previews(results), max(workspace.width, custom_sprite_preview_width(preview_body)), CALLBACK(src, PROC_REF(publish_picture)), workspace.height, "[picture_name]_candidate")
 
 /// Puts every region's drawing and base markings on a body, then redraws it once.
 /proc/custom_sprite_apply_region_results(mob/living/carbon/human/body, list/results, allow_emissives)
@@ -324,22 +376,29 @@
 			LAZYREMOVE(body.dna.custom_limb_markings, zone)
 		var/obj/item/bodypart/limb = body.get_bodypart(custom_marking_zone_limb(zone))
 		limb?.apply_custom_marking(drawing, custom_marking_zone_overlay_type(zone))
+	body.sync_custom_part_paint(results)
 	body.update_body()
 
 /datum/custom_sprite_editor/markings/ui_static_data(mob/user)
 	. = ..()
-	.["regionLabels"] = GLOB.custom_marking_zone_labels
-	var/list/choices = list()
-	for(var/zone in GLOB.custom_marking_zone_labels)
-		if(zone in GLOB.body_markings_per_limb)
-			choices[zone] = marking_choices(zone)
-	.["regionMarkingChoices"] = choices
-	.["regionMarkingIcons"] = custom_sprite_marking_icons()
+	// The window makes the mask from the regions and lockedRegions.
+	. -= "drawMask"
 	.["markingSheetsKey"] = marking_sheets_key()
-	.["maxBaseMarkings"] = MAXIMUM_MARKINGS_PER_LIMB
-	.["regions"] = region_map
-	.["regionZones"] = region_zones
-	.["emissive"] = custom_sprite_emissive_settings(FALSE)
+	if(needs_static("labels", "all"))
+		.["regionLabels"] = GLOB.custom_marking_zone_labels
+		.["maxBaseMarkings"] = MAXIMUM_MARKINGS_PER_LIMB
+		.["emissive"] = custom_sprite_emissive_settings(FALSE)
+	if(needs_static("markings", "[preview_body?.dna.species.id]|[offers_mismatched_markings()]"))
+		var/list/choices = list()
+		for(var/zone in GLOB.custom_marking_zone_labels)
+			if(zone in GLOB.body_markings_per_limb)
+				choices[zone] = marking_choices(zone)
+		.["regionMarkingChoices"] = choices
+		.["markingIconIds"] = custom_sprite_marking_icon_ids()
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	if(needs_static("regions", canvas.body_map.key))
+		.["regions"] = region_map
+		.["regionZones"] = region_zones
 
 /datum/custom_sprite_editor/markings/ui_data(mob/user)
 	. = ..()
@@ -348,6 +407,13 @@
 	.["selectedZone"] = selected_zone
 	.["focusRevision"] = focus_revision
 	.["regionEmissive"] = workspace.emissive
+	// Strokes come back with this, so one drawn while the canvas showed the body another way is refused.
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	.["exposure"] = canvas.exposure
+	// One of the body's buttons was pressed and the canvas still shows it the old way, so it takes no paint.
+	.["bodyChanging"] = canvas.exposure != exposure()
+	.["canShowErect"] = can_show_erect() && !!length(region_zones & list(ORGAN_SLOT_PENIS, CUSTOM_MARKING_ZONE_PENIS_ERECT))
+	.["erect"] = erect
 	.["lockedRegions"] = current_locks()
 	if(rows_context != workspace.markings_context)
 		rows_context = workspace.markings_context
@@ -372,21 +438,19 @@
 /datum/custom_sprite_editor/markings/proc/palette_notice()
 	if(length(workspace.palette) <= CUSTOM_SPRITE_MAX_COLORS)
 		return null
-	var/list/results = region_results()
-	for(var/zone in region_zones)
-		if(results[zone]?["error"])
-			return "The [LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])] uses more than [CUSTOM_SPRITE_MAX_COLORS] colors on its own, so it can't be saved or exported until some are gone."
+	for(var/_zone, result in region_results())
+		if(result["error"])
+			return "[result["error"]] You can't save or export until some are gone."
 	return "Your markings already use more than [CUSTOM_SPRITE_MAX_COLORS] colors between them, so new colors can't be added until some are gone."
 
-/**
- * The base markings a region may take, as character setup offers them.
- *
- * Without allow mismatched parts, only markings meant for the body's species. The salon follows
- * the recipient's preference, since the markings land on their character.
- */
-/datum/custom_sprite_editor/markings/proc/marking_choices(zone)
+/// Whether regions may take markings meant for other species. The salon follows the recipient's preference, since the markings land on their character.
+/datum/custom_sprite_editor/markings/proc/offers_mismatched_markings()
 	var/datum/preferences/owner = context == "salon" ? GLOB.preferences_datums[session?.recipient_ckey] : preferences
-	return body_markings_of_zone_for_species(zone, preview_body?.dna.species.id, owner?.read_preference(/datum/preference/toggle/allow_mismatched_parts))
+	return owner?.read_preference(/datum/preference/toggle/allow_mismatched_parts)
+
+/// The base markings a region may take, as character setup offers them.
+/datum/custom_sprite_editor/markings/proc/marking_choices(zone)
+	return body_markings_of_zone_for_species(zone, preview_body?.dna.species.id, offers_mismatched_markings())
 
 /// A region's native markings in layer order, as its Base markings section shows them. A locked marking's colour is its own.
 /datum/custom_sprite_editor/markings/proc/region_marking_rows(zone)
@@ -423,12 +487,6 @@
 		if(worn?.exclusion_group == group)
 			return entry["name"]
 
-/// Whether a region's saved paint in one view includes any the canvas can't show, under other limbs or outside every region.
-/datum/custom_sprite_editor/markings/proc/has_covered_paint(zone, direction)
-	var/list/colors = saved_pixels[zone]?[direction]
-	var/list/rows = region_map[direction]
-	return colors && rows && length(custom_sprite_covered_positions(colors, zone, rows, region_zones, workspace.width)) > 0
-
 /datum/custom_sprite_editor/markings/editor_act(action, list/params, datum/tgui/ui)
 	var/static/list/region_actions = list("selectRegion", "setEmissive", "clear", "setBaseMarking", "addBaseMarking", "removeBaseMarking", "pickBaseMarkingColor")
 	if(action in list("exportStyle", "restorePrevious"))
@@ -437,6 +495,12 @@
 	if(action == "markingSheets")
 		send_marking_sheets(ui, params["have"])
 		return FALSE
+	if(action == "toggleErect")
+		if(!can_show_erect())
+			return FALSE
+		erect = !erect
+		request_rebuild(reuse_body = TRUE)
+		return TRUE
 	if(!(action in region_actions))
 		return null
 	var/zone = params["zone"]
@@ -467,7 +531,7 @@
 				draw_glows(list(visible_direction))
 				request_other_views()
 		if("clear")
-			if(!canvas.clear_region(params["dir"], "[region_zones.Find(zone)]", has_covered_paint(zone, params["dir"]) ? zone : null))
+			if(!canvas.clear_region(params["dir"], zone))
 				return FALSE
 		if("setBaseMarking")
 			var/name = params["name"]
@@ -543,7 +607,7 @@
 	for(var/region, region_markings in context)
 		new_context[region] = custom_style_copy_markings(region_markings)
 	new_context[zone] = entries
-	canvas.replace_frames(canvas.layers[1]["data"], "Change base markings", new_context, canvas.emissive)
+	canvas.replace_zones(null, "Change base markings", new_context)
 	draft_changed()
 	// The palette keeps its sampled shades until the rebuild samples the new look.
 	refresh_custom_palette()
@@ -563,7 +627,7 @@
 		if(!can_edit(user) || !choice || choice == "Cancel")
 			return FALSE
 		transfer_notice = null
-		transfer_error = export_problem(choice == "Whole body" ? region_zones : list(zone))
+		transfer_error = export_problem(choice == "Whole body" ? body_zones() : list(zone))
 		if(transfer_error)
 			return TRUE
 		if(choice == "Whole body")
@@ -601,13 +665,13 @@
 	for(var/zone in zones)
 		var/error = results[zone]?["error"]
 		if(error)
-			return "The [LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])] [error] Remove some before exporting it."
+			return "[error] Remove some before exporting."
 
 /// Each region's previous saved style that differs from what it would save now.
 /datum/custom_sprite_editor/markings/proc/restorable_regions()
 	. = list()
 	var/list/previous = list()
-	for(var/zone in region_zones)
+	for(var/zone in body_zones())
 		var/list/package = preferences.custom_style_previous_package("markings", zone)
 		if(package)
 			previous[zone] = package
@@ -652,11 +716,12 @@
 /datum/custom_sprite_editor/markings/proc/show_region_candidate(list/regions, source)
 	var/list/usable = list()
 	var/list/skipped = list()
+	var/list/body_zones = body_zones()
 	var/list/locked = locked_regions()
 	var/only_locked = TRUE
 	for(var/zone, package in regions)
 		var/label = GLOB.custom_marking_zone_labels[zone] || zone
-		if(!(zone in region_zones))
+		if(!(zone in body_zones))
 			skipped += "[label] (not on this body)"
 			only_locked = FALSE
 		else if(zone in locked)
@@ -678,7 +743,7 @@
 
 /// A whole-body candidate is keyed by every region it would set and the body it's drawn on.
 /datum/custom_sprite_editor/markings/candidate_key()
-	return json_encode(list(md5(json_encode(candidate_results(candidate["regions"]))), REF(preview_body), resources_markings, hide_parts, hide_underwear))
+	return json_encode(list(md5(json_encode(candidate_results(candidate["regions"]))), REF(preview_body), resources_markings, exposure()))
 
 /datum/custom_sprite_editor/markings/candidate_previews()
 	return render_region_previews(candidate_results(candidate["regions"]))
@@ -694,7 +759,7 @@
 		var/label = LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])
 		var/list/drawing = package["drawing"]
 		if(custom_style_has_emission(drawing) && !emissives_allowed())
-			return "The [label] glows, but emissive appearance is disabled for this character."
+			return "There's glowing paint on the [label], but emissive appearance is disabled for this character."
 		if(!emissives_allowed())
 			for(var/list/entry as anything in package["markings"])
 				if(entry["emissive"])
@@ -707,8 +772,11 @@
 			var/in_the_way = custom_style_marking_conflict(package_markings, entry["name"], index)
 			if(in_the_way)
 				return "The [label] has [entry["name"]] and [in_the_way], which can't be worn together."
-		if(drawing && custom_sprite_width(drawing) != custom_marking_zone_width(zone))
+		if(drawing && !custom_marking_zone_fits(zone, drawing))
 			return "The [label] drawing is the wrong size for that region."
+		// A body part shows whatever of its paint its art has room for, as it does when its style changes.
+		if(custom_marking_part_zone(zone))
+			continue
 		var/outside = custom_style_paint_outside(drawing, null, custom_sprite_body_draw_mask(preview_body, zone, custom_marking_zone_width(zone)))
 		if(outside)
 			return "The [outside] view has paint outside the [label]."
@@ -742,22 +810,18 @@
 	transfer_error = region_candidate_problem(regions)
 	if(transfer_error)
 		return FALSE
-	var/list/results = candidate_results(regions)
-	var/list/drawings = list()
-	for(var/zone, result in results)
-		drawings[zone] = result["drawing"]
 	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
 	var/list/new_markings = list()
 	for(var/zone, entries in canvas.markings_context)
-		new_markings[zone] = custom_style_copy_markings(results[zone]?["markings"] || entries)
+		new_markings[zone] = custom_style_copy_markings(regions[zone]?["markings"] || entries)
 	var/list/new_emissive = canvas.emissive.Copy()
-	// A confirmed region replaces the old one outright, paint other limbs cover included.
-	var/list/new_resets = canvas.resets ? canvas.resets.Copy() : list()
+	// A confirmed region replaces the old one outright, paint other limbs and parts cover included.
+	var/list/new_pixels = list()
 	for(var/zone, package in regions)
 		new_emissive[zone] = custom_sprite_emissive_settings(package["drawing"]?["emissive"])
-		new_resets[zone] = list("2" = TRUE, "1" = TRUE, "4" = TRUE, "8" = TRUE)
+		new_pixels[zone] = custom_sprite_zone_pixels(zone, package["drawing"])
 	var/list/before = canvas.last_transaction()
-	canvas.replace_frames(custom_sprite_compose_regions(drawings, region_map, region_zones, canvas.width), source == "restore" ? "Restore saved style" : "Import style", new_markings, new_emissive, new_resets)
+	canvas.replace_zones(new_pixels, source == "restore" ? "Restore saved style" : "Import style", new_markings, new_emissive)
 	var/list/applied = canvas.last_transaction()
 	// Saving keeps each replaced style as the previous one, unless the import is undone first.
 	if(applied != before)
@@ -767,9 +831,3 @@
 	notify(source == "restore" ? "Previous saved style restored. Save to keep it." : "Style imported.")
 	return TRUE
 
-/// Hand paint draws above the body's own parts and the taur's paint above nearly everything, so each region takes its own cover.
-/datum/custom_sprite_editor/markings/cover_rows_for(direction)
-	var/list/bounds = unlocked_bounds ? unlocked_bounds[direction] : null
-	var/list/body_rows = custom_sprite_cover_rows(cover_looks, direction, workspace.width, -BODYPARTS_LAYER, cover_key, bounds)
-	var/list/high_rows = custom_sprite_cover_rows(cover_looks, direction, workspace.width, -BODYPARTS_HIGH_LAYER, cover_key, bounds)
-	return custom_sprite_merge_cover_rows(body_rows, high_rows, region_map ? region_map[direction] : null, region_zones)

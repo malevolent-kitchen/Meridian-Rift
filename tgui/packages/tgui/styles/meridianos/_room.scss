@@ -1,0 +1,58 @@
+// THIS IS AN APHELION UI FILE
+// What the pages in the Augments+ look share. Mixins alone, so it adds no CSS of its own.
+
+@mixin one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin scrolls {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--aug-line) transparent;
+}
+
+// The Augments+ cards' cut corners and one-pixel line.
+@mixin cut-card {
+  --cut: polygon(
+    0 0,
+    calc(100% - var(--aug-cut)) 0,
+    100% var(--aug-cut),
+    100% 100%,
+    var(--aug-cut) 100%,
+    0 calc(100% - var(--aug-cut))
+  );
+
+  position: relative;
+  padding: 1px;
+  background: var(--aug-line);
+  clip-path: var(--cut);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      var(--aug-panel-hi),
+      var(--aug-panel) 60%
+    );
+    clip-path: var(--cut);
+  }
+}
+
+// The bar down the left of a row that's picked or pointed at, which unfolds with `transform: none`.
+@mixin hot-bar {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--aug-hot);
+    transform: scaleY(0);
+    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}

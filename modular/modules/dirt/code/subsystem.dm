@@ -388,15 +388,16 @@ SUBSYSTEM_DEF(dirt)
  * Arguments:
  * - key: The masks' key.
  * - body: The body that no longer draws them, or is being deleted.
- * - redraw_flags: The DIRT_REDRAW_* flags of the drawing that no longer draws them, or null for all of the body's.
+ * - redraw_flags: The DIRT_REDRAW_* flags of the drawing that no longer draws them. By default, drop the live body's
+ *   requests but keep a copy's pending bake until it finishes.
  *   If the body still waits with other flags, for another drawing with the same masks, it keeps the job.
  */
-/datum/controller/subsystem/dirt/proc/drop_mask_job(key, mob/living/carbon/human/body, redraw_flags = null)
+/datum/controller/subsystem/dirt/proc/drop_mask_job(key, mob/living/carbon/human/body, redraw_flags = ~DIRT_REDRAW_COPIES)
 	var/datum/dirt_mask_job/job = key && mask_jobs[key]
 	if(!job)
 		return
 	var/datum/weakref/dropping_ref = WEAKREF(body)
-	if(redraw_flags && dropping_ref && (LAZYACCESS(job.waiters, dropping_ref) & ~redraw_flags))
+	if(redraw_flags && dropping_ref && !QDELETED(body) && (LAZYACCESS(job.waiters, dropping_ref) & ~redraw_flags))
 		job.waiters[dropping_ref] &= ~redraw_flags
 		return
 	LAZYREMOVE(job.waiters, dropping_ref)
@@ -563,6 +564,8 @@ SUBSYSTEM_DEF(dirt)
 	SSdirt.mask_jobs -= key
 	var/datum/bulge_bounded_cache/kept = request.kind == DIRT_MASKS_WET ? SSdirt.wet_icons : SSdirt.masks
 	var/made = (failed || !masks) ? FALSE : masks
+	if(made && request.kind != DIRT_MASKS_WET)
+		masks.note_shape(request, sprites)
 	kept.store_value(key, made)
 	if(masks && !failed && sprite_frames && !sprite_frames_kept)
 		var/datum/dirt_wag_source/wag = request.shape_source
@@ -673,6 +676,8 @@ SUBSYSTEM_DEF(dirt)
  * - redraw_flags: DIRT_REDRAW_* flags, what to draw again.
  */
 /mob/living/carbon/human/proc/redraw_dirt(redraw_flags)
+	if(redraw_flags & (DIRT_REDRAW_VIEWS | DIRT_REDRAW_COPIES))
+		SScharacter_visibility.on_stains_changed(src)
 	if(redraw_flags & (DIRT_REDRAW_COVER|DIRT_REDRAW_PARTS))
 		var/datum/component/dirtiness/carrier = GetComponent(/datum/component/dirtiness)
 		if(!carrier && (redraw_flags & DIRT_REDRAW_COVER) && dirt_taur_blood_inputs(src))

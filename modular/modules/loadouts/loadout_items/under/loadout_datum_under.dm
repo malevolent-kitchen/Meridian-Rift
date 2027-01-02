@@ -44,14 +44,17 @@
 /datum/loadout_item/under/jumpsuit/greyscale
 	name = "  Jumpsuit (Colorable)"
 	item_path = /obj/item/clothing/under/color
+	stack = /obj/item/clothing/under/color
 
 /datum/loadout_item/under/jumpsuit/rainbow
 	name = "  Jumpsuit (Rainbow)"
 	item_path = /obj/item/clothing/under/color/rainbow
+	stack = /obj/item/clothing/under/color
 
 /datum/loadout_item/under/jumpsuit/random
 	name = "  Jumpsuit - Random"
 	item_path = /obj/item/clothing/under/color/random
+	stack = /obj/item/clothing/under/color
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/jumpsuit/random/insert_path_into_outfit(datum/outfit/outfit, mob/living/carbon/human/equipper, visuals_only = FALSE, override_items = LOADOUT_OVERRIDE_BACKPACK)
@@ -65,14 +68,17 @@
 /datum/loadout_item/under/jumpsuit/greyscale_skirt
 	name = " Jumpskirt (Colorable)"
 	item_path = /obj/item/clothing/under/color/jumpskirt
+	stack = /obj/item/clothing/under/color/jumpskirt
 
 /datum/loadout_item/under/jumpsuit/rainbow_skirt
 	name = " Jumpskirt (Rainbow)"
 	item_path = /obj/item/clothing/under/color/jumpskirt/rainbow
+	stack = /obj/item/clothing/under/color/jumpskirt
 
 /datum/loadout_item/under/jumpsuit/random_skirt
 	name = " Jumpskirt - Random"
 	item_path = /obj/item/clothing/under/color/jumpskirt/random
+	stack = /obj/item/clothing/under/color/jumpskirt
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/jumpsuit/random_skirt/get_item_information()
@@ -175,47 +181,58 @@
 /datum/loadout_item/under/formal/amish_suit
 	name = "Buttondown Suit (Black)"
 	item_path = /obj/item/clothing/under/costume/buttondown/slacks/service
+	stack = /obj/item/clothing/under/costume/buttondown/slacks/service
 
 /datum/loadout_item/under/formal/blue_suit
 	name = "Buttondown Suit (Blue)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/bluesuit
+	stack = /obj/item/clothing/under/costume/buttondown/slacks/service
 
 /datum/loadout_item/under/formal/blue_suitskirt
 	name = "Buttondown Suit (Blue, Skirt)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/bluesuit/skirt
+	stack = /obj/item/clothing/under/costume/buttondown/slacks/service
 
 /datum/loadout_item/under/formal/recolorable_suit/casual
 	name = "Buttondown Suit - Collared"
 	item_path = /obj/item/clothing/under/suit/nova/recolorable/casual
+	stack = /obj/item/clothing/under/costume/buttondown/slacks/service
 
 /datum/loadout_item/under/jumpsuit/hlscientist
 	name = "Buttondown Suit - Science Team"
 	item_path = /obj/item/clothing/under/rank/rnd/scientist/nova/hlscience
 	group = "Formalwear" //This datum needs retyping to be /under/formal!
+	stack = /obj/item/clothing/under/costume/buttondown/slacks/service
 
 /datum/loadout_item/under/formal/executive_suit
 	name = "Executive Suit"
 	item_path = /obj/item/clothing/under/suit/black_really
+	stack = /obj/item/clothing/under/suit/black_really
 
 /datum/loadout_item/under/formal/recolorable_suit/executive
 	name = "Executive Suit (Colorable)"
 	item_path = /obj/item/clothing/under/suit/nova/recolorable/executive
+	stack = /obj/item/clothing/under/suit/black_really
 
 /datum/loadout_item/under/formal/executive_suit_alt
 	name = "Executive Suit - Wide-collared"
 	item_path = /obj/item/clothing/under/suit/nova/black_really_collared
+	stack = /obj/item/clothing/under/suit/black_really
 
 /datum/loadout_item/under/formal/executive_skirt
 	name = "Executive Suitskirt"
 	item_path = /obj/item/clothing/under/suit/black_really/skirt
+	stack = /obj/item/clothing/under/suit/black_really/skirt
 
 /datum/loadout_item/under/formal/pencil/black_really
 	name = "Executive Suitskirt (Colorable, Pencilskirt)"
 	item_path = /obj/item/clothing/under/suit/nova/pencil/black_really
+	stack = /obj/item/clothing/under/suit/black_really/skirt
 
 /datum/loadout_item/under/formal/executive_skirt_alt
 	name = "Executive Suitskirt - Wide-collared"
 	item_path = /obj/item/clothing/under/suit/nova/black_really_collared/skirt
+	stack = /obj/item/clothing/under/suit/black_really/skirt
 
 /datum/loadout_item/under/formal/red_gown
 	name = "Formal Dress"
@@ -246,30 +263,37 @@
 /datum/loadout_item/under/formal/black_lawyer_suit
 	name = "Lawyer Suit (Black)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/black
+	stack = /obj/item/clothing/under/rank/civilian/lawyer/black
 
 /datum/loadout_item/under/formal/black_lawyer_skirt
 	name = "Lawyer Suit (Black, Skirt)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/black/skirt
+	stack = /obj/item/clothing/under/rank/civilian/lawyer/black
 
 /datum/loadout_item/under/formal/blue_lawyer_suit
 	name = "Lawyer Suit (Blue)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/blue
+	stack = /obj/item/clothing/under/rank/civilian/lawyer/black
 
 /datum/loadout_item/under/formal/blue_lawyer_skirt
 	name = "Lawyer Suit (Blue, Skirt)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/blue/skirt
+	stack = /obj/item/clothing/under/rank/civilian/lawyer/black
 
 /datum/loadout_item/under/formal/red_lawyer_suit
 	name = "Lawyer Suit (Red)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/red
+	stack = /obj/item/clothing/under/rank/civilian/lawyer/black
 
 /datum/loadout_item/under/formal/red_lawyer_skirt
 	name = "Lawyer Suit (Red, Skirt)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/red/skirt
+	stack = /obj/item/clothing/under/rank/civilian/lawyer/black
 
 /datum/loadout_item/under/formal/pencil
 	name = "Pencilskirt"
 	item_path = /obj/item/clothing/under/suit/nova/pencil
+	stack = /obj/item/clothing/under/suit/nova/pencil
 
 /datum/loadout_item/under/formal/pencil/checkered
 	name = "Pencilskirt  (Checkered)" //This is recolorable, put it right after the base type
@@ -311,58 +335,72 @@
 /datum/loadout_item/under/formal/recolorable_suit
 	name = "Suit  (Colorable)"
 	item_path = /obj/item/clothing/under/suit/nova/recolorable
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/recolorable_suitskirt
 	name = "Suit  (Colorable, Skirt)"
 	item_path = /obj/item/clothing/under/suit/nova/recolorable/skirt
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/beige_suit
 	name = "Suit (Beige)"
 	item_path = /obj/item/clothing/under/suit/beige
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/black_suit
 	name = "Suit (Black)"
 	item_path = /obj/item/clothing/under/suit/black
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/black_suitskirt
 	name = "Suit (Black, Skirt)"
 	item_path = /obj/item/clothing/under/suit/black/skirt
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/burgundy_suit
 	name = "Suit (Burgundy)"
 	item_path = /obj/item/clothing/under/suit/burgundy
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/charcoal_suit
 	name = "Suit (Charcoal)"
 	item_path = /obj/item/clothing/under/suit/charcoal
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/checkered_suit
 	name = "Suit (Checkered)"
 	item_path = /obj/item/clothing/under/suit/checkered
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/navy_suit
 	name = "Suit (Navy)"
 	item_path = /obj/item/clothing/under/suit/navy
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/purple_suit
 	name = "Suit (Purple)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/purpsuit
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/purple_suitskirt
 	name = "Suit (Purple, Skirt)"
 	item_path = /obj/item/clothing/under/rank/civilian/lawyer/purpsuit/skirt
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/sensible_suit
 	name = "Suit (Red)"
 	item_path = /obj/item/clothing/under/rank/civilian/curator
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/sensible_skirt
 	name = "Suit (Red, Skirt)"
 	item_path = /obj/item/clothing/under/rank/civilian/curator/skirt
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/white_suit
 	name = "Suit (White)"
 	item_path = /obj/item/clothing/under/suit/white
+	stack = /obj/item/clothing/under/suit/nova/recolorable
 
 /datum/loadout_item/under/formal/tuxedo
 	name = "Tuxedo Suit"
@@ -384,6 +422,7 @@
 /datum/loadout_item/under/bunny
 	abstract_type = /datum/loadout_item/under/bunny
 	group = "Bunny Suits"
+	stack = /obj/item/clothing/under/costume/playbunny/greyscale
 
 /datum/loadout_item/under/bunny/black
 	name = "Bunny Suit (Black)"
@@ -533,7 +572,7 @@
 	group = "Bunny Suits"
 
 /datum/loadout_item/under/bunny/psychologist
-	name = "Bunny Suit (Lawyer, Good)"
+	name = "Bunny Suit (Psychologist)"
 	item_path = /obj/item/clothing/under/rank/civilian/psychologist_bunnysuit
 	erp_item = TRUE
 	group = "Bunny Suits"

@@ -37,6 +37,11 @@
 /datum/preference/name/is_valid(value)
 	return !isnull(reject_bad_name(value, allow_numbers))
 
+// @mod ADDITION START - deserialize() has cleaned the name already, so the menu needn't clean every name again on each update
+/datum/preference/name/compile_ui_data(mob/user, value)
+	return value
+
+// @mod ADDITION END
 
 /// A character's real name
 /datum/preference/name/real_name

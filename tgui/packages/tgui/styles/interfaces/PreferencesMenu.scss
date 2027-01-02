@@ -8,6 +8,19 @@
   background-color: var(--color-base);
   box-shadow: 0 0.5em 1em hsla(0, 0%, 0%, 0.5);
   // @mod ADDITION START - Shared icon picker: zoomed previews
+  &__block {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    content-visibility: auto;
+    // Room for the glow of a selected tile at its edges.
+    overflow-clip-margin: 16px;
+
+    + .ChoicedSelection__block {
+      margin-top: 6px;
+    }
+  }
+
   // Zoomed icons sit on two greys far enough apart that dark and light paint each stand out on one.
   &__preview {
     position: absolute;

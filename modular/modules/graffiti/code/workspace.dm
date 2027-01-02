@@ -508,11 +508,7 @@
 				row.Cut(canvas_width + 1)
 		update_edited_direction("2", index)
 	width = canvas_width
-	undo_stack.Cut()
-	undo_names.Cut()
-	redo_stack.Cut()
-	redo_names.Cut()
-	saved_transactions = list()
+	forget_history()
 	pixels_changed()
 	return TRUE
 

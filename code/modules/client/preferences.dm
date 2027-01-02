@@ -180,6 +180,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		character_preview_view = create_character_preview_view(user)
 		ui = new(user, src, "PreferencesMenu")
 		ui.set_autoupdate(FALSE)
+		ui.skip_known_data(in_parts = list("character_preferences")) // @mod ADDITION - TGUI_UPDATES
 		ui.open()
 		// character_preview_view.display_to(user, ui.window) // @mod REMOVAL - Character setup draws the preview in the page instead of showing this map
 
@@ -203,10 +204,10 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		cached_character_profiles = create_character_profiles()
 		tainted_character_profiles = FALSE
 	// @mod ADDITION START
-	// The underwear arousal previews only for a character whose preferences give the body a penis, and no aroused
-	// preview at all with ERP disabled. Sent with every update, so the list follows the preferences as they change.
+	// There are no aroused previews while the player or the server has ERP off. The aroused ones in underwear also need a
+	// character with a penis. Both can change while the window is open, so we send this list with every update.
 	var/datum/preference/choiced/genital/penis/preference = GLOB.preference_entries[/datum/preference/choiced/genital/penis]
-	if(CONFIG_GET(flag/disable_erp_preferences))
+	if(!read_preference(/datum/preference/toggle/master_erp_preferences))
 		data["preview_options"] = list(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT, PREVIEW_PREF_UNDERWEAR, PREVIEW_PREF_NAKED)
 	else if(is_factual_sprite_accessory(ORGAN_SLOT_PENIS, read_preference(/datum/preference/choiced/genital/penis)) && preference.is_visible(preferences = src))
 		data["preview_options"] = list(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT, PREVIEW_PREF_UNDERWEAR, PREVIEW_PREF_UNDERWEAR_HALF, PREVIEW_PREF_UNDERWEAR_AROUSED, PREVIEW_PREF_NAKED, PREVIEW_PREF_NAKED_AROUSED)
@@ -266,6 +267,10 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		return
 
 	if(SSlag_switch.measures[DISABLE_CREATOR] && action != "change_slot")
+		// @mod ADDITION START - The page asks for these by itself, some whenever the pointer moves
+		if(action in list("censored_character", "character_preview_parts", "open_style_list", "style_pictures", "try_styles"))
+			return
+		// @mod ADDITION END
 		to_chat(usr, "The creator has been disabled. Please do not ahelp.")
 		return
 
@@ -436,7 +441,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 /datum/preferences/proc/compile_character_preferences(mob/user)
 	var/list/preferences = list()
 
-	for (var/datum/preference/preference as anything in get_preferences_in_priority_order())
+	for (var/datum/preference/preference as anything in get_preferences_on_page(current_window)) // @mod WAS: for (var/datum/preference/preference as anything in get_preferences_in_priority_order())
 		if (!preference.is_accessible(src))
 			continue
 
@@ -513,7 +518,7 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 	// @mod ADDITION START - Keep a silicon job's image for the drawn preview
 	var/rendered = preferences.render_new_preview_appearance(body, show_job_clothes)
 	// The mode this body now shows: a rebuild deferred past the action that changed the mode still sees it as new.
-	preferences.previous_preview_pref = preferences.preview_pref
+	preferences.previous_preview_pref = preferences.preview_outfit()
 	appearance = rendered
 	// The human path returns the dummy's own appearance; only the AI/Cyborg path returns a standalone /image.
 	silicon_preview = isimage(rendered) ? rendered : null

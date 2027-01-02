@@ -2,5 +2,6 @@
 	. = ..()
 	. += get_dnr_examine(user)
 	insert_examine_headshot(., user)
-	. += get_arousal_examine(user)
-	. += get_empath_examine(user)
+	if(user.client?.prefs?.read_preference(/datum/preference/toggle/master_erp_preferences))
+		. += get_arousal_examine(user)
+		. += get_empath_examine(user)

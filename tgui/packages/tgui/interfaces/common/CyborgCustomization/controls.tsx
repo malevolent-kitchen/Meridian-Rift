@@ -125,7 +125,7 @@ export function ColorControls({
     return (
       <Stack key={channel} align="center" mb={0.5}>
         <Stack.Item grow>
-          <Box color="label">Channel {channel}</Box>
+          <Box color="label">Color{channels.length > 1 && ` ${channel}`}</Box>
         </Stack.Item>
         <Stack.Item>
           <input

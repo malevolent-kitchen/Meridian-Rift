@@ -92,6 +92,7 @@
 	name = "Kimono (Black)"
 	item_path = /obj/item/clothing/under/costume/kimono
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/kimono
 
 /datum/loadout_item/under/formal/kimono/purple
 	name = "Kimono (Purple)"
@@ -107,6 +108,7 @@
 	name = "Kimono - Fancy"
 	item_path =  /obj/item/clothing/under/costume/nova/kimono
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/kimono
 
 /datum/loadout_item/under/miscellaneous/adam
 	name = "Leaf"
@@ -128,26 +130,31 @@
 	name = "Maid Uniform"
 	item_path = /obj/item/clothing/under/costume/nova/maid_uniform
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/nova/maid_uniform
 
 /datum/loadout_item/under/formal/maid_uniform_alt
 	name = "Maid Uniform (Alternative)"
 	item_path = /obj/item/clothing/under/costume/nova/maid_uniform_alt
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/nova/maid_uniform
 
 /datum/loadout_item/under/miscellaneous/maid_costume
 	name = "Maid Uniform (Colorable)"
 	item_path = /obj/item/clothing/under/maid_costume
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/nova/maid_uniform
 
 /datum/loadout_item/under/miscellaneous/maidcostume
 	name = "Maid Uniform - Frilly"
 	item_path = /obj/item/clothing/under/costume/maid
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/nova/maid_uniform
 
 /datum/loadout_item/under/miscellaneous/tactical_maid_costume
 	name = "Maid Uniform - Tactical"
 	item_path = /obj/item/clothing/under/syndicate/nova/maid/loadout_maid
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/nova/maid_uniform
 
 /datum/loadout_item/under/miscellaneous/pink_clown_outfit
 	name = "Pink Clown Outfit"
@@ -234,21 +241,25 @@
 	name = "Tactical Hawaiian Outfit (Orange)"
 	item_path = /obj/item/clothing/under/tachawaiian
 	group = "Costumes"
+	stack = /obj/item/clothing/under/tachawaiian/blue
 
 /datum/loadout_item/under/miscellaneous/tactical_hawaiian_blue
 	name = "Tactical Hawaiian Outfit (Blue)"
 	item_path = /obj/item/clothing/under/tachawaiian/blue
 	group = "Costumes"
+	stack = /obj/item/clothing/under/tachawaiian/blue
 
 /datum/loadout_item/under/miscellaneous/tactical_hawaiian_purple
 	name = "Tactical Hawaiian Outfit (Purple)"
 	item_path = /obj/item/clothing/under/tachawaiian/purple
 	group = "Costumes"
+	stack = /obj/item/clothing/under/tachawaiian/blue
 
 /datum/loadout_item/under/miscellaneous/tactical_hawaiian_green
 	name = "Tactical Hawaiian Outfit (Green)"
 	item_path = /obj/item/clothing/under/tachawaiian/green
 	group = "Costumes"
+	stack = /obj/item/clothing/under/tachawaiian/blue
 
 /datum/loadout_item/under/miscellaneous/gagscamo
 	name = "Camouflage Jumpsuit"
@@ -274,61 +285,73 @@
 	name = "Trekkie Command Uniform"
 	item_path = /obj/item/clothing/under/trek/command
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/command
 
 /datum/loadout_item/under/formal/trek_next_command
 	name = "Trekkie Command Uniform - TNG"
 	item_path = /obj/item/clothing/under/trek/command/next
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/command
 
 /datum/loadout_item/under/formal/trek_ent_command
 	name = "Trekkie Command Uniform - ENT"
 	item_path = /obj/item/clothing/under/trek/command/ent
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/command
 
 /datum/loadout_item/under/formal/trek_voy_command
 	name = "Trekkie Command Uniform - VOY"
 	item_path = /obj/item/clothing/under/trek/command/voy
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/command
 
 /datum/loadout_item/under/formal/trek_engsec
 	name = "Trekkie Engsec Uniform"
 	item_path = /obj/item/clothing/under/trek/engsec
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/engsec
 
 /datum/loadout_item/under/formal/trek_next_engsec
 	name = "Trekkie Engsec Uniform - TNG"
 	item_path = /obj/item/clothing/under/trek/engsec/next
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/engsec
 
 /datum/loadout_item/under/formal/trek_ent_engsec
 	name = "Trekkie Engsec Uniform - ENT"
 	item_path = /obj/item/clothing/under/trek/engsec/ent
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/engsec
 
 /datum/loadout_item/under/formal/trek_voy_engsec
 	name = "Trekkie Engsec Uniform - VOY"
 	item_path = /obj/item/clothing/under/trek/engsec/voy
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/engsec
 
 /datum/loadout_item/under/formal/trek_medsci
 	name = "Trekkie Medsci Uniform"
 	item_path = /obj/item/clothing/under/trek/medsci
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/medsci
 
 /datum/loadout_item/under/formal/trek_next_medsci
 	name = "Trekkie Medsci Uniform - TNG"
 	item_path = /obj/item/clothing/under/trek/medsci/next
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/medsci
 
 /datum/loadout_item/under/formal/trek_ent_medsci
 	name = "Trekkie Medsci Uniform - ENT"
 	item_path = /obj/item/clothing/under/trek/medsci/ent
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/medsci
 
 /datum/loadout_item/under/formal/trek_voy_medsci
 	name = "Trekkie Medsci Uniform - VOY"
 	item_path = /obj/item/clothing/under/trek/medsci/voy
 	group = "Costumes"
+	stack = /obj/item/clothing/under/trek/medsci
 
 /datum/loadout_item/under/miscellaneous/vice_officer
 	name = "Vice Officer Jumpsuit"
@@ -344,6 +367,7 @@
 	name = "Yukata  (Colorable)"
 	item_path = /obj/item/clothing/under/costume/nova/yukata
 	group = "Costumes"
+	stack = /obj/item/clothing/under/costume/yukata
 
 /datum/loadout_item/under/miscellaneous/yukata
 	name = "Yukata (Black)"

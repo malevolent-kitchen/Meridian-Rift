@@ -25,8 +25,7 @@ beforeEach(() => {
   });
   store.set(gameStaticDataAtom, {});
 });
-afterEach(async () => {
-  await act(async () => {});
+afterEach(() => {
   cleanup();
   store.set(configAtom, originalConfig);
   store.set(gameDataAtom, originalData);
@@ -93,32 +92,29 @@ describe('asking for the region map', () => {
       ),
     ],
   ] as const) {
-    it(`${name} asks for a drawing its map isn't known to fit, saying which map it holds`, () => {
-      seed(4);
-      const act = mock();
+    async function requestsFor(regionsFor: number) {
+      seed(regionsFor);
+      const send = mock();
       render(
         <Provider store={store}>
           <ServerPrefs.Provider value={server}>
-            {view(act)}
+            {view(send)}
           </ServerPrefs.Provider>
         </Provider>,
       );
-      expect(regionAsks(act)).toEqual([
+      // Let the drawing and the stage's idle thumbnail update finish together.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      return regionAsks(send);
+    }
+
+    it(`${name} asks for a drawing its map isn't known to fit, saying which map it holds`, async () => {
+      expect(await requestsFor(4)).toEqual([
         ['markings_room_regions', { id: 5, have: 'map-key' }],
       ]);
     });
 
-    it(`${name} doesn't ask again for a drawing its map fits`, () => {
-      seed(5);
-      const act = mock();
-      render(
-        <Provider store={store}>
-          <ServerPrefs.Provider value={server}>
-            {view(act)}
-          </ServerPrefs.Provider>
-        </Provider>,
-      );
-      expect(regionAsks(act)).toEqual([]);
+    it(`${name} doesn't ask again for a drawing its map fits`, async () => {
+      expect(await requestsFor(5)).toEqual([]);
     });
   }
 });

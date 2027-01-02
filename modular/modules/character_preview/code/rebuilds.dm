@@ -47,19 +47,24 @@ SUBSYSTEM_DEF(character_preview)
 	rebuild_cost = SScharacter_preview.rebuild_cost
 	readings = SScharacter_preview.readings
 	reading_waiters = SScharacter_preview.reading_waiters
+	tries = SScharacter_preview.tries
+	spare_body = SScharacter_preview.spare_body
+	spare_body_look = SScharacter_preview.spare_body_look
 
 /**
  * Rebuilds waiting previews' mobs in order while the tick has room, then starts the drawings asked for since the last
- * fire, then reads animated icon states drawings show, in whatever time is left; see animation.dm. Waiting mobs go first: they were asked for earlier, and however many drawings wait to start, the queue never
- * goes longer than CHARACTER_PREVIEW_REBUILD_OVERDUE without a rebuild while this fires, which is what ends every wait
- * for a turn. The first rebuild may take what is left of the tick, and later ones only this subsystem's share of it.
+ * fire, then draws styles being tried on if there's still room for a rebuild (see the style_lists module), then reads
+ * animated icon states drawings show, in whatever time is left; see animation.dm. Waiting mobs go first: they were asked for
+ * earlier, and however many drawings wait to start, the queue never goes longer than CHARACTER_PREVIEW_REBUILD_OVERDUE
+ * without a rebuild while this fires, which is what ends every wait for a turn. The first rebuild may take what is left of
+ * the tick, and later ones only this subsystem's share of it.
  *
  * Each loop goes round at most once for each entry its list had when the fire began, whatever the work adds to it
- * meanwhile, so neither can go round forever; what is added waits for a later fire.
+ * meanwhile, so none can go round forever; what is added waits for a later fire.
  */
 /datum/controller/subsystem/character_preview/fire(resumed)
 	// The last animation read can yield before notifying the previews waiting for it.
-	if(!length(queue) && !length(drawings) && !length(readings) && !length(reading_waiters))
+	if(!length(queue) && !length(drawings) && !length(tries) && !length(readings) && !length(reading_waiters))
 		return
 
 	var/limit = TICK_LIMIT_RUNNING
@@ -77,6 +82,15 @@ SUBSYSTEM_DEF(character_preview)
 		drawings.Cut(1, 2)
 		// It rebuilds its mob now if it can, then waits for iconforge, and perhaps its mob's turn, on its own.
 		INVOKE_ASYNC(drawing, TYPE_PROC_REF(/datum/preference_middleware/character_preview, start_answer))
+		if(MC_TICK_CHECK)
+			return
+	for(var/turn in 1 to length(tries))
+		if(!length(tries) || !has_room(limit))
+			break
+		var/datum/preference_middleware/style_lists/trying = tries[1]
+		tries.Cut(1, 2)
+		INVOKE_ASYNC(trying, TYPE_PROC_REF(/datum/preference_middleware/style_lists, draw_wanted), limit)
+		limit = Master.current_ticklimit
 		if(MC_TICK_CHECK)
 			return
 	read_animations()

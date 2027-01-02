@@ -1,38 +1,88 @@
-/// Where a canvas pixel falls in one region's own drawing, which may be narrower than the canvas. 0 when outside it.
-/proc/custom_sprite_region_position(zone, x, y, width)
+/// Where a canvas pixel falls in one region's own drawing, which may be narrower or lower than the canvas. 0 when outside it.
+/proc/custom_sprite_region_position(zone, x, y, width, height = 32)
 	var/zone_width = custom_marking_zone_width(zone)
 	var/zone_x = x - (width - zone_width) / 2
-	return (zone_x < 0 || zone_x >= zone_width) ? 0 : y * zone_width + zone_x + 1
+	var/zone_y = y - (height - custom_marking_zone_height(zone))
+	return (zone_x < 0 || zone_x >= zone_width || zone_y < 0) ? 0 : zone_y * zone_width + zone_x + 1
+
+/// Which region owns the canvas pixel at one position of a region's own drawing, the other way round from custom_sprite_region_position(). Null when none does, or the canvas doesn't reach it.
+/proc/custom_sprite_position_owner(zone, position, list/rows, list/zones, width, height = 32)
+	var/zone_width = custom_marking_zone_width(zone)
+	var/x = (position - 1) % zone_width + (width - zone_width) / 2
+	var/y = floor((position - 1) / zone_width) + height - custom_marking_zone_height(zone)
+	return (x < 0 || x >= width || y < 0) ? null : custom_sprite_region_owner(rows, zones, x, y)
+
+/// One view without paint, as custom_sprite_drawing_pixels() gives it. Shared, so never written to.
+/proc/custom_sprite_blank_pixels(count)
+	RETURN_TYPE(/list)
+	var/static/list/blanks = list()
+	var/list/blank = blanks["[count]"]
+	if(!blank)
+		blank = new /list(count)
+		blanks["[count]"] = blank
+	return blank
 
 /**
  * One drawing's pixels as colors, row-major from the top left.
  *
- * An explicit tint is baked in, so the colors are what the game shows. A drawing of the wrong
- * width for its zone, or no drawing at all, reads as empty.
+ * An explicit tint is baked in, so the colors are what the game shows. A drawing with fewer rows
+ * sits at the bottom. A drawing of the wrong width for its zone, or no drawing at all, reads as
+ * empty.
  *
- * Returns direction -> list of width * 32 entries: "#rrggbb", or null for transparent.
+ * Returns direction -> list of width * height entries: "#rrggbb", or null for transparent. Views may
+ * be shared, so they are never written to.
  */
-/proc/custom_sprite_drawing_pixels(list/drawing, width = 32)
+/proc/custom_sprite_drawing_pixels(list/drawing, width = 32, height = 32)
+	RETURN_TYPE(/list)
 	. = list()
 	var/list/palette = drawing?["palette"]
 	var/tint = drawing?["tint"]
 	var/list/colors = list()
 	for(var/color in palette)
 		colors += tint && tint != "#ffffff" ? custom_sprite_tint_color(color, tint) : color
-	var/usable = drawing && custom_sprite_width(drawing) == width
+	var/drawn_height = custom_sprite_height(drawing)
+	var/usable = drawing && custom_sprite_width(drawing) == width && drawn_height <= height
+	var/count = width * drawn_height
+	var/above = width * (height - drawn_height)
 	var/list/index_values = custom_sprite_index_values()
 	for(var/direction in GLOB.custom_style_directions)
-		var/list/pixels = new /list(width * 32)
-		var/grid = usable ? custom_sprite_decode_grid(drawing["dirs"][direction], length(palette), width * 32) : null
-		if(grid)
-			for(var/position in 1 to width * 32)
-				var/index = index_values[copytext(grid, position, position + 1)]
-				if(index > 0)
-					pixels[position] = colors[index]
+		var/grid = usable ? custom_sprite_decode_grid(drawing["dirs"][direction], length(palette), count) : null
+		if(!grid)
+			.[direction] = custom_sprite_blank_pixels(width * height)
+			continue
+		var/list/pixels = new /list(width * height)
+		for(var/position = 1; position <= count;)
+			var/character = copytext(grid, position, position + 1)
+			var/run = spantext(grid, character, position)
+			var/index = index_values[character]
+			if(index > 0)
+				for(var/offset in position to position + run - 1)
+					pixels[above + offset] = colors[index]
+			position += run
 		.[direction] = pixels
 
-/// One region's pixels in one view, copied on first write, since decoded pixels may be shared with the caller's cache.
+/// One zone's custom_sprite_drawing_pixels(), at the size of its drawing. Without a drawing it has no paint.
+/proc/custom_sprite_zone_pixels(zone, list/drawing)
+	RETURN_TYPE(/list)
+	return custom_sprite_drawing_pixels(drawing, custom_marking_zone_width(zone), custom_marking_zone_height(zone))
+
+/// Every zone's pixels, for the zones a canvas shows, what shares a limb with them, and any other zone that has a drawing.
+/proc/custom_sprite_zones_pixels(list/drawings, list/zones)
+	RETURN_TYPE(/list)
+	. = list()
+	var/list/wanted = zones.Copy()
+	for(var/zone in zones)
+		var/partner = custom_marking_partner(zone)
+		if(partner)
+			wanted |= partner
+	for(var/zone in drawings)
+		wanted |= zone
+	for(var/zone in wanted)
+		.[zone] = custom_sprite_zone_pixels(zone, drawings?[zone])
+
+/// One region's pixels in one view, copied on first write, since views may be shared.
 /proc/custom_sprite_private_view(list/pixels, list/private, zone, direction)
+	RETURN_TYPE(/list)
 	var/key = "[zone]|[direction]"
 	if(!private[key])
 		var/list/views = pixels[zone]
@@ -43,112 +93,99 @@
 		private[key] = TRUE
 	return pixels[zone][direction]
 
-/**
- * Where a region's paint in one view sits under a different limb or outside every region.
- *
- * The canvas never shows paint there. Pixels its arm/hand partner owns aren't included, since the
- * canvas shows their paint.
- *
- * Returns positions in `colors`, a region's pixels in one view, that hold covered paint.
- */
-/proc/custom_sprite_covered_positions(list/colors, zone, list/rows, list/zones, width)
-	. = list()
-	var/zone_width = custom_marking_zone_width(zone)
-	var/offset = (width - zone_width) / 2
+/// The paint a region shows at a canvas pixel where nothing covers it, or null. A hand's paint is over its arm's on both of them.
+/proc/custom_sprite_region_paint(list/pixels, zone, direction, x, y, width, height)
 	var/partner = custom_marking_partner(zone)
-	for(var/y in 0 to 31)
-		for(var/zone_x in 0 to zone_width - 1)
-			var/position = y * zone_width + zone_x + 1
-			if(isnull(colors[position]))
-				continue
-			var/owner = custom_sprite_region_owner(rows, zones, zone_x + offset, y)
-			if(owner != zone && (!partner || owner != partner))
-				. += position
+	for(var/painted in (GLOB.custom_marking_hand_arms[partner] == zone) ? list(partner, zone) : list(zone, partner))
+		var/position = painted && custom_sprite_region_position(painted, x, y, width, height)
+		. = position && pixels[painted]?[direction][position]
+		if(.)
+			return
 
-/// One region's color at a canvas pixel, or null.
-/proc/custom_sprite_region_pixel(list/pixels, zone, direction, x, y, width)
-	var/position = custom_sprite_region_position(zone, x, y, width)
-	var/list/colors = pixels[zone]?[direction]
-	return position && colors ? colors[position] : null
-
-/// What the game shows at a canvas pixel: its owner's paint, with a hand's paint over its arm's.
-/proc/custom_sprite_region_visible(list/pixels, zone, direction, x, y, width)
-	if(!zone)
-		return null
-	var/partner = custom_marking_partner(zone)
-	if(!partner)
-		return custom_sprite_region_pixel(pixels, zone, direction, x, y, width)
-	var/hand = GLOB.custom_marking_hand_arms[zone] ? zone : partner
-	var/arm = hand == zone ? partner : zone
-	return custom_sprite_region_pixel(pixels, hand, direction, x, y, width) || custom_sprite_region_pixel(pixels, arm, direction, x, y, width)
+/// Whether two sets of one region's pixels show the same in every view.
+/proc/custom_sprite_same_pixels(list/pixels, list/other)
+	for(var/direction, view in pixels)
+		// Mostly the same list on both sides, which costs far less to see than equal ones do.
+		if(view != other[direction] && !(view ~= other[direction]))
+			return FALSE
+	return TRUE
 
 /**
- * Builds the whole-body canvas from each region's saved drawing.
+ * Builds the whole-body canvas from each region's pixels.
  *
  * Each pixel shows its owner's paint. An arm and its hand share one limb and hand paint draws
  * above arm paint, so at a pixel either of them owns the hand's paint wins and the arm's shows
- * where the hand has none. Paint hidden under a different limb isn't shown, as in game.
+ * where the hand has none. Paint hidden under a different limb or a body part isn't shown, as in game.
  *
  * Arguments:
- * - drawings: zone -> saved drawing, or null.
- * - region_map, zones: From custom_sprite_region_map().
- * - width: The canvas width.
+ * - pixels: zone -> custom_sprite_drawing_pixels(), for every zone and its arm or hand.
+ * - region_map, zones: A custom_sprite_body_map()'s regions and zones.
+ * - width, height: The canvas size.
  *
- * Returns direction -> 32 rows of `width` "#rrggbbaa" colors, the workspace frame format.
+ * Returns direction -> `height` rows of `width` "#rrggbbaa" colors, the workspace frame format.
  */
-/proc/custom_sprite_compose_regions(list/drawings, list/region_map, list/zones, width)
-	var/list/pixels = list()
-	for(var/zone in zones)
-		for(var/owner in list(zone, custom_marking_partner(zone)))
-			if(owner && !pixels[owner])
-				pixels[owner] = custom_sprite_drawing_pixels(drawings?[owner], custom_marking_zone_width(owner))
+/proc/custom_sprite_compose_pixels(list/pixels, list/region_map, list/zones, width, height = 32)
+	RETURN_TYPE(/list)
 	. = list()
 	for(var/direction in GLOB.custom_style_directions)
-		var/list/rows = region_map[direction]
+		// Region character -> list(the pixels on top, those showing through them or null, first column, end column, first row).
+		var/list/sources = list()
+		for(var/index in 1 to length(zones))
+			var/zone = zones[index]
+			var/partner = custom_marking_partner(zone)
+			var/top = GLOB.custom_marking_hand_arms[partner] == zone ? partner : zone
+			var/zone_width = custom_marking_zone_width(zone)
+			var/left = (width - zone_width) / 2
+			sources[custom_sprite_index_char(index)] = list(pixels[top]?[direction], partner ? pixels[top == zone ? partner : zone]?[direction] : null, left, left + zone_width, height - custom_marking_zone_height(zone))
 		var/list/frame = list()
-		for(var/y in 0 to 31)
+		for(var/y in 0 to height - 1)
+			var/region_row = region_map[direction][y + 1]
 			var/list/row = list()
-			for(var/x in 0 to width - 1)
-				var/color = custom_sprite_region_visible(pixels, custom_sprite_region_owner(rows, zones, x, y), direction, x, y, width)
-				row += color ? "[color]ff" : "#00000000"
+			for(var/x = 0; x < width;)
+				var/region = copytext(region_row, x + 1, x + 2)
+				var/stop = x + spantext(region_row, region, x + 1)
+				var/list/source = sources[region]
+				var/list/shown = source?[1]
+				var/list/under = source?[2]
+				// The position of this row's column 0 in the region's own pixels.
+				var/start = source ? (y - source[5]) * (source[4] - source[3]) - source[3] + 1 : 0
+				for(var/column in x to stop - 1)
+					var/color
+					if(shown && column >= source[3] && column < source[4] && y >= source[5])
+						color = shown[start + column] || under?[start + column]
+					row += color ? "[color]ff" : "#00000000"
+				x = stop
 			frame += list(row)
 		.[direction] = frame
 
 /**
- * Splits the canvas back into each region's drawing, changing only what was edited.
+ * Every region's pixels once the canvas is split back into them.
  *
- * A pixel is edited when the canvas differs from the baseline. An edited pixel goes to its owner,
- * and leaves the owner's arm/hand partner so the old paint can't show through. Every other pixel,
- * including stranded paint and paint hidden under a different limb, keeps its saved value, except
- * in views where Clear, an import or a restoration replaced the region outright.
+ * A pixel is edited when the canvas differs from the baseline. An edited pixel goes to its owner, and
+ * leaves the owner's arm/hand partner so the old paint can't show through. Every other pixel, including
+ * stranded paint and paint hidden under a different limb or a body part, stays as `ground` has it.
  *
  * Arguments:
  * - frames: direction -> the canvas now.
- * - baseline: direction -> the canvas when the draft opened or was last saved.
- * - drawings: zone -> saved drawing, or null.
- * - region_map, zones, width: The map the canvas was built with.
- * - decoded: Optional zone -> custom_sprite_drawing_pixels() of `drawings`, reused read-only.
- * - resets: Optional zone -> views ("2" -> TRUE) replaced outright, where covered paint goes too.
+ * - baseline: direction -> the canvas as it was composed from `ground`.
+ * - ground: zone -> custom_sprite_drawing_pixels(), as custom_sprite_zones_pixels() gathers them.
+ * - region_map, zones, width, height: The map the canvas was built with.
  *
- * Returns zone -> list("drawing" = drawing or null, "changed" = TRUE/FALSE, "error" = text or
- * null) for every zone in `zones` and `drawings`. Unchanged zones return their saved drawing.
+ * Returns zone -> pixels for every zone in `ground`. A view nothing was painted in is the same list as in `ground`.
  */
-/proc/custom_sprite_split_regions(list/frames, list/baseline, list/drawings, list/region_map, list/zones, width, list/decoded, list/resets)
-	var/list/all_zones = zones.Copy()
-	for(var/zone in drawings)
-		all_zones |= zone
-	var/list/pixels = list()
-	for(var/zone in all_zones)
-		pixels[zone] = decoded?[zone] || custom_sprite_drawing_pixels(drawings?[zone], custom_marking_zone_width(zone))
+/proc/custom_sprite_split_pixels(list/frames, list/baseline, list/ground, list/region_map, list/zones, width, height = 32)
+	RETURN_TYPE(/list)
+	var/list/pixels = ground.Copy()
 	var/list/private = list()
-	var/list/changed = list()
 	for(var/direction in GLOB.custom_style_directions)
 		var/list/rows = region_map[direction]
 		var/list/frame = frames[direction]
 		var/list/base = baseline[direction]
-		for(var/y in 1 to 32)
+		for(var/y in 1 to height)
 			var/list/frame_row = frame[y]
 			var/list/base_row = base[y]
+			if(frame_row ~= base_row)
+				continue
 			for(var/x in 1 to width)
 				var/now = frame_row[x]
 				if(now == base_row[x])
@@ -161,39 +198,48 @@
 					if(!target || !pixels[target])
 						continue
 					var/value = target == owner ? color : null
-					var/position = custom_sprite_region_position(target, x - 1, y - 1, width)
+					var/position = custom_sprite_region_position(target, x - 1, y - 1, width, height)
 					if(!position || pixels[target][direction][position] == value)
 						continue
 					var/list/view = custom_sprite_private_view(pixels, private, target, direction)
 					view[position] = value
-					changed[target] = TRUE
-	for(var/zone, views in resets)
-		if(!pixels[zone])
-			continue
-		for(var/direction in views)
-			var/list/covered = custom_sprite_covered_positions(pixels[zone][direction], zone, region_map[direction], zones, width)
-			if(!length(covered))
-				continue
-			var/list/view = custom_sprite_private_view(pixels, private, zone, direction)
-			for(var/position in covered)
-				view[position] = null
-			changed[zone] = TRUE
-	. = list()
-	for(var/zone in all_zones)
-		var/list/saved = drawings?[zone]
-		var/list/encoded = changed[zone] ? custom_sprite_pixels_drawing(pixels[zone], custom_marking_zone_width(zone), saved?["emissive"]) : list("drawing" = saved)
-		.[zone] = list("drawing" = encoded["drawing"], "changed" = !!changed[zone], "error" = encoded["error"])
+	return pixels
 
 /**
- * Encodes one region's pixels as a canonical, literal-color drawing.
+ * What each region would save for its pixels.
  *
- * Returns list("drawing" = drawing, or null when nothing is painted), or list("error" = text)
+ * Arguments:
+ * - pixels: zone -> custom_sprite_drawing_pixels() as they are now.
+ * - drawings: zone -> saved drawing, or null.
+ * - saved_pixels: zone -> custom_sprite_drawing_pixels() of `drawings`. A zone missing here has none.
+ *
+ * Returns zone -> list("drawing" = drawing or null, "changed" = TRUE/FALSE, "error" = text or null) for
+ * every zone in `pixels`. An unchanged zone returns its saved drawing itself.
+ */
+/proc/custom_sprite_zone_results(list/pixels, list/drawings, list/saved_pixels)
+	RETURN_TYPE(/list)
+	. = list()
+	for(var/zone, zone_pixels in pixels)
+		var/list/saved = drawings?[zone]
+		var/changed = !custom_sprite_same_pixels(zone_pixels, saved_pixels[zone] || custom_sprite_zone_pixels(zone))
+		var/list/encoded = changed ? custom_sprite_pixels_drawing(zone_pixels, custom_marking_zone_width(zone), saved?["emissive"], custom_marking_zone_height(zone)) : list("drawing" = saved)
+		.[zone] = list("drawing" = encoded["drawing"], "changed" = changed, "error" = encoded["error"] ? "There are more than [CUSTOM_SPRITE_MAX_COLORS] colors on the [LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])]." : null)
+
+/**
+ * Encodes one region's pixels as a canonical, literal-color drawing. A tall region's drawing keeps 32 rows while
+ * nothing is painted above them.
+ *
+ * Returns list("drawing" = drawing, or null when nothing is painted), or list("error" = TRUE)
  * when the region would need more than CUSTOM_SPRITE_MAX_COLORS colors.
  */
-/proc/custom_sprite_pixels_drawing(list/pixels, width, emissive)
+/proc/custom_sprite_pixels_drawing(list/pixels, width, emissive, height = 32)
 	var/list/palette = list()
-	var/list/indices = list()
+	// Color -> its character in the grids.
+	var/list/characters = list()
 	var/list/grids = list()
+	// The highest row with paint decides the height.
+	var/above = width * (height - 32)
+	var/tall = FALSE
 	for(var/direction in GLOB.custom_style_directions)
 		var/list/cells = list()
 		var/painted = FALSE
@@ -201,20 +247,23 @@
 			if(!color)
 				cells += "0"
 				continue
-			var/index = indices[color]
-			if(!index)
+			var/character = characters[color]
+			if(!character)
 				if(length(palette) >= CUSTOM_SPRITE_MAX_COLORS)
-					return list("error" = "uses more than [CUSTOM_SPRITE_MAX_COLORS] colors.")
+					return list("error" = TRUE)
 				palette += color
-				index = length(palette)
-				indices[color] = index
-			cells += copytext(CUSTOM_SPRITE_INDEX_ALPHABET, index + 1, index + 2)
+				character = copytext(CUSTOM_SPRITE_INDEX_ALPHABET, length(palette) + 1, length(palette) + 2)
+				characters[color] = character
+			tall ||= length(cells) < above
+			cells += character
 			painted = TRUE
 		if(painted)
 			grids[direction] = jointext(cells, "")
 	if(!length(grids))
 		return list("drawing" = null)
+	var/saved_height = tall ? height : 32
 	var/list/directions = list()
 	for(var/direction, grid in grids)
-		directions[direction] = custom_sprite_encode_grid(grid, length(palette), width * 32)
-	return list("drawing" = list("version" = custom_sprite_version(width, length(palette)), "palette" = palette, "tint" = null, "dirs" = directions, "emissive" = custom_sprite_emissive_settings(emissive)))
+		directions[direction] = custom_sprite_encode_grid(copytext(grid, width * (height - saved_height) + 1), length(palette), width * saved_height)
+	// Tall drawings always name their filter, as custom_sprite_validate() has them.
+	return list("drawing" = list("version" = custom_sprite_version(width, length(palette), saved_height), "palette" = palette, "tint" = tall ? "#ffffff" : null, "dirs" = directions, "emissive" = custom_sprite_emissive_settings(emissive)))

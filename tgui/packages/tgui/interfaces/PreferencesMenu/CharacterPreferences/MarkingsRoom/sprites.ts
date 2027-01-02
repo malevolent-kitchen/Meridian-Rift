@@ -188,8 +188,12 @@ function decoded(url: string, image: HTMLImageElement) {
 }
 const settled = Promise.resolve();
 
-/** Sheets indexed by their own URL, once loaded and decoded; different native sizes have different sheets. */
-function useSheetImages(urls: string[]) {
+type SheetUse = 'canvas' | 'css';
+
+/** CSS backgrounds use the loaded image directly. Only canvas drawing needs a separate bitmap. */
+function useSheetImages(urls: string[], usage: SheetUse) {
+  const ready = (url: string, image: HTMLImageElement) =>
+    usage === 'css' || decoded(url, image);
   const key = JSON.stringify(urls);
   const [, loaded] = useState(0);
   const drawable = new Map(
@@ -197,7 +201,7 @@ function useSheetImages(urls: string[]) {
       const image = images.get(url);
       return [
         url,
-        image && loadedImage(image) && decoded(url, image) ? image : undefined,
+        image && loadedImage(image) && ready(url, image) ? image : undefined,
       ];
     }),
   );
@@ -215,7 +219,7 @@ function useSheetImages(urls: string[]) {
     };
     // Loaded: decoded next, then drawn.
     const decode = (url: string, image: HTMLImageElement) => {
-      if (decoded(url, image)) {
+      if (ready(url, image)) {
         done();
         return;
       }
@@ -241,7 +245,7 @@ function useSheetImages(urls: string[]) {
         const onLoad = () => decode(url, sheet);
         sheet.addEventListener('load', onLoad, { once: true });
         pending.push([sheet, onLoad]);
-      } else if (fresh || !decoded(url, sheet)) {
+      } else if (fresh || !ready(url, sheet)) {
         // Decoding (perhaps started during render): heard of once it is.
         decode(url, sheet);
       } else if (short) {
@@ -255,23 +259,21 @@ function useSheetImages(urls: string[]) {
         image.removeEventListener('load', onLoad);
       }
     };
-  }, [key]);
+  }, [key, usage]);
   return drawable;
 }
 
-/** A sheet's image, once it has loaded. */
-export function useSheetImage(url: string | undefined) {
-  return useSheetImages(url ? [url] : []).get(url ?? '');
-}
-
 /** The cells of these classes and their sheets' images, once all of them can be drawn. */
-export function useSprites(classNames: (string | undefined)[]) {
+export function useSprites(
+  classNames: (string | undefined)[],
+  usage: SheetUse = 'canvas',
+) {
   useSheets();
   const found = classNames.map((name) => (name ? spriteCell(name) : undefined));
   const urls = Array.from(
     new Set(found.flatMap((cell) => (cell ? [cell.url] : []))),
   );
-  const sheets = useSheetImages(urls);
+  const sheets = useSheetImages(urls, usage);
   return found.map((cell) => {
     const image = cell && sheets.get(cell.url);
     return cell && image

@@ -37,6 +37,7 @@
 		TPACKC,
 		UDCPACK,
 		GUNCASE,
+		SADDLEBAGS,
 		// @mod ADDITION END
 	)
 /datum/preference/choiced/backpack/create_default_value()
@@ -65,6 +66,8 @@
 			return /obj/item/storage/backpack/udc
 		if (GUNCASE)
 			return /obj/item/storage/toolbox/guncase/nova
+		if (SADDLEBAGS)
+			return /obj/item/storage/backpack/saddlebags
 		// @mod ADDITION END
 
 		// In a perfect world, these would be your department's backpack.

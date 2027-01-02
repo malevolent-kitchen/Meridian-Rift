@@ -119,7 +119,15 @@ import {
 } from './MarkingSheetPicker';
 import { CustomSpritePalette } from './Palette';
 import { RegionOverlay } from './RegionOverlay';
-import { coverIndexAt, drawScanlines, regionAt, regionBounds } from './regions';
+import {
+  coverIndexAt,
+  drawScanlines,
+  lockedMarks,
+  markingIcons,
+  paintableRows,
+  regionAt,
+  regionBounds,
+} from './regions';
 import type { CustomSpriteEditorData, GraffitiLayer } from './types';
 
 /** Steps through a list of options with wraparound, for the cycle arrows and rotate buttons. */
@@ -142,6 +150,7 @@ function CycleDropdown(props: {
   onSelected: (value: string) => void;
   disabled?: boolean;
   icons?: Record<string, string>;
+  sheet?: string;
   name?: string;
   previewArea?: SpriteArea;
   /** Its own picker in the dropdown's place, such as a base marking's sticker sheet. */
@@ -153,6 +162,7 @@ function CycleDropdown(props: {
     onSelected,
     disabled,
     icons,
+    sheet,
     name,
     previewArea,
     picker,
@@ -184,6 +194,7 @@ function CycleDropdown(props: {
           <ChoicedSelectionDropdown
             name={name ?? 'hairstyle'}
             icons={icons}
+            sheet={sheet}
             options={options}
             selected={selected ?? ''}
             onSelect={onSelected}
@@ -528,6 +539,10 @@ export const CustomSpriteEditor = ({
     hideParts,
     canHideUnderwear,
     hideUnderwear,
+    canShowErect,
+    erect,
+    exposure,
+    bodyChanging,
     maxBaseMarkings,
     lockedDirections,
     hairStyle,
@@ -551,12 +566,9 @@ export const CustomSpriteEditor = ({
     availableColors,
     maxCustomColors,
     guides,
-    previews,
-    glows,
     bloom,
     edited,
     drawBounds,
-    drawMask,
     regions,
     regionZones,
     regionLabels,
@@ -564,7 +576,7 @@ export const CustomSpriteEditor = ({
     focusRevision,
     regionMarkings,
     regionMarkingChoices,
-    regionMarkingIcons,
+    markingIconIds,
     markingSheets,
     markingSheetsKey,
     regionEmissive,
@@ -602,6 +614,8 @@ export const CustomSpriteEditor = ({
   const sprite = useMemo(
     () => ({
       ...decodeCanvas(filled.sprite),
+      // Every stroke says how the canvas showed the body, so the server refuses one meant for other regions.
+      layerTarget: exposure === undefined ? undefined : { layer: 1, exposure },
       baseCopyInfo:
         data.baseCopyInfo &&
         (target === 'markings' || data.baseCopyInfo.style === data.hairStyle) &&
@@ -609,12 +623,13 @@ export const CustomSpriteEditor = ({
           ? data.baseCopyInfo
           : undefined,
     }),
-    [filled.sprite, data.baseCopyInfo, data.hairStyle, target],
+    [filled.sprite, data.baseCopyInfo, data.hairStyle, target, exposure],
   );
   useEffect(() => {
     if (data.baseCopyResult) receiveBaseCopy(data.baseCopyResult);
   }, [data.baseCopyResult]);
   const [direction, setDirection] = useAtom(dirAtom);
+  const preview = data[`preview${direction}` as const];
   const setLayer = useSetAtom(layerAtom);
   const setMergedCopy = useSetAtom(mergedCopyAtom);
   const setCurrentTool = useSetAtom(currentToolAtom);
@@ -638,20 +653,12 @@ export const CustomSpriteEditor = ({
     defaultBackground ?? 'Transparent',
   );
   const wide = sprite.width > 32;
-  // The tall hair canvas reaches above the tile the body stands on.
+  // A tall canvas reaches above the tile the body stands on, which repeats upward there.
   const tall = sprite.height > 32;
   const tile = backgrounds?.find((entry) => entry.name === background);
-  const tileUrl = tile
-    ? wide
-      ? tile.wideUrl
-      : tall
-        ? tile.tallUrl
-        : tile.url
-    : null;
-  // Pictures stand on the plain tile, which repeats upward as far as they reach.
-  const pictureTileUrl = tile ? (wide ? tile.wideUrl : tile.url) : null;
+  const tileUrl = tile ? (wide ? tile.wideUrl : tile.url) : null;
   const tileStyle = {
-    backgroundImage: `url(${pictureTileUrl ?? transparency_checkerboard})`,
+    backgroundImage: `url(${tileUrl ?? transparency_checkerboard})`,
   };
   const narrowTileStyle = {
     backgroundImage: `url(${tile?.url ?? transparency_checkerboard})`,
@@ -688,12 +695,21 @@ export const CustomSpriteEditor = ({
     if (focusLayer) setLayerId(focusLayer);
   }, [focusLayer]);
   const view = String(direction);
+  // The locks come with every update, the mask only changes with the regions they name.
+  const lockMarks = lockedMarks(regionZones ?? [], lockedRegions);
+  const drawMask = useMemo(
+    () =>
+      regions
+        ? paintableRows(regions[direction], lockMarks)
+        : data.drawMask?.[direction],
+    [regions, lockMarks, data.drawMask, direction],
+  );
   // A taur's front and back only use the middle of its wide canvas, so those views fill the box with it.
   const halfView = useMemo(
     () =>
       !layered &&
       !graffitiMode &&
-      fitsMiddleHalf(sprite.layers[0]?.data[direction], drawMask?.[direction]),
+      fitsMiddleHalf(sprite.layers[0]?.data[direction], drawMask),
     [layered, graffitiMode, sprite, drawMask, direction],
   );
   const appendageFrames = useMemo(
@@ -1007,6 +1023,13 @@ export const CustomSpriteEditor = ({
   const markingRows = selectedZone
     ? (regionMarkings?.[selectedZone] ?? [])
     : [];
+  const zoneMarkingIcons = useMemo(
+    () =>
+      selectedZone && markingIconIds
+        ? markingIcons(selectedZone, markingIconIds)
+        : undefined,
+    [selectedZone, markingIconIds],
+  );
   // A limb takes each marking once, so a row offers only names no other row has claimed.
   const takenMarkings = new Set(markingRows.map((entry) => entry.name));
   usePrefetchMarkingSheets(
@@ -1024,7 +1047,7 @@ export const CustomSpriteEditor = ({
         rows={markingRows}
         replace={replace}
         choices={regionChoices}
-        icons={regionMarkingIcons?.[selectedZone]}
+        icons={zoneMarkingIcons}
         max={maxBaseMarkings ?? 0}
         sheets={markingSheets}
         sheetsKey={markingSheetsKey}
@@ -1046,6 +1069,11 @@ export const CustomSpriteEditor = ({
   };
   const selectRegionAt = (x: number, y: number) =>
     selectZone(regionAt(regionRows, zones, x, y));
+  /** Shows the body another way. Floating paint drops first, on the regions it was moved over. */
+  const toggleBody = (action: string) => {
+    settleSelection();
+    act(action);
+  };
   // The last region a drag crossed, so a drag released off the body still ends up somewhere sensible.
   const dragZone = useRef<string | null>(null);
   const pixelAt = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -1503,8 +1531,8 @@ export const CustomSpriteEditor = ({
                     <GuideToggle
                       selected={!hideParts}
                       icon="paw"
-                      tooltip="Show hair, wings, tails and other parts that cover the body in the guide. The preview always shows them."
-                      onClick={() => act('toggleParts')}
+                      tooltip="Paint on body parts, such as a snout or ears. Turn it off to paint the body behind them. The preview always shows them."
+                      onClick={() => toggleBody('toggleParts')}
                     >
                       Parts
                     </GuideToggle>
@@ -1513,10 +1541,20 @@ export const CustomSpriteEditor = ({
                     <GuideToggle
                       selected={!hideUnderwear}
                       icon="shirt"
-                      tooltip="Show underwear in the guide and the preview."
-                      onClick={() => act('toggleUnderwear')}
+                      tooltip="Show underwear in the guide and the preview. Body parts under it can only be painted while it's off."
+                      onClick={() => toggleBody('toggleUnderwear')}
                     >
                       Underwear
+                    </GuideToggle>
+                  )}
+                  {!!canShowErect && (
+                    <GuideToggle
+                      selected={!!erect}
+                      icon="exchange-alt"
+                      tooltip="A penis has two drawings, soft and erect. This switches between them."
+                      onClick={() => toggleBody('toggleErect')}
+                    >
+                      Erect
                     </GuideToggle>
                   )}
                   {!!hasGradient && (
@@ -1702,7 +1740,9 @@ export const CustomSpriteEditor = ({
                       >
                         <SpriteEditor.Canvas
                           data={canvasSprite}
-                          disabled={filled.missing || layerLoading}
+                          disabled={
+                            filled.missing || layerLoading || !!bodyChanging
+                          }
                           onSave={() => act('saveDraft')}
                           onDraw={
                             salon
@@ -1745,7 +1785,7 @@ export const CustomSpriteEditor = ({
                           height="100%"
                           showGrid={showGrid}
                           drawBounds={drawBounds[direction] ?? [0, 0, -1, -1]}
-                          drawMask={drawMask?.[direction]}
+                          drawMask={drawMask}
                           backgroundImage={canvasBackground}
                           pixelColor={graffitiMode ? shownColor : undefined}
                           background={
@@ -1909,6 +1949,7 @@ export const CustomSpriteEditor = ({
                             <CycleDropdown
                               options={hairStyles ?? []}
                               icons={hairStyleIcons}
+                              sheet="editor_hair32x32"
                               name={
                                 target === 'facial_hair'
                                   ? 'facial hairstyle'
@@ -1959,7 +2000,7 @@ export const CustomSpriteEditor = ({
                               <Stack.Item grow minWidth={0}>
                                 <CycleDropdown
                                   options={choices}
-                                  icons={regionMarkingIcons?.[selectedZone]}
+                                  icons={zoneMarkingIcons}
                                   previewArea={
                                     MARKING_PREVIEW_AREAS[selectedZone]
                                   }
@@ -2118,16 +2159,16 @@ export const CustomSpriteEditor = ({
                             backdrop={surfaceBackdrop}
                             frames={previewFrames}
                           />
-                        ) : previews[direction] ? (
+                        ) : preview ? (
                           <FittedPicture
-                            src={previews[direction]}
+                            src={preview}
                             alt="Character with your drawing"
                             tileStyle={tileStyle}
                             narrowTileStyle={narrowTileStyle}
                             dark={lightsOff}
-                            glow={glows?.[direction]}
+                            glow={data[`glow${direction}` as const]}
                             bloom={bloomSize(bloom)}
-                            floor={pictureTileUrl}
+                            floor={tileUrl}
                             narrowFloor={tile?.url}
                           />
                         ) : (

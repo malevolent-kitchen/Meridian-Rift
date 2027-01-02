@@ -1,16 +1,15 @@
 /**
  * Whole-body markings previews composed from the canvas, instead of drawing the painted body.
  *
- * Paint sits at fixed layers: body paint at BODYPARTS_LAYER and hand paint at the hands'
- * BODYPARTS_HIGH_LAYER. The body without paint is cut once per resource rebuild into three slices,
- * each an iconforge recipe for every view from one walk: everything under body paint, everything
- * between body and hand paint, and everything over hand paint. A preview is those slices with the
- * canvas pixels between them, drawn as boxes. The canvas already shows exactly the paint the game
- * shows, one region per pixel, so a preview costs no walk at all, and a view whose paint didn't
- * change keeps its picture.
+ * Paint sits at known layers: body paint at BODYPARTS_LAYER, hand paint at the hands' BODYPARTS_HIGH_LAYER and a body
+ * part's paint over each layer of its art, as custom_sprite_body_map() lists them. The body without that paint is cut at
+ * those layers once per resource rebuild. A preview is those slices with the canvas pixels of each layer between them, drawn
+ * run by run. The canvas already shows the paint the game shows, one region per pixel, but for the few where a part is
+ * see-through and more than one region's shows. So a preview costs no walk, and a view whose paint didn't change keeps its
+ * picture. Soon after the rebuild the slices are drawn into a file, and previews read none of the body's sprites either.
  *
- * Bodies whose paint doesn't sit on those layers alone (a taur), and drafts a save would change
- * (a region over its colour limit), keep drawing the painted body.
+ * Bodies whose paint doesn't sit on those layers alone (a taur) or shows through their limbs (a slimeperson), and drafts a
+ * save would change (a region over its colour limit), keep drawing the painted body.
  *
  * A composed preview's glow, for the window's lights-off view, is composed the same way: the slices' own emissive
  * overlays, with the canvas between them as its paint shows on the emissive plane; see glow.dm.
@@ -18,15 +17,29 @@
 /datum/custom_sprite_editor/markings
 	/// Whether the current previews are composed from slices rather than flattened.
 	var/preview_composed = FALSE
-	/// The paint-free look the slices are cut from, captured once per rebuild.
+	/// The look the slices are cut from: the body without the paint the canvas shows, captured once per rebuild.
 	var/mutable_appearance/paintless_look
 	/// The guide appearance of the rebuild paintless_look was captured for.
 	var/mutable_appearance/paintless_for
-	/// Direction -> list(under, between, over) iconforge recipes of paintless_look, null for an empty slice.
+	/// The body map the slices are cut for.
+	var/datum/custom_sprite_body_map/slices_map
+	/// Every region's pixels as paintless_look was captured. The body parts the canvas leaves out wear theirs in it.
+	var/list/slices_ground
+	/// Every region's glow settings then.
+	var/list/slices_emissive
+	/// The paint those slices already cover, as find_covered_paint() lists it.
+	var/list/covered_paint
+	/// Direction -> each slice of paintless_look as an iconforge recipe: under the lowest paint, between each two layers of it and over the highest. Null for an empty slice.
 	var/list/slice_recipes
+	/// The files those and the glow's slices are drawn in, by name.
+	var/list/slice_files = list()
+	/// The slices that still have to be drawn into theirs, by the same names: direction -> their recipes.
+	var/list/unfiled_slices = list()
 	/// Direction -> the canvas pixels its composed preview was drawn from.
 	var/list/composed_frames = list()
-	/// Direction -> list(under, between, over) iconforge recipes of paintless_look's emissive overlays, null for an empty slice.
+	/// Every region's pixels under the canvas as those previews were drawn.
+	var/list/composed_ground
+	/// Direction -> iconforge recipes of paintless_look's emissive overlays, cut as slice_recipes are, null for an empty slice.
 	var/list/glow_slice_recipes
 	/// Whether anything in paintless_look glows, rather than only blocking glow.
 	var/glow_slices_lit = FALSE
@@ -39,13 +52,33 @@
 
 /// Whether previews can be composed right now, rather than flattened from the painted body.
 /datum/custom_sprite_editor/markings/proc/can_compose_previews()
-	if(!resources_ready || !guide_appearance || (CUSTOM_MARKING_ZONE_TAUR in region_zones) || workspace.width != 32 || workspace.height != 32)
+	if(!resources_ready || !guide_appearance || (CUSTOM_MARKING_ZONE_TAUR in region_zones))
 		return FALSE
 	// A tinted or translucent body tints the paint along with everything else when flattened.
 	if(preview_body.color || preview_body.alpha < 255)
 		return FALSE
+	// Paint shows through a see-through limb and its parts, and the body map only knows how opaque their art is.
+	for(var/obj/item/bodypart/limb as anything in preview_body.bodyparts)
+		if(limb.alpha < 255)
+			return FALSE
 	// Only a canvas over the shared colour limit can hold a region a save would refuse, and those previews show the saved paint.
 	return length(workspace.palette) <= CUSTOM_SPRITE_MAX_COLORS
+
+/// Whether the slices are still the body's: cut from this rebuild's look for the canvas's own map, with the draft's paint on the parts the canvas leaves out.
+/datum/custom_sprite_editor/markings/proc/slices_current()
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	if(paintless_for != guide_appearance || slices_map != canvas.body_map)
+		return FALSE
+	if(slices_ground == canvas.ground && slices_emissive == canvas.emissive)
+		return TRUE
+	for(var/zone, views in canvas.ground)
+		if((zone in region_zones) || !custom_marking_part_zone(zone))
+			continue
+		if(views != slices_ground[zone] || json_encode(slices_emissive[zone]) != json_encode(canvas.emissive[zone]))
+			return FALSE
+	slices_ground = canvas.ground
+	slices_emissive = canvas.emissive
+	return TRUE
 
 /**
  * Refreshes composed previews. Only views whose canvas pixels changed are drawn again.
@@ -56,9 +89,13 @@
 	if(!can_compose_previews())
 		preview_composed = FALSE
 		return FALSE
-	if(!preview_composed || paintless_for != guide_appearance)
+	// The window no longer shows the last flattened look, so that one is drawn again if it comes back.
+	preview_hash = null
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	if(!preview_composed || !slices_current() || composed_ground != canvas.ground)
 		preview_composed = TRUE
 		composed_frames = list()
+		composed_ground = canvas.ground
 	update_restorable()
 	var/list/frames = preview_frames()
 	var/changed = FALSE
@@ -72,23 +109,29 @@
 			push()
 	return TRUE
 
-/// Composed previews come from the slices and the canvas; otherwise the painted body is drawn. Every view whose paint changed is drawn at once, with its glow while the lights are off.
+/// Composed previews come from the slices and the canvas; otherwise the painted body is drawn. New slices are drawn into their files in the next fire, and the other views whose paint changed from those.
 /datum/custom_sprite_editor/markings/render_preview(direction)
 	if(!preview_composed || !resources_ready)
 		return ..()
-	var/list/frames = preview_frames()
-	var/list/recipes = list()
-	for(var/view in GLOB.custom_sprite_view_facings)
-		if(stale_previews[view] || !preview_urls[view])
-			recipes[view] = composed_recipe(view)
-	for(var/view, url in custom_sprite_draw_recipes(recipes, CALLBACK(src, PROC_REF(publish_picture)), "[picture_name]_preview"))
-		preview_urls[view] = url
-		composed_frames[view] = json_encode(frames[view])
-		stale_previews -= view
-		glow_urls -= view
-	if(lights_off)
-		draw_glows(recipes)
+	if(stale_previews[direction] || !preview_urls[direction])
+		draw_previews(list(direction))
+	if(length(stale_previews) || length(unfiled_slices))
+		request_other_views()
 	return TRUE
+
+/// A composed preview's views are made of its slices and the canvas.
+/datum/custom_sprite_editor/markings/preview_recipe(view)
+	return preview_composed ? composed_recipe(view) : ..()
+
+/// Notes the canvas pixels composed views were drawn from.
+/datum/custom_sprite_editor/markings/draw_previews(list/views)
+	..()
+	if(!preview_composed)
+		return
+	var/list/frames = preview_frames()
+	for(var/view in views)
+		if(!stale_previews[view])
+			composed_frames[view] = json_encode(frames[view])
 
 /// A composed preview's glow is composed too: its slices' glows with the canvas's between them, or null when nothing in the view glows.
 /datum/custom_sprite_editor/markings/glow_recipe(view)
@@ -96,13 +139,7 @@
 		return ..()
 	var/list/cut = view_glow_slice_recipes()[view]
 	var/list/paint = paint_recipes(preview_frames()[view], view, glow = TRUE)
-	if(!glow_slices_lit && !paint[3])
-		return null
-	var/list/blends = list()
-	for(var/part in list(cut[1], paint[1], cut[2], paint[2], cut[3]))
-		if(part)
-			blends += "{\"type\":\"[RUSTG_ICONFORGE_BLEND_ICON]\",\"icon\":[part],\"blend_mode\":[ICON_OVERLAY],\"x\":1,\"y\":1}"
-	return custom_sprite_boxes_recipe(blends)
+	return glow_slices_lit || paint["glows"] ? stacked_recipe(cut, paint["layers"]) : null
 
 /// Every view's glow slices as recipes, cut where the preview's slices are, the first time a glow is composed after each rebuild.
 /datum/custom_sprite_editor/markings/proc/view_glow_slice_recipes()
@@ -113,43 +150,103 @@
 	glow_slices_for = paintless_look
 	glow_slices_lit = emissive_branches_lit(emissive_branches(paintless_look))
 	var/list/cuts = list()
-	for(var/list/bounds as anything in list(list(-INFINITY, -BODYPARTS_LAYER), list(-BODYPARTS_LAYER, -BODYPARTS_HIGH_LAYER), list(-BODYPARTS_HIGH_LAYER, INFINITY)))
+	for(var/list/bounds as anything in slice_bounds())
 		var/mutable_appearance/holder = emissive_holder(emissive_branches(paintless_look, bounds[1], bounds[2]), paintless_look)
-		cuts += list(holder ? custom_sprite_view_recipes(holder) : list())
-	glow_slice_recipes = list()
-	for(var/view in GLOB.custom_sprite_view_facings)
-		glow_slice_recipes[view] = list(cuts[1][view], cuts[2][view], cuts[3][view])
+		cuts += list(holder ? custom_sprite_view_recipes(holder, workspace.width, workspace.height) : list())
+	glow_slice_recipes = slices_by_view(cuts, "glow_slices")
 	return glow_slice_recipes
 
-/// One view of the preview as an iconforge recipe: its slices with the canvas pixels between them.
+/// One view of the preview as an iconforge recipe: its slices with the canvas pixels between them. The lowest slice, with the body's own icon, is always there, so this is never null.
 /datum/custom_sprite_editor/markings/proc/composed_recipe(direction)
-	var/list/cut = view_slice_recipes()[direction]
-	var/list/paint = paint_recipes(preview_frames()[direction], direction)
+	return stacked_recipe(view_slice_recipes()[direction], paint_recipes(preview_frames()[direction], direction)["layers"])
+
+/// One view's slices with the paint of each layer between them, as a recipe, or null when all of it is empty.
+/datum/custom_sprite_editor/markings/proc/stacked_recipe(list/slices, list/paint)
 	var/list/blends = list()
-	for(var/part in list(cut[1], paint[1], cut[2], paint[2], cut[3]))
-		if(part)
-			blends += "{\"type\":\"[RUSTG_ICONFORGE_BLEND_ICON]\",\"icon\":[part],\"blend_mode\":[ICON_OVERLAY],\"x\":1,\"y\":1}"
-	// The lowest slice, with the body's own icon, is always there, so this is never null.
-	return custom_sprite_boxes_recipe(blends)
+	for(var/index in 1 to length(slices))
+		if(slices[index])
+			blends += custom_sprite_blend_transform(slices[index])
+		if(index <= length(paint))
+			blends += custom_sprite_runs_transform(paint[index], workspace.width, workspace.height)
+	return custom_sprite_blank_recipe(blends, workspace.width, workspace.height)
+
+/// The layers each slice holds, list(low, high] each, lowest first: cut at every layer the canvas's paint draws on.
+/datum/custom_sprite_editor/markings/proc/slice_bounds()
+	. = list()
+	var/low = -INFINITY
+	for(var/layer in slices_map.layers)
+		. += list(list(low, layer))
+		low = layer
+	. += list(list(low, INFINITY))
+
+/// Turns recipes by slice and then by view into view -> a recipe for each slice, which wait to be drawn into the file of this name.
+/datum/custom_sprite_editor/markings/proc/slices_by_view(list/cuts, name)
+	. = list()
+	for(var/view in GLOB.custom_sprite_view_facings)
+		var/list/slices = list()
+		for(var/list/cut as anything in cuts)
+			slices += cut[view]
+		.[view] = slices
+	unfiled_slices[name] = .
+
+/// New slices are drawn into their files here, so the rebuild they're from doesn't pay for it, and one that's soon followed by another never does. The views it left are composed from the files.
+/datum/custom_sprite_editor/markings/draw_waiting_views()
+	for(var/name, recipes in unfiled_slices)
+		file_slices(name, recipes)
+	unfiled_slices = list()
+	..()
+	if(preview_composed && length(stale_previews))
+		draw_previews(stale_previews.Copy())
+
+/**
+ * Draws the slices of one of slices_by_view()'s lists into one file, and has their recipes take them from there.
+ *
+ * iconforge lets go of everything every two seconds in a round, and the preview after that would have to read each sprite
+ * file of the body again.
+ */
+/datum/custom_sprite_editor/markings/proc/file_slices(name, list/recipes)
+	var/list/pictures = list()
+	for(var/view, slices in recipes)
+		for(var/index in 1 to length(slices))
+			if(slices[index])
+				pictures += "\"[view]_[index]\":[slices[index]]"
+	if(!length(pictures))
+		return
+	// iconforge may still hold the last file, so this one has another name.
+	var/static/files_drawn = 0
+	var/path = custom_sprite_draw_file("[picture_name]_[name][++files_drawn]", "{[jointext(pictures, ",")]}", dmi = TRUE)
+	if(!path)
+		return
+	for(var/view, slices in recipes)
+		for(var/index in 1 to length(slices))
+			if(slices[index])
+				slices[index] = custom_sprite_icon_recipe(path, "[view]_[index]")
+	if(slice_files[name])
+		fdel(slice_files[name])
+	slice_files[name] = path
 
 /// Every view's slices as recipes, from one walk per slice, the first time a preview is composed after each rebuild.
 /datum/custom_sprite_editor/markings/proc/view_slice_recipes()
-	if(paintless_for != guide_appearance)
+	if(!slices_current())
+		var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
 		paintless_look = capture_paintless_look()
 		paintless_for = guide_appearance
+		slices_map = canvas.body_map
+		slices_ground = canvas.ground
+		slices_emissive = canvas.emissive
+		covered_paint = find_covered_paint()
 		slice_recipes = null
+		unfiled_slices = list()
 	if(slice_recipes)
 		return slice_recipes
 	var/list/cuts = list()
-	for(var/list/bounds as anything in list(list(-INFINITY, -BODYPARTS_LAYER), list(-BODYPARTS_LAYER, -BODYPARTS_HIGH_LAYER), list(-BODYPARTS_HIGH_LAYER, INFINITY)))
+	for(var/list/bounds as anything in slice_bounds())
 		var/mutable_appearance/slice = slice_look(bounds[1], bounds[2])
-		cuts += list(slice ? custom_sprite_view_recipes(slice) : list())
-	slice_recipes = list()
-	for(var/view in GLOB.custom_sprite_view_facings)
-		slice_recipes[view] = list(cuts[1][view], cuts[2][view], cuts[3][view])
+		cuts += list(slice ? custom_sprite_view_recipes(slice, workspace.width, workspace.height) : list())
+	slice_recipes = slices_by_view(cuts, "slices")
 	return slice_recipes
 
-/// The preview body as previews show it, wearing the draft's base markings and none of its custom paint.
+/// The preview body as previews show it, wearing the draft's base markings and none of its custom paint but what the canvas leaves out: the paint of body parts it doesn't show.
 /datum/custom_sprite_editor/markings/proc/capture_paintless_look()
 	// An import or restoration preview may have left its own base markings on the body.
 	apply_draft_base_markings()
@@ -158,7 +255,16 @@
 		for(var/datum/bodypart_overlay/custom_marking/marking in LAZYCOPY(limb.bodypart_overlays))
 			hidden[marking] = limb
 			limb.remove_bodypart_overlay(marking, FALSE)
-	if(length(hidden))
+	var/list/left_out = list()
+	if(hide_parts)
+		for(var/zone, result in region_results())
+			if(!(zone in region_zones) && custom_marking_part_zone(zone))
+				// One too colorful to save shows its saved paint, as in every preview.
+				left_out[zone] = custom_sprite_appearance_drawing(result["error"] ? saved_drawings[zone] : result["drawing"], emissives_allowed())
+	var/repaint = length(hidden)
+	for(var/datum/bodypart_overlay/mutant/part as anything in custom_sprite_body_parts(preview_body))
+		repaint |= part.set_custom_paint(left_out)
+	if(repaint)
 		preview_body.update_body_parts()
 	. = custom_sprite_preview_appearance(preview_body, render_overlays())
 	for(var/datum/bodypart_overlay/overlay, limb in hidden)
@@ -180,75 +286,215 @@
 			slice.overlays += overlay
 	return (low == -INFINITY || length(slice.overlays)) ? slice : null
 
+/// The limb a region's paint is drawn with: a body part's is the one it's on.
+/datum/custom_sprite_editor/markings/proc/region_limb(zone)
+	RETURN_TYPE(/obj/item/bodypart)
+	if(custom_marking_part_zone(zone))
+		return custom_sprite_zone_organ(preview_body, zone)?.bodypart_owner
+	return preview_body.get_bodypart(custom_marking_zone_limb(zone))
+
 /**
- * One view's canvas pixels as recipes of boxes, list(everything but the hands, the hands), each null when it has no
- * paint. Paint takes its limb's marking opacity, as in game. One pass over the canvas serves both.
+ * Finds the paint a slice already covers. Something the canvas doesn't show can be drawn over a part on the part's own
+ * layer, as a tail is that was put on after the wings. That layer's slice has both, and the layer's paint goes on top of the
+ * slice, so the paint under the tail has to be left out.
+ *
+ * Returns the characters of what covers, the region and the layer, as the view's rows have them, in one text -> TRUE.
+ */
+/datum/custom_sprite_editor/markings/proc/find_covered_paint()
+	. = list()
+	for(var/index in 1 to length(cover_looks))
+		var/list/look = cover_looks[index]
+		for(var/zone in look["over"])
+			var/region = region_zones.Find(zone)
+			for(var/mutable_appearance/image as anything in look["images"])
+				var/layer = slices_map.layers.Find(image.layer)
+				if(region && layer)
+					.["[custom_sprite_index_char(index)][custom_sprite_index_char(region)][custom_sprite_index_char(layer)]"] = TRUE
+
+/**
+ * One view's canvas pixels as runs of one color. Paint takes its limb's marking opacity, as in game.
  *
  * With `glow`, the paint is drawn as the emissive plane holds it instead: red, as bright as the paint is opaque, where
- * its region glows in this view, and black where it only blocks; a third entry says whether any of it glows.
+ * its region glows in this view, and black where it only blocks.
+ *
+ * Returns list("layers" = for each layer of the canvas's map, the custom_sprite_run_transform()s of its paint, "glows" =
+ * whether any of the paint glows).
  */
 /datum/custom_sprite_editor/markings/proc/paint_recipes(list/frame, direction, glow = FALSE)
-	var/list/rows = region_map[direction]
-	var/list/zones = region_zones
-	var/list/hand_arms = GLOB.custom_marking_hand_arms
-	// Zone -> alpha suffix for its paint, "" when fully opaque.
-	var/list/alphas = list()
-	// Zone -> the colour its paint takes on the emissive plane, for a glow.
-	var/list/masks = list()
-	var/glowing = FALSE
-	var/allowed = glow && emissives_allowed()
-	var/list/body_boxes = list()
-	var/list/hand_boxes = list()
-	for(var/y in 0 to 31)
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	var/datum/custom_sprite_body_map/map = canvas.body_map
+	var/list/rows = map.regions[direction]
+	var/list/depth_rows = map.depths[direction]
+	// What covers each pixel, if the slices already cover any paint.
+	var/list/covers = length(covered_paint) ? (cover_rows[direction] || cover_rows_for(direction)) : null
+	// Region character -> its paint_look(), for the regions with paint in this view.
+	var/list/looks = list()
+	var/list/runs = list()
+	for(var/_layer in map.layers)
+		runs += list(list())
+	if(length(map.sheer[direction]))
+		frame = draw_sheer_paint(frame, direction, covers, runs, looks, glow)
+	// No region reaches past these.
+	var/list/bounds = map.bounds[direction] || list(0, 0, -1, -1)
+	var/right = bounds[3]
+	for(var/y in bounds[2] to bounds[4])
 		var/list/row = frame[y + 1]
 		var/region_row = rows[y + 1]
-		var/row_y = 32 - y
-		// Each part's run of one colour along the row, and where it started.
-		var/body_start = 0
-		var/body_color
-		var/hand_start = 0
-		var/hand_color
-		for(var/x in 0 to 32)
-			var/body_now
-			var/hand_now
-			if(x < 32)
-				var/cell = row[x + 1]
-				if(copytext(cell, -2) != "00")
-					var/index = text2num(copytext(region_row, x + 1, x + 2))
-					var/zone = index ? zones[index] : null
-					if(zone)
-						var/alpha = alphas[zone]
-						if(isnull(alpha))
-							var/obj/item/bodypart/limb = preview_body.get_bodypart(custom_marking_zone_limb(zone))
-							var/limb_alpha = limb?.markings_alpha
-							var/translucent = isnum(limb_alpha) && limb_alpha < 255
-							alpha = translucent ? copytext(rgb(0, 0, 0, limb_alpha), 8) : ""
-							alphas[zone] = alpha
-							if(glow)
-								// As custom_sprite_emissive_mask() makes them: a glow's opacity dims its red, a blocker's is its alpha.
-								var/lit = allowed && workspace.emissive[zone]?[direction]
-								masks[zone] = lit ? copytext(rgb(translucent ? limb_alpha : 255, 0, 0), 1, 8) : "#000000[alpha]"
-								if(lit)
-									glowing = TRUE
-						var/color = glow ? masks[zone] : "[copytext(cell, 1, 8)][alpha]"
-						if(hand_arms[zone])
-							hand_now = color
-						else
-							body_now = color
-			if(body_now != body_color)
-				if(body_color)
-					body_boxes += "{\"type\":\"[RUSTG_ICONFORGE_DRAW_BOX]\",\"color\":\"[body_color]\",\"x1\":[body_start + 1],\"y1\":[row_y],\"x2\":[x],\"y2\":[row_y]}"
-				body_start = x
-				body_color = body_now
-			if(hand_now != hand_color)
-				if(hand_color)
-					hand_boxes += "{\"type\":\"[RUSTG_ICONFORGE_DRAW_BOX]\",\"color\":\"[hand_color]\",\"x1\":[hand_start + 1],\"y1\":[row_y],\"x2\":[x],\"y2\":[row_y]}"
-				hand_start = x
-				hand_color = hand_now
-	return list(custom_sprite_boxes_recipe(body_boxes), custom_sprite_boxes_recipe(hand_boxes), glowing)
+		var/depth_row = depth_rows[y + 1]
+		// The run of one colour on one layer along the row, and where it started.
+		var/start = 0
+		var/run_color
+		var/run_depth
+		// The last painted pixel and its color, which the next one mostly shares.
+		var/last_cell
+		var/last_region
+		var/last_color
+		for(var/x in bounds[1] to right + 1)
+			var/color
+			var/depth
+			var/cell = x <= right ? row[x + 1] : "#00000000"
+			var/region = cell == "#00000000" ? "0" : copytext(region_row, x + 1, x + 2)
+			if(region != "0")
+				depth = copytext(depth_row, x + 1, x + 2)
+				if(cell != last_cell || region != last_region)
+					looks[region] ||= paint_look(region_zones[text2num(region, 36)], direction, glow)
+					var/list/look = looks[region]
+					last_color = "[look["color"] || copytext(cell, 1, 8)][look["end"]]"
+					last_cell = cell
+					last_region = region
+				if(!covers || !covered_paint["[copytext(covers[y + 1], x + 1, x + 2)][region][depth]"])
+					color = last_color
+			if(color == run_color && depth == run_depth)
+				continue
+			if(run_color)
+				var/list/layer_runs = runs[text2num(run_depth, 36)]
+				layer_runs += custom_sprite_run_transform(run_color, start + 1, canvas.height - y, x - start)
+			start = x
+			run_color = color
+			run_depth = depth
+	var/glows = FALSE
+	for(var/_region, look in looks)
+		glows ||= look["glows"]
+	return list("layers" = runs, "glows" = glows)
 
-/// A blank tile with these iconforge transforms applied in order, such as DrawBox boxes, as a recipe, or null for none.
-/proc/custom_sprite_boxes_recipe(list/boxes)
-	if(!length(boxes))
+/**
+ * How a region's paint is drawn in one view. On the emissive plane it's as custom_sprite_emissive_mask() makes it: a
+ * glow's opacity dims its red, and a blocker is black at its own.
+ *
+ * Returns list("color" = the color all of it takes, or null for each pixel's own, "opacity" = 0 to 1, "end" = that as the
+ * end of a color, "glows" = TRUE/FALSE).
+ */
+/datum/custom_sprite_editor/markings/proc/paint_look(zone, direction, glow)
+	var/limb_alpha = region_limb(zone)?.markings_alpha
+	if(isnull(limb_alpha))
+		limb_alpha = 255
+	if(glow && emissives_allowed() && workspace.emissive[zone]?[direction])
+		return list("color" = "#[num2hex(limb_alpha, 2)]0000", "opacity" = 1, "end" = "", "glows" = TRUE)
+	return list("color" = glow ? "#000000" : null, "opacity" = limb_alpha / 255, "end" = limb_alpha < 255 ? num2hex(limb_alpha, 2) : "", "glows" = FALSE)
+
+/**
+ * Adds the pixels where a body part is see-through to the runs. Each region with paint there shows it, on its own layer and
+ * as opaque as pixel_stack() has it: the canvas holds its owner's, and can't change the others'.
+ *
+ * Returns the view's rows without those pixels.
+ */
+/datum/custom_sprite_editor/markings/proc/draw_sheer_paint(list/frame, direction, list/covers, list/runs, list/looks, glow)
+	var/datum/sprite_editor_workspace/custom_sprite/regions/canvas = workspace
+	var/datum/custom_sprite_body_map/map = canvas.body_map
+	var/list/rest = frame.Copy()
+	var/list/row
+	var/row_number
+	var/list/positions = map.sheer[direction]
+	for(var/index in 1 to length(positions))
+		var/x = (positions[index] - 1) % canvas.width
+		var/y = floor((positions[index] - 1) / canvas.width)
+		if(row_number != y + 1)
+			row_number = y + 1
+			row = rest[row_number]
+			row = row.Copy()
+			rest[row_number] = row
+		var/cell = row[x + 1]
+		row[x + 1] = "#00000000"
+		var/owner = canvas.region_at(x, y, direction)
+		var/mark = covers && copytext(covers[y + 1], x + 1, x + 2)
+		var/stack = map.stacks[direction][index]
+		// The last paint drawn here.
+		var/drawn_layer
+		var/drawn_color
+		var/drawn_opacity
+		for(var/at in 1 to length(stack) step 4)
+			var/region = copytext(stack, at, at + 1)
+			var/zone = region_zones[text2num(region, 36)]
+			var/layer = copytext(stack, at + 1, at + 2)
+			if(mark && covered_paint["[mark][region][layer]"])
+				continue
+			// The canvas has its owner's paint, the ground every other region's.
+			var/color
+			if(region != owner)
+				color = custom_sprite_region_paint(canvas.ground, zone, direction, x, y, canvas.width, canvas.height)
+			else if(cell != "#00000000")
+				color = copytext(cell, 1, 8)
+			if(!color)
+				continue
+			looks[region] ||= paint_look(zone, direction, glow)
+			var/list/look = looks[region]
+			// A part's own blocker already covers its paint, as see-through as this.
+			if(glow && !look["glows"] && custom_marking_part_zone(zone))
+				continue
+			color = look["color"] || color
+			var/opacity = look["opacity"] * hex2num(copytext(stack, at + 2, at + 4)) / 255
+			if(!opacity)
+				continue
+			var/list/layer_runs = runs[text2num(layer, 36)]
+			// iconforge mixes two see-through colors another way than the game, so two parts' paint on one layer is mixed here.
+			if(layer == drawn_layer)
+				var/below = drawn_opacity * (1 - opacity)
+				color = BlendRGB(drawn_color, color, opacity / (opacity + below))
+				opacity += below
+				layer_runs.len--
+			layer_runs += custom_sprite_run_transform("[color][num2hex(round(255 * opacity, 1), 2)]", x + 1, canvas.height - y, 1)
+			drawn_layer = layer
+			drawn_color = color
+			drawn_opacity = opacity
+	return rest
+
+/// A blank picture with these iconforge transforms applied in order, as a recipe, or null for none.
+/proc/custom_sprite_blank_recipe(list/transforms, width = 32, height = 32)
+	if(!length(transforms))
 		return null
-	return "{\"icon_file\":\"icons/blanks/32x32.dmi\",\"icon_state\":\"nothing\",\"dir\":null,\"frame\":null,\"transform\":\[[jointext(boxes, ",")]\]}"
+	if(width != 32 || height != 32)
+		transforms = list("{\"type\":\"[RUSTG_ICONFORGE_CROP]\",\"x1\":1,\"y1\":1,\"x2\":[width],\"y2\":[height]}") + transforms
+	return custom_sprite_icon_recipe("icons/blanks/32x32.dmi", "nothing", jointext(transforms, ","))
+
+/// An icon file's state as a recipe, with iconforge transforms applied to it.
+/proc/custom_sprite_icon_recipe(file, state, transforms = "")
+	return "{\"icon_file\":\"[file]\",\"icon_state\":\"[state]\",\"dir\":null,\"frame\":null,\"transform\":\[[transforms]\]}"
+
+/// The iconforge transform that draws a recipe's picture over another.
+/proc/custom_sprite_blend_transform(recipe)
+	return "{\"type\":\"[RUSTG_ICONFORGE_BLEND_ICON]\",\"icon\":[recipe],\"blend_mode\":[ICON_OVERLAY],\"x\":1,\"y\":1}"
+
+/**
+ * The iconforge transform that draws a run of pixels of one color, from the left one at x and y.
+ *
+ * It blends on a picture of just the run, which iconforge keeps for the next one of that color and length. Filling a box
+ * in the picture itself takes it many times longer: that goes over every pixel there is, on all cores.
+ */
+/proc/custom_sprite_run_transform(color, x, y, length)
+	return "{\"type\":\"[RUSTG_ICONFORGE_BLEND_ICON]\",\"icon\":{\"icon_file\":\"icons/blanks/32x32.dmi\",\"icon_state\":\"nothing\",\"transform\":\[{\"type\":\"[RUSTG_ICONFORGE_CROP]\",\"x1\":1,\"y1\":1,\"x2\":[length],\"y2\":1},{\"type\":\"[RUSTG_ICONFORGE_DRAW_BOX]\",\"color\":\"[color]\",\"x1\":1,\"y1\":1,\"x2\":[length],\"y2\":1}\]},\"blend_mode\":[ICON_OVERLAY],\"x\":[x],\"y\":[y]}"
+
+/**
+ * The transform that draws a picture of all these runs over another, in pieces: added to a recipe's transforms, which
+ * custom_sprite_blank_recipe() joins with commas, they become that one transform.
+ *
+ * So all of a recipe is joined only once. BYOND goes through a text each time it's put into another one, which takes it
+ * milliseconds with hundreds of runs.
+ */
+/proc/custom_sprite_runs_transform(list/runs, width = 32, height = 32)
+	if(!length(runs))
+		return list()
+	var/list/ends = splittext(custom_sprite_blend_transform(custom_sprite_blank_recipe(list("|"), width, height)), "|")
+	var/list/pieces = runs.Copy()
+	pieces[1] = "[ends[1]][pieces[1]]"
+	pieces[length(pieces)] += ends[2]
+	return pieces

@@ -60,7 +60,7 @@ There are several things that need to be remembered:
 	update_worn_head()
 	update_worn_belt()
 	update_worn_back()
-	update_worn_oversuit()
+	update_worn_oversuit(!wear_suit && !overlays_standing[SUIT_LAYER] && !HAS_TRAIT(src, TRAIT_NO_TRANSFORM)) // @mod WAS - SINGLE_LIMB_PASS: update_worn_oversuit()
 	update_pockets()
 	update_worn_neck()
 	update_transform()
@@ -483,7 +483,7 @@ There are several things that need to be remembered:
 
 	apply_overlay(BELT_LAYER)
 
-/mob/living/carbon/human/update_worn_oversuit()
+/mob/living/carbon/human/update_worn_oversuit(limbs_current = FALSE) // @mod WAS - SINGLE_LIMB_PASS: /mob/living/carbon/human/update_worn_oversuit()
 	remove_overlay(SUIT_LAYER)
 	hud_used?.update_inventory_slot(ITEM_SLOT_OCLOTHING)
 
@@ -530,7 +530,15 @@ There are several things that need to be remembered:
 		if(!mutant_override) my_chest?.worn_suit_offset?.apply_offset(suit_overlay) // @mod WAS: my_chest?.worn_suit_offset?.apply_offset(suit_overlay)
 		overlays_standing[SUIT_LAYER] = suit_overlay
 
-	update_body_parts()
+	// update_body_parts() // @mod REMOVAL - SINGLE_LIMB_PASS
+	// @mod ADDITION START - SINGLE_LIMB_PASS
+	// a full redraw has just drawn the limbs, and no suit went on or off since
+	if(limbs_current && !wear_suit)
+		update_damage_overlays()
+		update_wound_overlays()
+	else
+		update_body_parts()
+	// @mod ADDITION END
 	apply_overlay(SUIT_LAYER)
 
 /mob/living/carbon/human/update_pockets()
@@ -604,14 +612,20 @@ There are several things that need to be remembered:
 	if(held_left)
 		held_left.overlays.Cut()
 		held_left.underlays.Cut()
+		vis_contents -= held_left // an empty one would take a look out of a cryo tube's mask
 	if(held_right)
 		held_right.overlays.Cut()
 		held_right.underlays.Cut()
+		vis_contents -= held_right
 	// @mod ADDITION END
 	for(var/held_index in get_active_held_indexes())
 		var/obj/item/worn_item = get_item_for_held_index(held_index)
 
-		var/icon_file = IS_RIGHT_INDEX(held_index) ? worn_item.righthand_file : worn_item.lefthand_file
+		// var/icon_file = IS_RIGHT_INDEX(held_index) ? worn_item.righthand_file : worn_item.lefthand_file // @mod REMOVAL - CHARACTER_VISIBILITY
+		// @mod ADDITION START - CHARACTER_VISIBILITY - Use the same hand for the item and the hover effect.
+		var/right = IS_RIGHT_INDEX(held_index)
+		var/icon_file = right ? worn_item.righthand_file : worn_item.lefthand_file
+		// @mod ADDITION END
 		var/mutable_appearance/hand_overlay = worn_item.build_worn_icon(default_layer = HANDS_LAYER, default_icon_file = icon_file, isinhands = held_index, bodyshape = bodyshape)
 		apply_height(hand_overlay, LOWER_BODY)
 		var/obj/item/bodypart/arm/held_in_hand = hand_bodyparts[held_index]
@@ -621,62 +635,34 @@ There are several things that need to be remembered:
 		hands += hand_overlay
 		*/ // @mod REMOVAL END
 		// @mod ADDITION START - Psionic holding
-		if(HAS_TRAIT(src, TRAIT_FLOATING_HELD) && held_index <= 2) // one hover holder per side, so extra hands hold normally
-			if(!held_left)
-				held_left = new(src)
-				held_left.render_target = "*[REF(src)]_hover_left"
-				held_left.RegisterSignal(src, COMSIG_ATOM_DIR_CHANGE, TYPE_PROC_REF(/obj/effect/abstract/held_tk_effect, on_parent_dir_change))
-				src.vis_contents += held_left
-			if(!held_right)
-				held_right = new(src)
-				held_right.render_target = "*[REF(src)]_hover_right"
-				held_right.RegisterSignal(src, COMSIG_ATOM_DIR_CHANGE, TYPE_PROC_REF(/obj/effect/abstract/held_tk_effect, on_parent_dir_change))
-				src.vis_contents += held_right
-			if(held_index % 2 == 0)
-				held_right.overlays.Cut()
-				held_right.underlays.Cut()
-				held_right.pixel_y = 0
-				held_right.pixel_x = 0
-				held_right.overlays += hand_overlay
-				var/mutable_appearance/hover_effect = mutable_appearance(held_left.icon, "hover_right", HANDS_LAYER)
-				if(held_hover_color)
-					hover_effect.color = held_hover_color
-				held_right.underlays += hover_effect
-				var/list/offset = held_in_hand?.held_hand_offset?.get_offset()
-				if(offset)
-					held_right.base_x = held_in_hand?.held_hand_offset?.offset_x
-					held_right.base_y = held_in_hand?.held_hand_offset?.offset_y
+		if(HAS_TRAIT(src, TRAIT_FLOATING_HELD) && held_index <= 2 && !QDELING(src)) // one hover holder per side, so extra hands hold normally. Destroy() already deleted them
+			// Only attach occupied hands.
+			var/hover_state = right ? "hover_right" : "hover_left"
+			var/obj/effect/abstract/held_tk_effect/holder = right ? held_right : held_left
+			if(!holder)
+				if(right)
+					held_right = new(src)
+					holder = held_right
 				else
-					held_right.base_x = list("south" = 0)
-					held_right.base_y = list("south" = 0)
-				held_right.set_direction_facing(src.dir)
-			else
-				held_left.overlays.Cut()
-				held_left.underlays.Cut()
-				held_left.pixel_y = 0
-				held_left.pixel_x = 0
-				held_left.overlays += hand_overlay
-				var/mutable_appearance/hover_effect = mutable_appearance(held_left.icon, "hover_left", HANDS_LAYER)
-				if(held_hover_color)
-					hover_effect.color = held_hover_color
-				held_left.underlays += hover_effect
-				var/list/offset = held_in_hand?.held_hand_offset?.get_offset()
-				if(offset)
-					held_left.base_x = held_in_hand?.held_hand_offset?.offset_x
-					held_left.base_y = held_in_hand?.held_hand_offset?.offset_y
-				else
-					held_left.base_x = list("south" = 0)
-					held_left.base_y = list("south" = 0)
-				held_left.set_direction_facing(src.dir)
+					held_left = new(src)
+					holder = held_left
+				holder.render_target = "*[REF(src)]_[hover_state]"
+				holder.RegisterSignal(src, COMSIG_ATOM_DIR_CHANGE, TYPE_PROC_REF(/obj/effect/abstract/held_tk_effect, on_parent_dir_change))
+			holder.overlays += hand_overlay
+			var/mutable_appearance/hover_effect = mutable_appearance(holder.icon, hover_state, HANDS_LAYER)
+			if(held_hover_color)
+				hover_effect.color = held_hover_color
+			holder.underlays += hover_effect
+			var/static/list/no_offset = list("south" = 0)
+			var/datum/worn_feature_offset/offset = held_in_hand?.held_hand_offset
+			holder.base_x = offset?.offset_x || no_offset
+			holder.base_y = offset?.offset_y || no_offset
+			holder.set_direction_facing(dir)
+			vis_contents |= holder
 			var/mutable_appearance/hand_overlay_real = mutable_appearance(layer = HANDS_LAYER, offset_spokesman = src)
-			if(held_index % 2 == 0)
-				hand_overlay_real.render_source = "*[REF(src)]_hover_right"
-				animate(held_right, pixel_y = 2, time = 1 SECONDS, loop = -1, flags = ANIMATION_RELATIVE)
-				animate(pixel_y = -2, time = 1 SECONDS, flags = ANIMATION_RELATIVE)
-			else
-				hand_overlay_real.render_source = "*[REF(src)]_hover_left"
-				animate(held_left, pixel_y = 2, time = 1 SECONDS, loop = -1, flags = ANIMATION_RELATIVE)
-				animate(pixel_y = -2, time = 1 SECONDS, flags = ANIMATION_RELATIVE)
+			hand_overlay_real.render_source = holder.render_target
+			animate(holder, pixel_y = 2, time = 1 SECONDS, loop = -1, flags = ANIMATION_RELATIVE)
+			animate(pixel_y = -2, time = 1 SECONDS, flags = ANIMATION_RELATIVE)
 			hands += hand_overlay_real
 		else
 			held_in_hand?.held_hand_offset?.apply_offset(hand_overlay)
@@ -1310,18 +1296,23 @@ There are several things that need to be remembered:
 	return GLOB.human_heights_to_offsets[mob_height]["[UPPER_BODY]"]
 
 /mob/living/carbon/human/get_cached_width()
+	measure_body() // @mod ADDITION - WORN_EMISSIVES
 	return cached_body_width
 
 /mob/living/carbon/human/get_cached_height()
+	measure_body() // @mod ADDITION - WORN_EMISSIVES
 	return cached_body_height
 
+/* // @mod REMOVAL START - WORN_EMISSIVES
 #define SUB_OVERLAY_X_INDEX 1
 #define SUB_OVERLAY_Y_INDEX 1
+*/ // @mod REMOVAL END
 
 /mob/living/carbon/human/update_body_parts(update_limb_data)
 	. = ..()
 	if (!.)
 		return
+	/* // @mod REMOVAL START - WORN_EMISSIVES
 	cached_body_width = ICON_SIZE_X
 	cached_body_height = ICON_SIZE_Y
 	var/list/bodypart_overlays = overlays_standing[BODYPARTS_LAYER]
@@ -1331,7 +1322,7 @@ There are several things that need to be remembered:
 	var/i = 1
 	while (i <= length(parsed_overlays))
 		var/mutable_appearance/overlay = parsed_overlays[i]
-		if (!isimage(overlay) && !isappearance(overlay)) // Malformed overlays, etc // @mod WAS - WORN_EMISSIVES - nested sprites read back as appearances: if (!isimage(overlay)) // Malformed overlays, etc
+		if (!isimage(overlay)) // Malformed overlays, etc
 			i += 1
 			continue
 		var/overlay_x = overlay.pixel_x + overlay.pixel_w
@@ -1339,17 +1330,8 @@ There are several things that need to be remembered:
 		if (islist(parsed_overlays[overlay])) // Nested overlay
 			overlay_x += parsed_overlays[overlay][SUB_OVERLAY_X_INDEX]
 			overlay_y += parsed_overlays[overlay][SUB_OVERLAY_Y_INDEX]
-		/* // @mod REMOVAL START - WORN_EMISSIVES - appearances have no procs
 		cached_body_width = max(cached_body_width, overlay.get_cached_width())
 		cached_body_height = max(cached_body_height, overlay.get_cached_height())
-		*/ // @mod REMOVAL END
-		// @mod ADDITION START - WORN_EMISSIVES - appearances have no procs
-		var/list/dimensions = isnull(overlay.icon) ? null : GLOB.owned_masked_leg_icon_dimensions[overlay.icon]
-		if(!isnull(overlay.icon) && isnull(dimensions))
-			dimensions = get_icon_dimensions(overlay.icon)
-		cached_body_width = max(cached_body_width, dimensions?["width"] || 0)
-		cached_body_height = max(cached_body_height, dimensions?["height"] || 0)
-		// @mod ADDITION END
 		cached_body_min_x_offset = min(cached_body_min_x_offset, overlay_x)
 		cached_body_min_y_offset = min(cached_body_min_y_offset, overlay_y)
 		for (var/sub_overlay in overlay.overlays)
@@ -1358,3 +1340,33 @@ There are several things that need to be remembered:
 
 #undef SUB_OVERLAY_X_INDEX
 #undef SUB_OVERLAY_Y_INDEX
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - WORN_EMISSIVES - hardly anything asks for the size, so it's only measured then
+	cached_body_width = null
+
+/// Works out how big the body is drawn, if its parts were drawn again since the last time.
+/mob/living/carbon/human/proc/measure_body()
+	if (!isnull(cached_body_width))
+		return
+	cached_body_width = ICON_SIZE_X
+	cached_body_height = ICON_SIZE_Y
+	cached_body_min_x_offset = 0
+	cached_body_min_y_offset = 0
+	measure_body_overlays(overlays_standing[BODYPARTS_LAYER])
+
+/// Identical overlays in different holders inherit different offsets.
+/mob/living/carbon/human/proc/measure_body_overlays(list/branches, parent_x = 0, parent_y = 0)
+	for(var/mutable_appearance/overlay as anything in branches)
+		if(!isimage(overlay) && !isappearance(overlay))
+			continue
+		var/overlay_x = parent_x + overlay.pixel_x + overlay.pixel_w
+		var/overlay_y = parent_y + overlay.pixel_y + overlay.pixel_z
+		if(overlay.icon)
+			var/list/dimensions = GLOB.owned_masked_leg_icon_dimensions[overlay.icon] || get_icon_dimensions(overlay.icon)
+			cached_body_width = max(cached_body_width, dimensions?["width"] || 0)
+			cached_body_height = max(cached_body_height, dimensions?["height"] || 0)
+		cached_body_min_x_offset = min(cached_body_min_x_offset, overlay_x)
+		cached_body_min_y_offset = min(cached_body_min_y_offset, overlay_y)
+		if(length(overlay.overlays))
+			measure_body_overlays(overlay.overlays, overlay_x, overlay_y)
+	// @mod ADDITION END

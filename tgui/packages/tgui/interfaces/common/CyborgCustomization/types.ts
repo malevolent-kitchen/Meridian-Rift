@@ -33,6 +33,13 @@ export const CYBORG_DIRECTIONS: Record<string, number> = {
   east: 4,
   west: 8,
 };
+
+/** The name of a direction the server sent as a number. */
+export const facingOf = (direction: number) =>
+  Object.keys(CYBORG_DIRECTIONS).find(
+    (key) => CYBORG_DIRECTIONS[key] === direction,
+  ) ?? 'south';
+
 export type DirectionEntry = {
   visible: boolean | number;
   pixel_x: number;

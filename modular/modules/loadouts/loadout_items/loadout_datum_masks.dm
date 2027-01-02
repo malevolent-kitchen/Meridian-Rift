@@ -61,34 +61,42 @@
 /datum/loadout_item/mask/bandana
 	name = "Bandana  (Colorable)"
 	item_path = /obj/item/clothing/mask/bandana
+	stack = /obj/item/clothing/mask/bandana
 
 /datum/loadout_item/mask/bandana_striped
 	name = "Bandana  (Colorable, Striped)"
 	item_path = /obj/item/clothing/mask/bandana/striped
+	stack = /obj/item/clothing/mask/bandana
 
 /datum/loadout_item/mask/skull_bandana
 	name = "Bandana  (Colorable, Skull)"
 	item_path = /obj/item/clothing/mask/bandana/skull
+	stack = /obj/item/clothing/mask/bandana
 
 /datum/loadout_item/mask/black_bandana
 	name = "Bandana (Black)"
 	item_path = /obj/item/clothing/mask/bandana/black
+	stack = /obj/item/clothing/mask/bandana
 
 /datum/loadout_item/mask/blue_bandana
 	name = "Bandana (Blue)"
 	item_path = /obj/item/clothing/mask/bandana/blue
+	stack = /obj/item/clothing/mask/bandana
 
 /datum/loadout_item/mask/gold_bandana
 	name = "Bandana (Gold)"
 	item_path = /obj/item/clothing/mask/bandana/gold
+	stack = /obj/item/clothing/mask/bandana
 
 /datum/loadout_item/mask/green_bandana
 	name = "Bandana (Green)"
 	item_path = /obj/item/clothing/mask/bandana/green
+	stack = /obj/item/clothing/mask/bandana
 
 /datum/loadout_item/mask/red_bandana
 	name = "Bandana (Red)"
 	item_path = /obj/item/clothing/mask/bandana/red
+	stack = /obj/item/clothing/mask/bandana
 /*
 *	BALACLAVAS
 */
@@ -96,18 +104,22 @@
 /datum/loadout_item/mask/balaclava
 	name = "Balaclava"
 	item_path = /obj/item/clothing/mask/balaclava
+	stack = /obj/item/clothing/mask/balaclava
 
 /datum/loadout_item/mask/balaclavaadj
 	name = "Balaclava - Adjustable"
 	item_path = /obj/item/clothing/mask/balaclava/adjustable
+	stack = /obj/item/clothing/mask/balaclava
 
 /datum/loadout_item/mask/balaclavathree
 	name = "Balaclava - Three-Hole (Black)"
 	item_path = /obj/item/clothing/mask/balaclava/threehole
+	stack = /obj/item/clothing/mask/balaclava
 
 /datum/loadout_item/mask/balaclavagreen
 	name = "Balaclava - Three-Hole (Green)"
 	item_path = /obj/item/clothing/mask/balaclava/threehole/green
+	stack = /obj/item/clothing/mask/balaclava
 
 /*
 *	GAS MASKS
@@ -116,14 +128,17 @@
 /datum/loadout_item/mask/gas_mask
 	name = "Gas Mask"
 	item_path = /obj/item/clothing/mask/gas
+	stack = /obj/item/clothing/mask/gas
 
 /datum/loadout_item/mask/gas_alt
 	name = "Gas Mask - Alt"
 	item_path = /obj/item/clothing/mask/gas/alt
+	stack = /obj/item/clothing/mask/gas
 
 /datum/loadout_item/mask/gas_glass
 	name = "Gas Mask - Glass"
 	item_path = /obj/item/clothing/mask/gas/glass
+	stack = /obj/item/clothing/mask/gas
 
 /datum/loadout_item/mask/respirator
 	name = "Half Mask Respirator"
@@ -136,6 +151,7 @@
 /datum/loadout_item/mask/gasmask_gags
 	name = "Gas Mask (Colorable)"
 	item_path = /obj/item/clothing/mask/gas/gags
+	stack = /obj/item/clothing/mask/gas
 
 /*
 *	COSTUME
@@ -191,6 +207,7 @@
 	name = "Masquerade Mask"
 	item_path = /obj/item/clothing/mask/masquerade
 	group = "Costumes"
+	stack = /obj/item/clothing/mask/masquerade
 
 /datum/loadout_item/mask/masquerade/two_colors
 	name = "Masquerade Mask - Split"

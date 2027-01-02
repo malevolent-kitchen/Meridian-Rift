@@ -36,6 +36,8 @@
 	if(href_list["lookup_info"])
 		switch(href_list["lookup_info"])
 			if("genitals")
+				if(!usr.client?.prefs?.read_preference(/datum/preference/toggle/master_erp_preferences))
+					return
 				var/list/line = get_genital_description_lines()
 				if(length(line))
 					to_chat(usr, span_notice("[jointext(line, "\n")]"))

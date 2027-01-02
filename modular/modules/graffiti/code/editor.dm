@@ -144,10 +144,6 @@
 /datum/custom_sprite_editor/graffiti/draw_waiting_views()
 	return
 
-/// Graffiti has no body parts to hide.
-/datum/custom_sprite_editor/graffiti/can_hide_parts()
-	return FALSE
-
 /// Graffiti saves pieces, never style packages.
 /datum/custom_sprite_editor/graffiti/current_package()
 	return null

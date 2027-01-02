@@ -1,5 +1,6 @@
 // THIS IS A NOVA SECTOR UI FILE
 
+import { memo } from 'react';
 import { useBackend } from 'tgui/backend';
 import {
   Box,
@@ -22,10 +23,20 @@ type JobTitleProps = {
 
 export function JobTitle(props: JobTitleProps) {
   const { job, name } = props;
-  const { act, data } = useBackend<PreferencesMenuData>();
-   const serverData = useServerPrefs();
+  const { data } = useBackend<PreferencesMenuData>();
+  // The tooltip around this adds new handlers to the props each time, which would draw the menu again.
+  return (
+    <TitleMenu job={job} name={name} selected={data.job_alt_titles?.[name]} />
+  );
+}
 
-  const altTitleSelected = data.job_alt_titles?.[name] ?? name;
+const TitleMenu = memo(function TitleMenu(
+  props: JobTitleProps & { selected?: string },
+) {
+  const { job, name, selected } = props;
+  const { act } = useBackend<PreferencesMenuData>();
+  const serverData = useServerPrefs();
+  const altTitleSelected = selected ?? name;
   const departmentColor =
     serverData?.jobs.departments[job.department]?.color ?? 'grey';
 
@@ -68,4 +79,4 @@ export function JobTitle(props: JobTitleProps) {
     </Box>
     </Floating>
   );
-}
+});

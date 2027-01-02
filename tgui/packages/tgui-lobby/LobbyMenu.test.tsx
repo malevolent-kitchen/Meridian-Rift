@@ -6,9 +6,11 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
 import { MERIDIAN_BASE_THEME_IDS } from 'tgui/constants/theme';
 import { assetMap } from './assets';
+import type { NsfwNoticeData } from './components/NsfwNotice';
 import type { ServerState } from './LobbyMenu';
 import { LobbyMenu } from './LobbyMenu';
 
@@ -165,8 +167,9 @@ describe('LobbyMenu MeridianOS integration', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /change base interface theme/i }),
     );
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /classic/i }));
-    await act(async () => Promise.resolve());
+    const classic = screen.getByRole('menuitemradio', { name: /classic/i });
+    fireEvent.click(classic);
+    await waitFor(() => expect(classic.isConnected).toBe(false));
 
     expect(sendMessage).toHaveBeenCalledWith('setMeridianTheme', {
       theme: 'meridian_classic',
@@ -513,5 +516,78 @@ describe('LobbyMenu MeridianOS integration', () => {
         ?.getAttribute('data-texture'),
     ).toBe('scanlines-classic');
     expect(artwork?.getAttribute('data-presentation')).toBe('classic-alt');
+  });
+});
+
+describe('the NSFW notice', () => {
+  const joinNotice: NsfwNoticeData = {
+    click: { action: 'join', ctrlClick: true },
+    options: {
+      master_erp_pref: 0,
+      show_butt_overlay: 1,
+      show_penis_overlay: 1,
+      show_anus_overlay: 0,
+      show_bulges_overlay: 1,
+    },
+  };
+  const tick = (name: string) => screen.getByRole('checkbox', { name });
+  const press = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+  const ticks = () =>
+    screen
+      .queryAllByRole('checkbox')
+      .map((box) => box.getAttribute('aria-checked') === 'true');
+
+  function openNotice(nsfwNotice = joinNotice) {
+    render(<LobbyMenu />);
+    emit('init', makeServerState({ gamePhase: 'playing' }));
+    emit('state', { nsfwNotice });
+  }
+
+  it('sends the stopped click again with the ticks, and stays until the server takes it away', () => {
+    openNotice();
+    expect(screen.queryByRole('button', { name: 'OBSERVE' })).toBeNull();
+    fireEvent.click(tick('ENABLE ERP'));
+    fireEvent.click(tick('Butts'));
+    // The lobby gets regular updates. They don't reset the checkboxes.
+    emit('state', { countdown: '29s' });
+    press('I ACKNOWLEDGE');
+    expect(sendMessage.mock.calls).toEqual([
+      [
+        'action',
+        {
+          action: 'join',
+          ctrlClick: true,
+          nsfwChoices: {
+            master_erp_pref: true,
+            show_butt_overlay: false,
+            show_penis_overlay: true,
+            show_anus_overlay: false,
+            show_bulges_overlay: true,
+          },
+        },
+      ],
+    ]);
+    expect(ticks()).toEqual([true, false, true, false, true]);
+    emit('state', { nsfwNotice: null });
+    expect(ticks()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'OBSERVE' })).toBeTruthy();
+  });
+
+  it('greys out what the ERP and penis boxes switch off, and keeps the ticks for when they are back on', () => {
+    openNotice();
+    const greyed = () =>
+      screen
+        .queryAllByRole<HTMLButtonElement>('checkbox')
+        .map((box) => box.disabled);
+    expect(ticks()).toEqual([false, false, false, false, false]);
+    expect(greyed()).toEqual([false, true, true, true, true]);
+    fireEvent.click(tick('ENABLE ERP'));
+    expect(ticks()).toEqual([true, true, true, false, true]);
+    fireEvent.click(tick('Penises'));
+    expect(ticks()).toEqual([true, true, false, false, false]);
+    expect(greyed()).toEqual([false, false, false, false, true]);
+    fireEvent.click(tick('Penises'));
+    expect(ticks()).toEqual([true, true, true, false, true]);
   });
 });

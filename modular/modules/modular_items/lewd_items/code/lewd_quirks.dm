@@ -181,7 +181,7 @@
 */
 
 /datum/quirk
-	/// Is this a quirk disabled by disabling the ERP config?
+	/// Is this a quirk disabled by disabling the ERP config, or by the player's own ERP switch?
 	var/erp_quirk = FALSE
 	/// Is this a quirk disabled by disabling the tums module in the ERP config?
 	var/tum_quirk = FALSE

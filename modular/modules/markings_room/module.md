@@ -54,9 +54,10 @@ keep the columns.
 - constant data, `markings_room.marking_defaults`: the colour each marking with one of its own starts in, by name;
   and `native_marking_icons`, each marking's full-size sprite for the mirror;
 - static data, `markings_room_delam`: the engine's record, for Hephaestus's tag;
-- ui data: `marking_fur_colors`, the preview body's three mutant colours, which every other marking follows;
-  `custom_marking_views`, each zone's custom drawing as saved (its palette and every view's run-length code); and
-  `markings_room_clock`, the station's time for Electra's clock, which the page ticks on from each update;
+- ui data: `custom_marking_views`, each zone's custom drawing as saved (its palette and every view's run-length code);
+  and `markings_room_clock`, the station's time for Electra's clock, which the page ticks on from each update;
+- with the preview's drawing (`add_preview_answer()`), `marking_fur_colors`: the preview body's three mutant colours,
+  which every other marking follows. The ui data comes before the body is rebuilt;
 - `markings_room_regions` (action, answered in an update of its own): the region map for the drawing the page names;
 - `surprise_markings` (action): Surprise me. Open custom sprite editors are finished first, as for every other marking
   action;
@@ -77,7 +78,7 @@ The augments themselves are the limbs and markings middleware's (`set_bodypart_a
   what the drawer's pointer tries on (`tryOn.ts`), thumbnails (`Thumb.tsx`, `sprites.ts`), the region map on a frame
   (`regions.ts`), the character's own outline (`facing.ts`), drawings (`customs.ts`) and the augments stage
   (`augments/`). `LimbsPage.tsx` shows the room in the MeridianOS themes.
-- `CharacterPreview`: the `club` and `chamber` motifs, `maxScale`, `lit`, an `overlay` drawn with the character
+- `CharacterPreview`: the `club` and `chamber` motifs, `maxScale`, an `overlay` drawn with the character
   (layers marked `data-preview-pan` pan with it) and `onTap`.
 - `styles/meridianos/_markings-room.scss` (the club's room, the base of every other), `markings-room/` (each theme's
   changes), `_augments-stage.scss` and `_augments-overlay.scss`. The pixel props inline in the bundle are in

@@ -8,7 +8,7 @@ from typing import NamedTuple
 from tree_sitter import Language, Parser
 from tree_sitter_typescript import language_tsx, language_typescript
 
-from .tag_common import _BOUNDARY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_source
+from .tag_common import _BOUNDARY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_mismatch, tag_source
 
 
 _HEADER = re.compile(r"// THIS IS (?:AN APHELION|A NOVA SECTOR) UI FILE")
@@ -322,7 +322,7 @@ def _tag(old, new, lines, tree, at):
         marker = new[0].suffix
         active = [active[-1] if marker.endswith("\n") else active[0].removesuffix(marker).rstrip(" \t")]
     elif any(p.kind for p in new) or (not prior and any(p.kind for p in old)):
-        raise ValueError(f"line {at + 1}: changed a saved original or crossed @mod boundaries")
+        raise tag_mismatch(old, new, at + 1)
 
     after = _jsx(tree, lines, at + len(active))
     reason = f" - {prior.reason}" if prior and prior.reason else ""

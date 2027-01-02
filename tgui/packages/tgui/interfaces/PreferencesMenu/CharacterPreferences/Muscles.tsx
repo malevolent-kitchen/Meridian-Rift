@@ -1,5 +1,5 @@
 // THIS IS AN APHELION UI FILE
-import { type ComponentType, Fragment } from 'react';
+import { Fragment } from 'react';
 import { Tooltip } from 'tgui-core/components';
 
 import { type Feature, FeatureValueInput } from '../preferences/features/base';
@@ -8,7 +8,6 @@ import {
   muscle_size,
   muscles_automatic,
 } from '../preferences/features/character_preferences/aphelion/fitness';
-import type { DropdownInputProps } from '../preferences/features/dropdowns';
 import type { CharacterPreferencesData } from '../types';
 
 // In the order they show. The server sends them only for a species whose limbs come in muscle sizes.
@@ -18,18 +17,6 @@ const MUSCLE_FEATURES = [
   ['muscle_size', muscle_size],
 ] as [string, Feature<unknown>][];
 
-/**
- * The body type input with the muscle inputs under it.
- */
-export function withMuscles(Input: ComponentType<DropdownInputProps>) {
-  return (props: DropdownInputProps) => (
-    <>
-      <Input {...props} />
-      <Muscles character_preferences={props.character_preferences} />
-    </>
-  );
-}
-
 type MusclesProps = {
   character_preferences: CharacterPreferencesData;
 };
@@ -37,7 +24,7 @@ type MusclesProps = {
 /**
  * Whether the character's muscles follow their stats and, while they don't, a slider each for their definition and size.
  */
-function Muscles(props: MusclesProps) {
+export function Muscles(props: MusclesProps) {
   const values = props.character_preferences.manually_rendered_features ?? {};
   const shown = MUSCLE_FEATURES.filter(([featureId]) => featureId in values);
 

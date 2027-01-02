@@ -631,18 +631,12 @@ $neon-on: markings-neon-on;
   }
 }
 
-// The character's preview, as the mirror shows it: no floor, no frame of its
-// own, lit dimmer than the neon, and coming in as the lights come up.
+// The character's preview, as the mirror shows it: no floor, lit dimmer than
+// the neon, and coming in as the lights come up.
 .CharacterPreview.CharacterPreview--club {
   .CharacterPreview__background,
   .CharacterPreview__dark,
-  .CharacterPreview__sweep,
-  .CharacterPreview__glass,
-  .CharacterPreview__case,
-  .CharacterPreview__trim,
-  .CharacterPreview__mark,
-  .CharacterPreview__clip,
-  .CharacterPreview__rule {
+  .CharacterPreview__sweep {
     display: none;
   }
 

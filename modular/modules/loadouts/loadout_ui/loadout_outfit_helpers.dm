@@ -48,14 +48,13 @@
 
 	var/list/item_details = preference_source.read_preference(/datum/preference/loadout)
 	var/list/loadout_list = item_details[preference_source.read_preference(/datum/preference/loadout_index)]
-	var/list/loadout_datums = loadout_list_to_datums(loadout_list)
+	var/list/loadout_datums = preference_source.get_loadout_datums()
 	var/obj/item/storage/briefcase/empty/briefcase
 	var/obj/item/storage/box/erp/erpbox
-	var/erp_enabled = !CONFIG_GET(flag/disable_erp_preferences)
 	if(override_preference == LOADOUT_OVERRIDE_CASE && !visuals_only)
 		briefcase = new(loc)
 		for(var/datum/loadout_item/item as anything in loadout_datums)
-			if (erp_enabled && item.erp_box)
+			if (item.erp_box)
 				if (isnull(erpbox))
 					erpbox = new(loc)
 				new item.item_path(erpbox)
@@ -69,7 +68,7 @@
 		INVOKE_ASYNC(src, PROC_REF(put_in_hands), briefcase)
 	else
 		for(var/datum/loadout_item/item as anything in loadout_datums)
-			if (erp_enabled && item.erp_box)
+			if (item.erp_box)
 				if (isnull(erpbox))
 					erpbox = new(loc)
 				new item.item_path(erpbox)
@@ -141,9 +140,7 @@
  * equipping_job - The job that's being applied.
  */
 /mob/living/silicon/robot/proc/equip_outfit_and_loadout(datum/outfit/outfit, datum/preferences/preference_source = GLOB.preference_entries_by_key[ckey], visuals_only = FALSE, datum/job/equipping_job)
-	var/list/item_details = preference_source.read_preference(/datum/preference/loadout)
-	var/list/loadout_datums = loadout_list_to_datums(item_details[preference_source.read_preference(/datum/preference/loadout_index)])
-	for (var/datum/loadout_item/head/item in loadout_datums)
+	for (var/datum/loadout_item/head/item in preference_source.get_loadout_datums())
 		if (!item.can_be_applied_to(src, preference_source, equipping_job, visuals_only))
 			continue
 		place_on_head(new item.item_path)

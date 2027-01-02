@@ -5,6 +5,7 @@
 	savefile_identifier = PREFERENCE_CHARACTER
 	category = PREFERENCE_CATEGORY_SECONDARY_FEATURES
 	can_randomize = FALSE
+	priority = PREFERENCE_PRIORITY_BODYPARTS // @mod ADDITION - After species, because set_mob_height() goes by the one the body has
 	var/list/height_to_actual = list(
 		// "Shortest" = HUMAN_HEIGHT_SHORTEST, // Reserved for Settler
 		"Short" = HUMAN_HEIGHT_SHORT,

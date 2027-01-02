@@ -93,9 +93,8 @@ Alongside Electra, the other thirteen palette-bearing MeridianOS skins are:
 - Vector — paired notches, calibration ticks, and measurement rails.
 - Foundry — the forge markings room's riveted steel cards and iron pills in an
   ember-lit cave, Caesar Dressing titles, Macondo controls and Alegreya Sans
-  running text, previews conjured from forge smoke (a scrying mist on the
-  Loadout mirror), and a ritual loader: a rune circle turning against a ring of
-  embers.
+  running text, previews conjured from forge smoke, and a ritual loader: a rune
+  circle turning against a ring of embers.
 - Diagnostic — square brackets, alignment ticks, and acquisition nodes.
 - Highline — accessibility-first square boundaries and inverse selection.
 - Synapse — aubergine glass, asymmetric cuts, reflective cyan controls, and

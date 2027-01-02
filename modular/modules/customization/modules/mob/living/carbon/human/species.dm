@@ -272,7 +272,8 @@ GLOBAL_LIST_EMPTY(customizable_races)
 
 				replacement.build_from_dna(organ_holder.dna, key)
 				// organ.Insert will qdel any current organs in that slot, so we don't need to
-				replacement.Insert(organ_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+				if(!replacement.Insert(organ_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)) // No genital goes in once the server has ERP off.
+					qdel(replacement)
 
 /datum/species/proc/spec_revival(mob/living/carbon/human/H)
 	return

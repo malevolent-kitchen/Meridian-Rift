@@ -1,4 +1,5 @@
 // THIS IS AN APHELION UI FILE
+import { memo } from 'react';
 import { Button, Icon, NoticeBox, Section } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
@@ -12,27 +13,48 @@ type Props = {
 
 function RosterTile(props: { model: SpeciesBrowserModel; id: string }) {
   const { model, id } = props;
-  const entry = model.species[id];
-  const locked = model.isLocked(id);
+  return (
+    <Tile
+      id={id}
+      entry={model.species[id]}
+      locked={model.isLocked(id)}
+      current={id === model.current}
+      selected={id === model.inspected}
+      inspect={model.inspect}
+      choose={model.choose}
+    />
+  );
+}
+
+type TileProps = Pick<SpeciesBrowserModel, 'inspect' | 'choose'> & {
+  id: string;
+  entry: SpeciesBrowserModel['species'][string];
+  locked: boolean;
+  current: boolean;
+  selected: boolean;
+};
+
+const Tile = memo(function Tile(props: TileProps) {
+  const { id, entry, locked, current, selected, inspect, choose } = props;
 
   return (
     <span
       className={classes([
         'SpeciesRoster__tile',
-        id === model.current && 'SpeciesRoster__tile--current',
+        current && 'SpeciesRoster__tile--current',
         locked && 'SpeciesRoster__tile--locked',
         !!entry.template && 'SpeciesRoster__tile--template',
       ])}
       data-species={id}
     >
       <Button
-        selected={id === model.inspected}
+        selected={selected}
         tooltip={
           entry.template ? `${entry.name}, a template species` : entry.name
         }
         tooltipPosition="top"
-        onClick={() => model.inspect(id)}
-        onDoubleClick={() => !locked && model.choose(id)}
+        onClick={() => inspect(id)}
+        onDoubleClick={() => !locked && choose(id)}
       >
         <SpeciesSprite icon={entry.icon} scale={2} />
         <span className="SpeciesRoster__name">{entry.name}</span>
@@ -42,7 +64,7 @@ function RosterTile(props: { model: SpeciesBrowserModel; id: string }) {
       )}
     </span>
   );
-}
+});
 
 /**
  * Small tiles in bracketed lineages, like a character-select roster. Every

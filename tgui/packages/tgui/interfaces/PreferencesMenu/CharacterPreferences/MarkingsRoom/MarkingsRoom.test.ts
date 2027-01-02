@@ -122,6 +122,39 @@ describe('frameRegions', () => {
     expect(map && regionAt(map, 16, 20)).toBe('chest');
   });
 
+  it("follows a tall taur's limbs in its drawing, down to a lower body that stays", () => {
+    const taur: MarkingRegions = {
+      ...regions,
+      zones: ['head', 'chest', 'taur'],
+      rows: {
+        south: rows(32, [
+          [16, 4, '1'],
+          [16, 12, '2'],
+          [16, 13, '3'],
+          [16, 14, '3'],
+          [16, 15, '3'],
+        ]),
+      },
+    };
+    // Every row down to the 13th shows the one two below it.
+    const drawn_rows: [number, number, number][] = [[0, 13, 2]];
+    const map = frameRegions({ ...tile, drawn_rows }, taur, 'south');
+    const column = Array.from(
+      { length: 16 },
+      (_, y) => (map && regionAt(map, 16, y)) ?? '',
+    );
+    expect(column.slice(2, 3)).toEqual(['head']);
+    expect(column.slice(9)).toEqual([
+      '',
+      'chest',
+      'chest',
+      'chest',
+      'taur',
+      'taur',
+      'taur',
+    ]);
+  });
+
   it('keeps one laid map for drawings of the same shape, and lays another for a new shape', () => {
     // Another drawing of the same body: a marking painted another colour.
     const repainted = { ...tile, id: 2, image: 'data:image/png;base64,other' };

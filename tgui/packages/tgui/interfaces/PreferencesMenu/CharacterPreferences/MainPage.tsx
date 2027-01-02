@@ -1,248 +1,217 @@
 import { sortBy } from 'es-toolkit';
 import { filter, map } from 'es-toolkit/compat';
-import { useSetAtom } from 'jotai'; // @mod ADDITION - Drawn character preview
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react'; // @mod WAS - Character page: import { type ReactNode, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { sendAct } from 'tgui/events/act';
 import {
   Box,
   Button,
   Floating,
-  // Input, // @mod REMOVAL - shared icon picker
-  Icon, // @mod ADDITION
+  // Input, // @mod REMOVAL - Character page
   LabeledList,
-  // Section, // @mod REMOVAL - shared icon picker
+  // Section, // @mod REMOVAL - Character page
   Stack,
 } from 'tgui-core/components';
-import { exhaustiveCheck } from 'tgui-core/exhaustive'; // @mod ADDITION
-import { classes } from 'tgui-core/react';
-// import { createSearch } from 'tgui-core/string'; // @mod REMOVAL - shared icon picker
-// import { CharacterPreview } from '../../common/CharacterPreview'; // @mod REMOVAL - Drawn character preview
-import { ChoicedSelection } from '../../common/ChoicedSelection'; // @mod ADDITION
-import { PageButton } from '../components/PageButton'; // @mod ADDITION
+// import { classes } from 'tgui-core/react'; // @mod REMOVAL - Character page
+// import { createSearch } from 'tgui-core/string'; // @mod REMOVAL - Character page
+// import { CharacterPreview } from '../../common/CharacterPreview'; // @mod REMOVAL - Character page
 import { RandomizationButton } from '../components/RandomizationButton';
-import { SideDropdown } from '../components/SideDropdown'; // @mod ADDITION
 import { features } from '../preferences/features';
 import {
-  type FeatureChoicedServerData,
+  // type FeatureChoicedServerData, // @mod REMOVAL - Character page
   FeatureValueInput,
 } from '../preferences/features/base';
 import { GENDERS, Gender } from '../preferences/gender';
+import { randomSettingFor } from '../randomization'; // @mod ADDITION
 import {
-  createSetPreference,
+  // createSetPreference, // @mod REMOVAL - Character page
   type PreferencesMenuData,
   RandomSetting,
   type ServerData,
 } from '../types';
-import { useRandomToggleState } from '../useRandomToggleState';
-import { useServerPrefs } from '../useServerPrefs';
-import { CharacterPreview } from './CharacterPreview'; // @mod ADDITION - Drawn character preview
-import { turnPreview } from './CharacterPreview/turn'; // @mod ADDITION - Drawn character preview
-import { DeleteCharacterPopup } from './DeleteCharacterPopup';
-import { MultiNameInput, NameInput } from './names';
-import { VocalsInput, VoiceInput } from './vocals'; // @mod ADDITION
+// import { useRandomToggleState } from '../useRandomToggleState'; // @mod REMOVAL - Character page
+// import { useServerPrefs } from '../useServerPrefs'; // @mod REMOVAL - Character page
+// import { DeleteCharacterPopup } from './DeleteCharacterPopup'; // @mod REMOVAL - Character page
+// import { MultiNameInput, NameInput } from './names'; // @mod REMOVAL - Character page
 
-const CLOTHING_CELL_SIZE = 48;
-const CLOTHING_SIDEBAR_ROWS = 13.6; // @mod WAS - MERIDIAN_UI: const CLOTHING_SIDEBAR_ROWS = 9;
-
-/* // @mod REMOVAL START - Icon picker sizing now lives in common/ChoicedSelection.tsx.
-const CLOTHING_SELECTION_CELL_SIZE = 48;
-const CLOTHING_SELECTION_WIDTH = 5.4;
-const CLOTHING_SELECTION_MULTIPLIER = 5.2;
-*/ // @mod REMOVAL END
-
-type CharacterControlsProps = {
-  handleRotate: (backwards: boolean) => void; // @mod WAS: handleRotate: () => void;
-  handleOpenSpecies: () => void;
-  handleFood: () => void; // @mod ADDITION
-  gender: Gender;
-  setGender: (gender: Gender) => void;
-  showGender: boolean;
-  canDeleteCharacter: boolean;
-  handleDeleteCharacter: () => void;
-};
-
-function CharacterControls(props: CharacterControlsProps) {
-  return (
-    <Stack>
-      <Stack.Item>
-        <Button
-          onClick={() => props.handleRotate(true)} // @mod WAS: onClick={props.handleRotate}
-          fontSize="22px"
-          icon="undo"
-          tooltip="Rotate"
-          tooltipPosition="top"
-        />
-      </Stack.Item>
-
-      {/* @mod ADDITION START */}
-      <Stack.Item>
-        <Button
-          onClick={() => props.handleRotate(false)}
-          fontSize="22px"
-          icon="redo"
-          tooltip="Rotate"
-          tooltipPosition="top"
-        />
-      </Stack.Item>
-      {/* @mod ADDITION END */}
-
-      <Stack.Item>
-        <Button
-          onClick={props.handleOpenSpecies}
-          fontSize="22px"
-          icon="paw"
-          tooltip="Species"
-          tooltipPosition="top"
-        />
-      </Stack.Item>
-
-      {props.showGender && (
-        <Stack.Item>
-          <GenderButton
-            gender={props.gender}
-            handleSetGender={props.setGender}
-          />
-        </Stack.Item>
-      )}
-      {/* @mod ADDITION START */}
-      <Stack.Item>
-        <Button
-          onClick={props.handleFood}
-          fontSize="22px"
-          icon="drumstick-bite"
-          tooltip="Edit Food Preferences"
-          tooltipPosition="top"
-        />
-      </Stack.Item>
-      {/* @mod ADDITION END */}
-      <Stack.Item>
-        <Button
-          onClick={props.handleDeleteCharacter}
-          fontSize="22px"
-          icon="trash"
-          color="red"
-          tooltip="Delete Character"
-          tooltipPosition="top"
-          disabled={!props.canDeleteCharacter}
-        />
-      </Stack.Item>
-    </Stack>
-  );
-}
-
-/* // @mod REMOVAL START - Extracted to common/ChoicedSelection.tsx for reuse by custom editors.
-type ChoicedSelectionProps = {
-  name: string;
-  catalog: FeatureChoicedServerData;
-  selected: string;
-  supplementalFeature?: string;
-  supplementalValue?: unknown;
-  onSelect: (value: string) => void;
-};
-
-function ChoicedSelection(props: ChoicedSelectionProps) {
-  const { catalog, supplementalFeature, supplementalValue } = props;
-  const [searchText, setSearchText] = useState('');
-
-  if (!catalog.icons) {
-    return <Box color="red">Provided catalog had no icons!</Box>;
-  }
-
-  return (
-    <Box
-      className="ChoicedSelection"
-      style={{
-        height: `${
-          CLOTHING_SELECTION_CELL_SIZE * CLOTHING_SELECTION_MULTIPLIER
-        }px`,
-        width: `${CLOTHING_SELECTION_CELL_SIZE * CLOTHING_SELECTION_WIDTH}px`,
-      }}
-    >
-      <Stack fill vertical g={0}>
-        <Stack.Item>
-          <Section
-            fill
-            title={`Select ${props.name.toLowerCase()}`}
-            buttons={
-              supplementalFeature && (
-                <FeatureValueInput
-                  shrink
-                  feature={features[supplementalFeature]}
-                  featureId={supplementalFeature}
-                  value={supplementalValue}
-                />
-              )
-            }
-          >
-            <Input
-              autoFocus
-              fluid
-              placeholder="Search..."
-              onChange={setSearchText}
-            />
-          </Section>
-        </Stack.Item>
-        <Stack.Item grow>
-          <Section fill scrollable noTopPadding>
-            <Stack wrap>
-              {searchInCatalog(searchText, catalog.icons).map(
-                ([name, image], index) => {
-                  return (
-                    <Button
-                      key={index}
-                      onClick={() => {
-                        props.onSelect(name);
-                      }}
-                      selected={name === props.selected}
-                      tooltip={name}
-                      tooltipPosition="right"
-                      style={{
-                        height: `${CLOTHING_SELECTION_CELL_SIZE}px`,
-                        width: `${CLOTHING_SELECTION_CELL_SIZE}px`,
-                      }}
-                    >
-                      <Box
-                        className={classes([
-                          'preferences32x32',
-                          image,
-                          'centered-image',
-                        ])}
-                        style={{
-                          transform:
-                            'translateX(-50%) translateY(-50%) scale(0.8)',
-                        }}
-                      />
-                    </Button>
-                  );
-                },
-              )}
-            </Stack>
-          </Section>
-        </Stack.Item>
-      </Stack>
-    </Box>
-  );
-}
-
-function searchInCatalog(searchText = '', catalog: Record<string, string>) {
-  let items = Object.entries(catalog);
-  if (searchText) {
-    items = filter(
-      items,
-      createSearch(searchText, ([name, _icon]) => name),
-    );
-  }
-  return items;
-}
-*/ // @mod REMOVAL END
+// @mod REMOVAL START - Character page: replaced by ./CharacterPage. The old code stays here, commented out line by line, so upstream changes to it still show up in merges.
+// const CLOTHING_CELL_SIZE = 48;
+// const CLOTHING_SIDEBAR_ROWS = 9;
+//
+// const CLOTHING_SELECTION_CELL_SIZE = 48;
+// const CLOTHING_SELECTION_WIDTH = 5.4;
+// const CLOTHING_SELECTION_MULTIPLIER = 5.2;
+//
+// type CharacterControlsProps = {
+//   handleRotate: () => void;
+//   handleOpenSpecies: () => void;
+//   gender: Gender;
+//   setGender: (gender: Gender) => void;
+//   showGender: boolean;
+//   canDeleteCharacter: boolean;
+//   handleDeleteCharacter: () => void;
+// };
+//
+// function CharacterControls(props: CharacterControlsProps) {
+//   return (
+//     <Stack>
+//       <Stack.Item>
+//         <Button
+//           onClick={props.handleRotate}
+//           fontSize="22px"
+//           icon="undo"
+//           tooltip="Rotate"
+//           tooltipPosition="top"
+//         />
+//       </Stack.Item>
+//
+//
+//       <Stack.Item>
+//         <Button
+//           onClick={props.handleOpenSpecies}
+//           fontSize="22px"
+//           icon="paw"
+//           tooltip="Species"
+//           tooltipPosition="top"
+//         />
+//       </Stack.Item>
+//
+//       {props.showGender && (
+//         <Stack.Item>
+//           <GenderButton
+//             gender={props.gender}
+//             handleSetGender={props.setGender}
+//           />
+//         </Stack.Item>
+//       )}
+//       <Stack.Item>
+//         <Button
+//           onClick={props.handleDeleteCharacter}
+//           fontSize="22px"
+//           icon="trash"
+//           color="red"
+//           tooltip="Delete Character"
+//           tooltipPosition="top"
+//           disabled={!props.canDeleteCharacter}
+//         />
+//       </Stack.Item>
+//     </Stack>
+//   );
+// }
+//
+// type ChoicedSelectionProps = {
+//   name: string;
+//   catalog: FeatureChoicedServerData;
+//   selected: string;
+//   supplementalFeature?: string;
+//   supplementalValue?: unknown;
+//   onSelect: (value: string) => void;
+// };
+//
+// function ChoicedSelection(props: ChoicedSelectionProps) {
+//   const { catalog, supplementalFeature, supplementalValue } = props;
+//   const [searchText, setSearchText] = useState('');
+//
+//   if (!catalog.icons) {
+//     return <Box color="red">Provided catalog had no icons!</Box>;
+//   }
+//
+//   return (
+//     <Box
+//       className="ChoicedSelection"
+//       style={{
+//         height: `${
+//           CLOTHING_SELECTION_CELL_SIZE * CLOTHING_SELECTION_MULTIPLIER
+//         }px`,
+//         width: `${CLOTHING_SELECTION_CELL_SIZE * CLOTHING_SELECTION_WIDTH}px`,
+//       }}
+//     >
+//       <Stack fill vertical g={0}>
+//         <Stack.Item>
+//           <Section
+//             fill
+//             title={`Select ${props.name.toLowerCase()}`}
+//             buttons={
+//               supplementalFeature && (
+//                 <FeatureValueInput
+//                   shrink
+//                   feature={features[supplementalFeature]}
+//                   featureId={supplementalFeature}
+//                   value={supplementalValue}
+//                 />
+//               )
+//             }
+//           >
+//             <Input
+//               autoFocus
+//               fluid
+//               placeholder="Search..."
+//               onChange={setSearchText}
+//             />
+//           </Section>
+//         </Stack.Item>
+//         <Stack.Item grow>
+//           <Section fill scrollable noTopPadding>
+//             <Stack wrap>
+//               {searchInCatalog(searchText, catalog.icons).map(
+//                 ([name, image], index) => {
+//                   return (
+//                     <Button
+//                       key={index}
+//                       onClick={() => {
+//                         props.onSelect(name);
+//                       }}
+//                       selected={name === props.selected}
+//                       tooltip={name}
+//                       tooltipPosition="right"
+//                       style={{
+//                         height: `${CLOTHING_SELECTION_CELL_SIZE}px`,
+//                         width: `${CLOTHING_SELECTION_CELL_SIZE}px`,
+//                       }}
+//                     >
+//                       <Box
+//                         className={classes([
+//                           'preferences32x32',
+//                           image,
+//                           'centered-image',
+//                         ])}
+//                         style={{
+//                           transform:
+//                             'translateX(-50%) translateY(-50%) scale(0.8)',
+//                         }}
+//                       />
+//                     </Button>
+//                   );
+//                 },
+//               )}
+//             </Stack>
+//           </Section>
+//         </Stack.Item>
+//       </Stack>
+//     </Box>
+//   );
+// }
+//
+// function searchInCatalog(searchText = '', catalog: Record<string, string>) {
+//   let items = Object.entries(catalog);
+//   if (searchText) {
+//     items = filter(
+//       items,
+//       createSearch(searchText, ([name, _icon]) => name),
+//     );
+//   }
+//   return items;
+// }
+// @mod REMOVAL END
 
 type GenderButtonProps = {
+  children: ReactNode; // @mod ADDITION
   handleSetGender: (gender: Gender) => void;
   gender: Gender;
 };
 
-function GenderButton(props: GenderButtonProps) {
+export function GenderButton(props: GenderButtonProps) {
+  // @mod WAS: function GenderButton(props: GenderButtonProps) {
   return (
     <Floating
       placement="right"
@@ -270,153 +239,114 @@ function GenderButton(props: GenderButtonProps) {
       }
     >
       <div>
+        {/* @mod REMOVAL START - Each place has a key of its own
         <Button
           fontSize="22px"
           icon={GENDERS[props.gender].icon}
-          my={0} // @mod ADDITION - MERIDIAN_UI - Match the toolbar's Stack spacing.
           tooltip="Gender"
           tooltipPosition="top"
         />
+        @mod REMOVAL END */}
+        {/* @mod ADDITION START */}
+        {props.children}
+        {/* @mod ADDITION END */}
       </div>
     </Floating>
   );
 }
 
-type CatalogItem = {
-  name: string;
-  supplemental_feature?: string;
-};
-
-type MainFeatureProps = {
-  catalog: FeatureChoicedServerData & CatalogItem;
-  currentValue: string;
-  handleSelect: (newClothing: string) => void;
-  randomization?: RandomSetting;
-  setRandomization: (newSetting: RandomSetting) => void;
-};
-
-function MainFeature(props: MainFeatureProps) {
-  const { data, act } = useBackend<PreferencesMenuData>(); // @mod WAS: const { data } = useBackend<PreferencesMenuData>();
-  const {
-    catalog,
-    currentValue,
-    handleSelect,
-    randomization,
-    setRandomization,
-  } = props;
-
-  const supplementalFeature = catalog.supplemental_feature;
-  // @mod ADDITION START
-  const customTarget =
-    supplementalFeature === 'hair_color'
-      ? 'hair'
-      : supplementalFeature === 'facial_hair_color'
-        ? 'facial_hair'
-        : undefined;
-  // @mod ADDITION END
-
-  return (
-    <Floating
-      stopChildPropagation
-      placement="right-start"
-      content={
-        /* // @mod REMOVAL START - Supplemental controls are supplied as shared-picker content.
-        <ChoicedSelection
-          name={catalog.name}
-          catalog={catalog}
-          selected={currentValue}
-          supplementalFeature={supplementalFeature}
-          supplementalValue={
-            supplementalFeature &&
-            data.character_preferences.supplemental_features[
-              supplementalFeature
-            ]
-          }
-          onSelect={handleSelect}
-        />
-        */ // @mod REMOVAL END
-        // @mod ADDITION START - Shared icon picker, with a button for a custom drawing
-        <ChoicedSelection
-          name={catalog.name}
-          catalog={catalog}
-          selected={currentValue}
-          buttons={
-            supplementalFeature && (
-              <FeatureValueInput
-                shrink
-                feature={features[supplementalFeature]}
-                featureId={supplementalFeature}
-                value={
-                  data.character_preferences.supplemental_features[
-                    supplementalFeature
-                  ]
-                }
-              />
-            )
-          }
-          onSelect={handleSelect}
-        >
-          {!!data.allow_custom_sprite_editing && customTarget && (
-            <Button
-              mt={1}
-              fluid
-              icon="paintbrush"
-              onClick={() =>
-                act('open_custom_sprite_editor', { target: customTarget })
-              }
-            >
-              {`Custom ${customTarget.replace('_', ' ')} drawing`}
-            </Button>
-          )}
-        </ChoicedSelection>
-        // @mod ADDITION END
-      }
-    >
-      <Button
-        style={{
-          height: `${CLOTHING_CELL_SIZE}px`,
-          width: `${CLOTHING_CELL_SIZE}px`,
-        }}
-        position="relative"
-      >
-        <Box
-          className={classes([
-            'preferences32x32',
-            catalog.icons![currentValue],
-            'centered-image',
-          ])}
-          style={{
-            transform: randomization
-              ? 'translateX(-70%) translateY(-70%) scale(1.1)'
-              : 'translateX(-50%) translateY(-50%) scale(1.3)',
-          }}
-        />
-
-        {randomization && (
-          <RandomizationButton
-            dropdownProps={{
-              dropdownStyle: {
-                bottom: 0,
-                position: 'absolute',
-                right: '1px',
-              },
-
-              onOpen: (event) => {
-                // We're a button inside a button.
-                // Did you know that's against the W3C standard? :)
-                // FIXME: Button unclickable!
-                event.cancelBubble = true;
-                event.stopPropagation();
-              },
-            }}
-            value={randomization}
-            setValue={setRandomization}
-          />
-        )}
-      </Button>
-    </Floating>
-  );
-}
+// @mod REMOVAL START - Character page: replaced by ./CharacterPage. The old code stays here, commented out line by line, so upstream changes to it still show up in merges.
+// type CatalogItem = {
+//   name: string;
+//   supplemental_feature?: string;
+// };
+//
+// type MainFeatureProps = {
+//   catalog: FeatureChoicedServerData & CatalogItem;
+//   currentValue: string;
+//   handleSelect: (newClothing: string) => void;
+//   randomization?: RandomSetting;
+//   setRandomization: (newSetting: RandomSetting) => void;
+// };
+//
+// function MainFeature(props: MainFeatureProps) {
+//   const { data } = useBackend<PreferencesMenuData>();
+//   const {
+//     catalog,
+//     currentValue,
+//     handleSelect,
+//     randomization,
+//     setRandomization,
+//   } = props;
+//
+//   const supplementalFeature = catalog.supplemental_feature;
+//
+//   return (
+//     <Floating
+//       stopChildPropagation
+//       placement="right-start"
+//       content={
+//         <ChoicedSelection
+//           name={catalog.name}
+//           catalog={catalog}
+//           selected={currentValue}
+//           supplementalFeature={supplementalFeature}
+//           supplementalValue={
+//             supplementalFeature &&
+//             data.character_preferences.supplemental_features[
+//               supplementalFeature
+//             ]
+//           }
+//           onSelect={handleSelect}
+//         />
+//       }
+//     >
+//       <Button
+//         style={{
+//           height: `${CLOTHING_CELL_SIZE}px`,
+//           width: `${CLOTHING_CELL_SIZE}px`,
+//         }}
+//         position="relative"
+//       >
+//         <Box
+//           className={classes([
+//             'preferences32x32',
+//             catalog.icons![currentValue],
+//             'centered-image',
+//           ])}
+//           style={{
+//             transform: randomization
+//               ? 'translateX(-70%) translateY(-70%) scale(1.1)'
+//               : 'translateX(-50%) translateY(-50%) scale(1.3)',
+//           }}
+//         />
+//
+//         {randomization && (
+//           <RandomizationButton
+//             dropdownProps={{
+//               dropdownStyle: {
+//                 bottom: 0,
+//                 position: 'absolute',
+//                 right: '1px',
+//               },
+//
+//               onOpen: (event) => {
+//                 // We're a button inside a button.
+//                 // Did you know that's against the W3C standard? :)
+//                 // FIXME: Button unclickable!
+//                 event.cancelBubble = true;
+//                 event.stopPropagation();
+//               },
+//             }}
+//             value={randomization}
+//             setValue={setRandomization}
+//           />
+//         )}
+//       </Button>
+//     </Floating>
+//   );
+// }
+// @mod REMOVAL END
 
 const createSetRandomization =
   (preference: string) => (newSetting: RandomSetting) => {
@@ -517,353 +447,195 @@ export function getRandomization(
 
   return Object.fromEntries(
     map(
+      /* // @mod REMOVAL START
       filter(Object.keys(preferences), (key) =>
         serverData.random.randomizable.includes(key),
       ),
+      */ // @mod REMOVAL END
+      // @mod ADDITION START
+      filter(Object.keys(preferences), (key) =>
+        Object.hasOwn(serverData.random.defaults, key),
+      ),
+      // @mod ADDITION END
       (key) => [
         key,
-        data.character_preferences.randomization[key] || RandomSetting.Disabled,
+        randomSettingFor(key, data.character_preferences, serverData)!, // @mod WAS: data.character_preferences.randomization[key] || RandomSetting.Disabled,
       ],
     ),
   );
 }
 
-type MainPageProps = {
-  openSpecies: () => void;
-};
-
-export function MainPage(props: MainPageProps) {
-  const { act, data } = useBackend<PreferencesMenuData>();
-  const turn = useSetAtom(turnPreview); // @mod ADDITION - Drawn character preview
-
-  const [deleteCharacterPopupOpen, setDeleteCharacterPopupOpen] =
-    useState(false);
-  const [multiNameInputOpen, setMultiNameInputOpen] = useState(false);
-  const [vocalsInputOpen, setVocalsInputOpen] = useState(false); // @mod ADDITION
-  const [randomToggleEnabled] = useRandomToggleState();
-
-  const serverData = useServerPrefs();
-
-  const currentSpeciesData =
-    serverData?.species[data.character_preferences.misc.species];
-
-  const contextualPreferences =
-    data.character_preferences.secondary_features || [];
-
-  const mainFeatures = [
-    ...Object.entries(data.character_preferences.clothing ?? {}),
-    ...Object.entries(data.character_preferences.features ?? {}),
-  ];
-
-  const randomBodyEnabled =
-    data.character_preferences.non_contextual.random_body !==
-      RandomSetting.Disabled || randomToggleEnabled;
-
-  const randomizationOfMainFeatures = getRandomization(
-    Object.fromEntries(mainFeatures),
-    serverData,
-    randomBodyEnabled,
-  );
-
-  const nonContextualPreferences = {
-    ...data.character_preferences.non_contextual,
-  };
-
-  if (randomBodyEnabled) {
-    nonContextualPreferences.random_species =
-      data.character_preferences.randomization.species;
-  } else {
-    // We can't use random_name/is_accessible because the
-    // server doesn't know whether the random toggle is on.
-    delete nonContextualPreferences.random_name;
-  }
-  // @mod ADDITION START - SWAPPABLE PREF MENUS
-  const erpPreferences = {
-    ...data.character_preferences.erp,
-  };
-
-  enum PrefPage {
-    Visual, // The visual parts
-    Profile, // Flavor Text, Age, Records, PDA ringtone, etc
-    ERP, // ERP Prefs
-  }
-
-  const [currentPrefPage, setCurrentPrefPage] = useState(PrefPage.Visual);
-  const erpEnabled = !!data.erp_pref;
-  const filteredCurrentPrefPage =
-    currentPrefPage === PrefPage.ERP && !erpEnabled
-      ? PrefPage.Visual
-      : currentPrefPage;
-
-  let prefPageContents;
-  switch (filteredCurrentPrefPage) {
-    case PrefPage.Visual:
-      prefPageContents = (
-        <PreferenceList
-          randomizations={getRandomization(
-            contextualPreferences,
-            serverData,
-            randomBodyEnabled,
-          )}
-          preferences={contextualPreferences}
-          maxHeight="auto"
-        />
-      );
-      break;
-    case PrefPage.Profile:
-      prefPageContents = (
-        <PreferenceList
-          randomizations={getRandomization(
-            nonContextualPreferences,
-            serverData,
-            randomBodyEnabled,
-          )}
-          preferences={nonContextualPreferences}
-          maxHeight="auto"
-        />
-      );
-      break;
-    case PrefPage.ERP:
-      prefPageContents = (
-        <PreferenceList
-          randomizations={getRandomization(
-            erpPreferences,
-            serverData,
-            randomBodyEnabled,
-          )}
-          preferences={erpPreferences}
-          maxHeight="auto"
-        />
-      );
-      break;
-    default:
-      exhaustiveCheck(filteredCurrentPrefPage);
-  }
-  // @mod ADDITION END
-
-  return (
-    <>
-      {multiNameInputOpen && (
-        <MultiNameInput
-          handleClose={() => setMultiNameInputOpen(false)}
-          handleRandomizeName={(preference) =>
-            act('randomize_name', {
-              preference,
-            })
-          }
-          handleUpdateName={(nameType, value) =>
-            act('set_preference', {
-              preference: nameType,
-              value,
-            })
-          }
-          names={data.character_preferences.names}
-        />
-      )}
-      {/* @mod ADDITION START */}
-      {vocalsInputOpen && (
-        <VocalsInput
-          handleClose={() => setVocalsInputOpen(false)}
-          vocals={data.character_preferences.vocals}
-        />
-      )}
-      {/* @mod ADDITION END */}
-
-      {deleteCharacterPopupOpen && (
-        <DeleteCharacterPopup
-          close={() => setDeleteCharacterPopupOpen(false)}
-        />
-      )}
-
-      <Stack height={`${CLOTHING_SIDEBAR_ROWS * CLOTHING_CELL_SIZE}px`}>
-        <Stack.Item>
-          <Stack vertical fill>
-            <Stack.Item>
-              <CharacterControls
-                gender={data.character_preferences.misc.gender}
-                handleOpenSpecies={props.openSpecies}
-                handleRotate={(value) => {
-                  // @mod WAS: handleRotate={() => {
-                  turn(value); // @mod WAS - Drawn character preview (Nova previously passed the rotation direction to act): act('rotate');
-                }}
-                setGender={createSetPreference(act, 'gender')}
-                /* // @mod REMOVAL START - Gender for every species, the game applies it whatever the species' sexes
-                showGender={
-                  currentSpeciesData ? !!currentSpeciesData.sexes : true
-                }
-                */ // @mod REMOVAL END
-                showGender // @mod ADDITION
-                // @mod ADDITION START
-                handleFood={() => {
-                  act('open_food');
-                }}
-                // @mod ADDITION END
-                canDeleteCharacter={
-                  Object.values(data.character_profiles).filter(
-                    (name) => !!name,
-                  ).length > 1
-                }
-                handleDeleteCharacter={() => setDeleteCharacterPopupOpen(true)}
-              />
-            </Stack.Item>
-
-            <Stack.Item grow>
-              <CharacterPreview
-                height="100%"
-                // id={data.character_preview_view} // @mod REMOVAL - Drawn character preview
-                lightKey // @mod ADDITION - Preview lights: the switch is a key on the portrait's frame
-              />
-            </Stack.Item>
-
-            {/* @mod ADDITION START */}
-            <Stack.Item position="relative">
-              <SideDropdown
-                width="100%"
-                selected={data.preview_selection}
-                options={data.preview_options}
-                onSelected={(value) =>
-                  act('update_preview', {
-                    updated_preview: value,
-                  })
-                }
-              />
-            </Stack.Item>
-            {/* @mod ADDITION END */}
-            {/* @mod ADDITION START - Background Selection */}
-            <Stack.Item position="relative">
-              <SideDropdown
-                width="100%"
-                selected={data.character_preferences.misc.background_state}
-                options={serverData?.background_state.choices || []}
-                onSelected={(value) =>
-                  act('update_background', {
-                    new_background: value,
-                  })
-                }
-              />
-            </Stack.Item>
-            {/* @mod ADDITION END - Background Selection */}
-            <Stack.Item position="relative">
-              <NameInput
-                name={data.character_preferences.names[data.name_to_use]}
-                handleUpdateName={createSetPreference(act, data.name_to_use)}
-                openMultiNameInput={() => {
-                  setMultiNameInputOpen(true);
-                }}
-              />
-            </Stack.Item>
-            {/* @mod ADDITION START */}
-            <Stack.Item position="relative">
-              <VoiceInput
-                openVocalsInput={() => {
-                  setVocalsInputOpen(true);
-                }}
-              />
-            </Stack.Item>
-            {/* @mod ADDITION END */}
-          </Stack>
-        </Stack.Item>
-
-        {/* @mod WAS - MERIDIAN_UI casing hook: <Stack.Item> */}
-        <Stack.Item className="PreferencesMenu__appearanceRail">
-          <Stack fill vertical wrap>
-            {mainFeatures.map(([clothingKey, clothing]) => {
-              const catalog = serverData?.[
-                clothingKey
-              ] as FeatureChoicedServerData & {
-                name: string;
-              };
-
-              return (
-                <Stack.Item key={clothingKey}>
-                  {!catalog ? (
-                    // Skeleton button
-                    <Button height={4} width={4} disabled />
-                  ) : (
-                    <MainFeature
-                      catalog={catalog}
-                      currentValue={clothing}
-                      handleSelect={createSetPreference(act, clothingKey)}
-                      randomization={randomizationOfMainFeatures[clothingKey]}
-                      setRandomization={createSetRandomization(clothingKey)}
-                    />
-                  )}
-                </Stack.Item>
-              );
-            })}
-          </Stack>
-        </Stack.Item>
-
-        {/* @mod REMOVAL START - Swappable pref menus - MERIDIAN_UI opaque reading surface (previously ml="4px")
-        <Stack.Item grow basis={0}>
-        @mod REMOVAL END */}
-        {/* @mod ADDITION START */}
-        <Stack.Item
-          grow
-          basis={0}
-          ml="4px"
-          className="PreferencesMenu__settings"
-        >
-          {/* @mod ADDITION END */}
-          <Stack vertical fill>
-            {/* // @mod REMOVAL START
-            <PreferenceList
-              randomizations={getRandomization(
-                contextualPreferences,
-                serverData,
-                randomBodyEnabled,
-              )}
-              preferences={contextualPreferences}
-              maxHeight="auto"
-            />
-
-            <PreferenceList
-              randomizations={getRandomization(
-                nonContextualPreferences,
-                serverData,
-                randomBodyEnabled,
-              )}
-              preferences={nonContextualPreferences}
-              maxHeight="auto"
-            />
-            // @mod REMOVAL END */}
-            {/* @mod ADDITION START - Swappable pref menus */}
-            <Stack>
-              <Stack.Item grow={2}>
-                <PageButton
-                  currentPage={currentPrefPage}
-                  page={PrefPage.Visual}
-                  setPage={setCurrentPrefPage}
-                >
-                  Character Visuals
-                </PageButton>
-              </Stack.Item>
-              <Stack.Item grow={2}>
-                <PageButton
-                  currentPage={currentPrefPage}
-                  page={PrefPage.Profile}
-                  setPage={setCurrentPrefPage}
-                >
-                  Character Profile
-                </PageButton>
-              </Stack.Item>
-              {erpEnabled && (
-                <Stack.Item grow={0.5}>
-                  <PageButton
-                    currentPage={currentPrefPage}
-                    page={PrefPage.ERP}
-                    setPage={setCurrentPrefPage}
-                  >
-                    <Icon name="heart" />
-                  </PageButton>
-                </Stack.Item>
-              )}
-            </Stack>
-            {prefPageContents}
-            {/* @mod ADDITION END - Swappable pref menus */}
-          </Stack>
-        </Stack.Item>
-      </Stack>
-    </>
-  );
-}
+// @mod REMOVAL START - Character page: replaced by ./CharacterPage. The old code stays here, commented out line by line, so upstream changes to it still show up in merges.
+// type MainPageProps = {
+//   openSpecies: () => void;
+// };
+//
+// export function MainPage(props: MainPageProps) {
+//   const { act, data } = useBackend<PreferencesMenuData>();
+//
+//   const [deleteCharacterPopupOpen, setDeleteCharacterPopupOpen] =
+//     useState(false);
+//   const [multiNameInputOpen, setMultiNameInputOpen] = useState(false);
+//   const [randomToggleEnabled] = useRandomToggleState();
+//
+//   const serverData = useServerPrefs();
+//
+//   const currentSpeciesData =
+//     serverData?.species[data.character_preferences.misc.species];
+//
+//   const contextualPreferences =
+//     data.character_preferences.secondary_features || [];
+//
+//   const mainFeatures = [
+//     ...Object.entries(data.character_preferences.clothing ?? {}),
+//     ...Object.entries(data.character_preferences.features ?? {}),
+//   ];
+//
+//   const randomBodyEnabled =
+//     data.character_preferences.non_contextual.random_body !==
+//       RandomSetting.Disabled || randomToggleEnabled;
+//
+//   const randomizationOfMainFeatures = getRandomization(
+//     Object.fromEntries(mainFeatures),
+//     serverData,
+//     randomBodyEnabled,
+//   );
+//
+//   const nonContextualPreferences = {
+//     ...data.character_preferences.non_contextual,
+//   };
+//
+//   if (randomBodyEnabled) {
+//     nonContextualPreferences.random_species =
+//       data.character_preferences.randomization.species;
+//   } else {
+//     // We can't use random_name/is_accessible because the
+//     // server doesn't know whether the random toggle is on.
+//     delete nonContextualPreferences.random_name;
+//   }
+//
+//   return (
+//     <>
+//       {multiNameInputOpen && (
+//         <MultiNameInput
+//           handleClose={() => setMultiNameInputOpen(false)}
+//           handleRandomizeName={(preference) =>
+//             act('randomize_name', {
+//               preference,
+//             })
+//           }
+//           handleUpdateName={(nameType, value) =>
+//             act('set_preference', {
+//               preference: nameType,
+//               value,
+//             })
+//           }
+//           names={data.character_preferences.names}
+//         />
+//       )}
+//
+//       {deleteCharacterPopupOpen && (
+//         <DeleteCharacterPopup
+//           close={() => setDeleteCharacterPopupOpen(false)}
+//         />
+//       )}
+//
+//       <Stack height={`${CLOTHING_SIDEBAR_ROWS * CLOTHING_CELL_SIZE}px`}>
+//         <Stack.Item>
+//           <Stack vertical fill>
+//             <Stack.Item>
+//               <CharacterControls
+//                 gender={data.character_preferences.misc.gender}
+//                 handleOpenSpecies={props.openSpecies}
+//                 handleRotate={() => {
+//                   act('rotate');
+//                 }}
+//                 setGender={createSetPreference(act, 'gender')}
+//                 showGender={
+//                   currentSpeciesData ? !!currentSpeciesData.sexes : true
+//                 }
+//                 canDeleteCharacter={
+//                   Object.values(data.character_profiles).filter(
+//                     (name) => !!name,
+//                   ).length > 1
+//                 }
+//                 handleDeleteCharacter={() => setDeleteCharacterPopupOpen(true)}
+//               />
+//             </Stack.Item>
+//
+//             <Stack.Item grow>
+//               <CharacterPreview
+//                 height="100%"
+//                 id={data.character_preview_view}
+//               />
+//             </Stack.Item>
+//
+//             <Stack.Item position="relative">
+//               <NameInput
+//                 name={data.character_preferences.names[data.name_to_use]}
+//                 handleUpdateName={createSetPreference(act, data.name_to_use)}
+//                 openMultiNameInput={() => {
+//                   setMultiNameInputOpen(true);
+//                 }}
+//               />
+//             </Stack.Item>
+//           </Stack>
+//         </Stack.Item>
+//
+//         <Stack.Item>
+//           <Stack fill vertical wrap>
+//             {mainFeatures.map(([clothingKey, clothing]) => {
+//               const catalog = serverData?.[
+//                 clothingKey
+//               ] as FeatureChoicedServerData & {
+//                 name: string;
+//               };
+//
+//               return (
+//                 <Stack.Item key={clothingKey}>
+//                   {!catalog ? (
+//                     // Skeleton button
+//                     <Button height={4} width={4} disabled />
+//                   ) : (
+//                     <MainFeature
+//                       catalog={catalog}
+//                       currentValue={clothing}
+//                       handleSelect={createSetPreference(act, clothingKey)}
+//                       randomization={randomizationOfMainFeatures[clothingKey]}
+//                       setRandomization={createSetRandomization(clothingKey)}
+//                     />
+//                   )}
+//                 </Stack.Item>
+//               );
+//             })}
+//           </Stack>
+//         </Stack.Item>
+//
+//         <Stack.Item grow basis={0}>
+//           <Stack vertical fill>
+//             <PreferenceList
+//               randomizations={getRandomization(
+//                 contextualPreferences,
+//                 serverData,
+//                 randomBodyEnabled,
+//               )}
+//               preferences={contextualPreferences}
+//               maxHeight="auto"
+//             />
+//
+//             <PreferenceList
+//               randomizations={getRandomization(
+//                 nonContextualPreferences,
+//                 serverData,
+//                 randomBodyEnabled,
+//               )}
+//               preferences={nonContextualPreferences}
+//               maxHeight="auto"
+//             />
+//           </Stack>
+//         </Stack.Item>
+//       </Stack>
+//     </>
+//   );
+// }
+// @mod REMOVAL END

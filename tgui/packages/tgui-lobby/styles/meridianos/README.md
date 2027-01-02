@@ -19,6 +19,11 @@ The distinct Wastelander, Highline, and Aphelion layouts remain in
 [\_aphelion-theme.scss](_aphelion-theme.scss). They do not receive the shared
 `data-menu-treatment="instrument"` layout.
 
+[\_nsfw-notice.scss](_nsfw-notice.scss) is the layout of the NSFW notice, which is
+shown instead of the menu before a player's first join. Its colors and borders come
+from the theme's menu styles, so a new theme needs no styles for it. Themes highlight
+the first button of a menu. In the notice that's a checkbox, so this file removes it.
+
 Menu heading and body type are shared: `--menu-heading-font` and
 `--menu-body-font` are defined once in `_themed-menus.scss` and profiles no
 longer override them. Keep control height and padding, heading proportions,

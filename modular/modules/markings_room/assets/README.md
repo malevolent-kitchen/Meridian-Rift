@@ -19,9 +19,12 @@ each once: renaming or moving one means changing it there too.
 
 Everything in `textures/` is original and procedurally generated for the room mockups, from value noise with fixed
 seeds: the club's tiles and grime by `club_textures.py`, every other theme's by `prep_themes.py`, and the pixel props
-by `pixel_props.py` (all in the lab). Nothing third-party goes into them. The exceptions are `scavenger-rust.jpg` and
+by `pixel_props.py` (all in the lab). The exceptions are `scavenger-rust.jpg` and
 `hephaestus-gunmetal.jpg`, which are the MeridianOS theme textures of the same names
 (`tgui/packages/tgui/styles/meridianos/assets/`).
+
+The [airlock](../../../icons/malevolent/px-airlock.webp) behind the Character preview is original pixel art by
+vinylspiders. It ships with the room textures under a [separate artwork license](../../../icons/malevolent/LICENSE.txt).
 
 A texture ships as whichever is smallest of three:
 

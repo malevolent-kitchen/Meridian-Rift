@@ -148,97 +148,115 @@
 	name = "Shorts  (Colorable)"
 	item_path = /obj/item/clothing/under/shorts
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 
 /datum/loadout_item/under/miscellaneous/shortershorts
 	name = "Shorts  (Colorable, Shorter)"
 	item_path = /obj/item/clothing/under/shorts/nova/shortershorts
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 
 /datum/loadout_item/under/miscellaneous/red_short
 	name = "Shorts (Red)"
 	item_path = /obj/item/clothing/under/shorts/red
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/miscellaneous/green_short
 	name = "Shorts (Green)"
 	item_path = /obj/item/clothing/under/shorts/green
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/miscellaneous/blue_short
 	name = "Shorts (Blue)"
 	item_path = /obj/item/clothing/under/shorts/blue
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/miscellaneous/black_short
 	name = "Shorts (Black)"
 	item_path = /obj/item/clothing/under/shorts/black
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/miscellaneous/grey_short
 	name = "Shorts (Grey)"
 	item_path = /obj/item/clothing/under/shorts/grey
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/miscellaneous/purple_short
 	name = "Shorts (Purple)"
 	item_path = /obj/item/clothing/under/shorts/purple
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/under/miscellaneous/jeanshorts
 	name = "Shorts - Jean (Colorable)"
 	item_path = /obj/item/clothing/under/shorts/jeanshorts
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 
 /datum/loadout_item/under/miscellaneous/pants_blackshorts
 	name = "Shorts - Jean (Ripped, Colorable)"
 	item_path = /obj/item/clothing/under/shorts/nova/shorts_ripped
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/shorts
 
 /datum/loadout_item/under/miscellaneous/lone_skirt
 	name = "Skirt (Colorable)"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/lone_skirt
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/lone_skirt
 
 /datum/loadout_item/under/miscellaneous/medium_skirt
 	name = "Skirt (Colorable, Medium)"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/medium
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/lone_skirt
 
 /datum/loadout_item/under/miscellaneous/long_skirt
 	name = "Skirt (Colorable, Long)"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/long
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/lone_skirt
 
 /datum/loadout_item/under/miscellaneous/mini_skirt
 	name = "Skirt (Colorable, Tiny)"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/mini_skirt
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/lone_skirt
 
 /datum/loadout_item/under/miscellaneous/black_skirt
 	name = "Skirt - w/ Bra (Black)"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/black_skirt
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/black_skirt
 
 /datum/loadout_item/under/miscellaneous/red_skirt
 	name = "Skirt - w/ Bra (Red)"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/red_skirt
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/black_skirt
 
 /datum/loadout_item/under/miscellaneous/striped_skirt
 	name = "Skirt - w/ Bra (Red, Striped)"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/striped_skirt
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/black_skirt
 
 /datum/loadout_item/under/miscellaneous/denim_skirt
 	name = "Skirt - Jean"
 	item_path = /obj/item/clothing/under/dress/skirt/nova/jean
 	group = "Casualwear"
+	stack = /obj/item/clothing/under/dress/skirt/nova/lone_skirt
 
 /datum/loadout_item/under/miscellaneous/swept_skirt
 	name = "Skirt - Swept"

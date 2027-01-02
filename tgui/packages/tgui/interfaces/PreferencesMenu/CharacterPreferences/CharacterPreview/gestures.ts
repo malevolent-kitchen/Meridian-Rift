@@ -47,7 +47,7 @@ export function dragGesture(dx: number, dy: number, slop = DRAG_SLOP) {
 }
 
 /** A wheel event's travel in pixels, whichever unit the device reports it in. */
-function wheelPixels(event: WheelEvent) {
+export function wheelPixels(event: WheelEvent) {
   if (event.deltaMode === 1) {
     return event.deltaY * 40;
   }

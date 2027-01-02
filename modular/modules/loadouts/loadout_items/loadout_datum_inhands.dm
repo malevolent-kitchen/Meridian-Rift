@@ -25,18 +25,22 @@
 /datum/loadout_item/inhand/bouquet_mixed
 	name = "Bouquet - Mixed"
 	item_path = /obj/item/bouquet
+	stack = /obj/item/bouquet
 
 /datum/loadout_item/inhand/bouquet_sunflower
 	name = "Bouquet - Sunflower"
 	item_path = /obj/item/bouquet/sunflower
+	stack = /obj/item/bouquet
 
 /datum/loadout_item/inhand/bouquet_poppy
 	name = "Bouquet - Poppy"
 	item_path = /obj/item/bouquet/poppy
+	stack = /obj/item/bouquet
 
 /datum/loadout_item/inhand/bouquet_rose
 	name = "Bouquet - Rose"
 	item_path = /obj/item/bouquet/rose
+	stack = /obj/item/bouquet
 
 /datum/loadout_item/inhand/cane
 	name = "Cane"
@@ -53,10 +57,12 @@
 /datum/loadout_item/inhand/guncase_large
 	name = "Empty Gun Case (Black, Large)"
 	item_path = /obj/item/storage/toolbox/guncase/nova
+	stack = /obj/item/storage/toolbox/guncase/nova
 
 /datum/loadout_item/inhand/guncase_small
 	name = "Empty Gun Case (Black, Small)"
 	item_path = /obj/item/storage/toolbox/guncase/nova/pistol
+	stack = /obj/item/storage/toolbox/guncase/nova
 
 /datum/loadout_item/inhand/guncase_large/yellow
 	name = "Empty Gun Case (Yellow, Large)"
@@ -65,34 +71,42 @@
 /datum/loadout_item/inhand/flag_azulea
 	name = "Flag - Azulea"
 	item_path = /obj/item/sign/flag/azulea
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/flag_mothic
 	name = "Flag - Grand Nomad Fleet"
 	item_path = /obj/item/sign/flag/mothic
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/flag_agurk
 	name = "Flag - Kingdom Of Agurkrral"
 	item_path = /obj/item/sign/flag/ssc
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/flag_nt
 	name = "Flag - Nanotrasen"
 	item_path = /obj/item/sign/flag/nanotrasen
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/flag_hc
 	name = "Flag - Heliostatic Coalition"
 	item_path = /obj/item/sign/flag/hc
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/flag_moghes
 	name = "Flag - Republic Of Northern Moghes"
 	item_path = /obj/item/sign/flag/tizira
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/flag_solfed
 	name = "Flag - Sol Federation"
 	item_path = /obj/item/sign/flag/terragov
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/flag_teshari
 	name = "Flag - Teshari League For Self-Determination"
 	item_path = /obj/item/sign/flag/mars
+	stack = /obj/item/sign/flag/nanotrasen
 
 /datum/loadout_item/inhand/toolbox
 	name = "Full Toolbox"
@@ -115,10 +129,6 @@
 	name = "Skub"
 	item_path = /obj/item/skub
 
-/datum/loadout_item/inhand/saddlebags
-	name = "Saddlebags"
-	item_path = /obj/item/storage/backpack/saddlebags
-
 /datum/loadout_item/inhand/wheelchair
 	name = "Folded Wheelchair"
 	item_path = /obj/item/wheelchair
@@ -140,36 +150,42 @@ SPECIES RESTRICTED
 	item_path = /obj/item/storage/box/envirosuit
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/white
 
 /datum/loadout_item/inhand/envirokit_black
 	name = "Envirosuit Kit: Black"
 	item_path = /obj/item/storage/box/envirosuit/black
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/white
 
 /datum/loadout_item/inhand/envirokit_white
 	name = "Envirosuit Kit: White"
 	item_path = /obj/item/storage/box/envirosuit/white
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/white
 
 /datum/loadout_item/inhand/envirokit_khaki
 	name = "Envirosuit Kit: Khaki"
 	item_path = /obj/item/storage/box/envirosuit/khaki
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/white
 
 /datum/loadout_item/inhand/envirokit_slacks
 	name = "Envirosuit Kit: Formal Enviroslacks"
 	item_path = /obj/item/storage/box/envirosuit/slacks
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/white
 
 /datum/loadout_item/inhand/envirokit_prototype
 	name = "Envirosuit Kit: Protoype"
 	item_path = /obj/item/storage/box/envirosuit/prototype
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/white
 
 /datum/loadout_item/inhand/envirokit_security
 	name = "Alternate Envirosuit Kit: Security Officer"
@@ -177,6 +193,7 @@ SPECIES RESTRICTED
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	restricted_roles = list(JOB_WARDEN, JOB_DETECTIVE, JOB_SECURITY_OFFICER, JOB_HEAD_OF_SECURITY, JOB_CORRECTIONS_OFFICER)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/security
 
 /datum/loadout_item/inhand/envirokit_security_warden
 	name = "Alternate Envirosuit Kit: Warden"
@@ -184,6 +201,7 @@ SPECIES RESTRICTED
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	restricted_roles = list(JOB_WARDEN)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/security
 
 /datum/loadout_item/inhand/envirokit_head_of_security
 	name = "Alternate Envirosuit Kit: Head of Security"
@@ -191,3 +209,4 @@ SPECIES RESTRICTED
 	species_whitelist = list(SPECIES_PLASMAMAN)
 	restricted_roles = list(JOB_HEAD_OF_SECURITY)
 	group = "Species-Unique"
+	stack = /obj/item/storage/box/envirosuit/security

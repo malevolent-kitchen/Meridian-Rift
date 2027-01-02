@@ -152,7 +152,8 @@ GLOBAL_LIST_EMPTY(cyborg_customization_holders)
 
 /// Shows or hides the parts for a player, by their preference
 /obj/effect/client_image_holder/cyborg_customization/proc/refresh_viewer(mob/player)
-	var/allowed = player.client?.prefs?.read_preference(/datum/preference/toggle/see_cyborg_genitalia)
+	var/datum/preferences/preferences = cyborg_preferences_for(player)
+	var/allowed = preferences?.read_preference(/datum/preference/toggle/see_cyborg_genitalia)
 	if(allowed && !(player in who_sees_us))
 		add_seer(player)
 	else if(!allowed && (player in who_sees_us))
@@ -202,7 +203,7 @@ GLOBAL_LIST_EMPTY(cyborg_customization_holders)
 /// Returns the parts image - every layer placed, turned and scaled over the borg, kept together above it
 /obj/effect/client_image_holder/cyborg_customization/generate_image()
 	// Order the whole KEEP_TOGETHER group below the separate chassis mask.
-	// Child priorities only order parts within this group, not against the mask.
+	// These priorities only order parts within this group, not against the mask.
 	var/image/result = image(loc = owner, layer = ABOVE_MOB_LAYER)
 	if(!owner)
 		return result
@@ -212,6 +213,7 @@ GLOBAL_LIST_EMPTY(cyborg_customization_holders)
 	var/list/dimensions = get_icon_dimensions(owner.icon)
 	for(var/list/entry as anything in render_layers)
 		var/mutable_appearance/part = mutable_appearance(entry["resource"], layer = MOB_LAYER + entry["priority"] * 0.001)
+		part.name = drawn_part_name(entry["slot"])
 		var/matrix/placement = matrix()
 		placement.Scale(entry["scale"])
 		placement.Turn(entry["rotation"])
@@ -245,8 +247,9 @@ GLOBAL_LIST_EMPTY(cyborg_customization_holders)
 	regenerate_image()
 	update_occlusion(descriptor)
 	animation_image = replace_image(animation_image, build_animation())
+	stripped_images?.redraw()
 
-/// Called after a preference changes - puts a new part sprite in the draft, updates the borg's permissions and viewers, then refreshes the window
+/// Called after a preference changes - puts a new part sprite in the draft, updates the borg's permissions, then refreshes the window
 /datum/preference_middleware/cyborg_character/post_set_preference(mob/user, preference, value)
 	for(var/slot in cyborg_layout_supported_slots())
 		if(preference != "silicon_[slot]_sprite")
@@ -263,9 +266,6 @@ GLOBAL_LIST_EMPTY(cyborg_customization_holders)
 	if(iscyborg(user))
 		var/mob/living/silicon/robot/robot = user
 		robot.cyborg_customization_sync_permissions(preferences)
-	if(preference == "see_cyborg_genitalia")
-		for(var/obj/effect/client_image_holder/cyborg_customization/holder as anything in GLOB.cyborg_customization_holders)
-			holder.refresh_viewer(user)
 	// Character setup and the editor's window can both change what the editor shows, so we refresh it last, after the draft
 	editor_values_stale = TRUE
 	if(editor_open)
@@ -280,6 +280,8 @@ GLOBAL_LIST_EMPTY(cyborg_customization_holders)
 		holder.owner.cyborg_customization_sync_permissions(holder.owner.client?.prefs)
 		holder.render_key = null
 		holder.owner.cyborg_customization_refresh_model()
+		for(var/mob/player as anything in GLOB.player_list)
+			holder.refresh_viewer(player)
 	// The server's ERP switch decides which of the editor's preferences a character can have, so we read them again
 	for(var/ckey in GLOB.preferences_datums)
 		var/datum/preferences/preferences = GLOB.preferences_datums[ckey]

@@ -242,6 +242,11 @@
 	var/path = dna.species.bodypart_overrides[zone]
 	if(isnull(path))
 		return null
+	// @mod ADDITION START - Digitigrade legs are their own limb types here
+	if(ispath(path, /obj/item/bodypart/leg) && dna.species.should_use_digitigrade_legs(src))
+		var/obj/item/bodypart/leg/leg_type = path
+		path = initial(leg_type.digitigrade_type) || path
+	// @mod ADDITION END
 	var/obj/item/bodypart/new_bodypart = new path()
 	return new_bodypart
 

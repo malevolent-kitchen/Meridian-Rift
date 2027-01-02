@@ -6,6 +6,7 @@ import type { PreferencesMenuData } from '../types';
 
 type Props = {
   close: () => void;
+  onDelete?: () => void; // @mod ADDITION - Character page
 };
 
 export function DeleteCharacterPopup(props: Props) {
@@ -42,6 +43,7 @@ export function DeleteCharacterPopup(props: Props) {
                 disabled={secondsLeft > 0}
                 width="80px"
                 onClick={() => {
+                  props.onDelete?.(); // @mod ADDITION - Character page
                   act('remove_current_slot');
                   close();
                 }}

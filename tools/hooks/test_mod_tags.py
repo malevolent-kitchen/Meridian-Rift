@@ -295,8 +295,17 @@ class TagDMTests(unittest.TestCase):
             self.check(before, before + start + body, before + start + body)
             self.check(before, before + "\n" + start + body + "\n",
                        before + start + "\n" + body.replace("// @mod ADDITION END", "\n// @mod ADDITION END"))
-        with self.assertRaisesRegex(ValueError, "boundaries"):
+        with self.assertRaisesRegex(ValueError, "line 3: new code outside the @mod tag"):
             tag_dm(head.encode(), (head + "other()\n" + start + body).encode())
+
+    def test_errors_say_what_to_fix(self):
+        for old, staged, message in (
+            ("a\nb\n", "a\nx // @mod ADDITION\n\nb\n", "line 3: new blank line outside the @mod tag. Delete it"),
+            ("a\nb\n", "a\nx // @mod WAS: y\n", "line 2: the saved original in this @mod tag isn't what upstream has"),
+            ("a\nb\nc\n", "a\nx // @mod ADDITION\nc\n", "line 2: upstream code was changed or removed here"),
+        ):
+            with self.subTest(staged=staged), self.assertRaisesRegex(ValueError, message):
+                tag_dm(old.encode(), staged.encode())
 
     def test_removal_allows_nested_comments_but_never_exposes_code(self):
         def remove(text):

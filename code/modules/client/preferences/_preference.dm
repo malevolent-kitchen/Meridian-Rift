@@ -86,6 +86,30 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 	// @mod ADDITION END
 	return flattened
 
+// @mod ADDITION START - An update only looks at the preferences its page can show
+/**
+ * Returns the preferences a page can show, in order of their priority. Which page a preference is on never changes, while
+ * whether it's accessible there can on any update.
+ *
+ * Arguments:
+ * * preference_tab - The page, a PREFERENCE_TAB_*.
+ */
+/proc/get_preferences_on_page(preference_tab)
+	var/static/list/preferences_by_page = list()
+	var/list/on_page = preferences_by_page["[preference_tab]"]
+	if(on_page)
+		return on_page
+
+	on_page = list()
+	for(var/datum/preference/preference as anything in get_preferences_in_priority_order())
+		if(preference.should_show_on_page(preference_tab))
+			on_page += preference
+	// Do not retain an early call before entries exist.
+	if(length(on_page))
+		preferences_by_page["[preference_tab]"] = on_page
+	return on_page
+
+// @mod ADDITION END
 /// Represents an individual preference.
 /datum/preference
 	/// Do not instantiate if type matches this.
@@ -280,6 +304,10 @@ GLOBAL_LIST_INIT(preference_entries_by_key, init_preference_entries_by_key())
 
 		CRASH("Preference type `[preference_type]` is invalid! [extra_info]")
 
+	// @mod ADDITION START - Trying a style on (STYLE_LISTS)
+	if (preference_type in tried_on)
+		return tried_on[preference_type]
+	// @mod ADDITION END
 	var/cached_value = value_cache[preference_type]
 	if (!isnull(cached_value) || (preference_type in value_cache))
 		return cached_value

@@ -709,7 +709,7 @@
   white-space: nowrap;
   overflow: hidden;
 
-  &:hover {
+  &:hover:not(:disabled) {
     padding-left: 0;
     color: var(--lobby-focus);
 
@@ -721,7 +721,7 @@
     }
   }
 
-  &:active {
+  &:active:not(:disabled) {
     padding-left: 0;
     transform: translate(2px, 2px);
   }
@@ -741,7 +741,7 @@
     }
   }
 
-  &:active::before {
+  &:active:not(:disabled)::before {
     content: '☛';
     text-align: center;
     width: var(--lobby-control-marker-width);

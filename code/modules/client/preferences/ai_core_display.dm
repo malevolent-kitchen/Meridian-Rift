@@ -15,7 +15,7 @@
 		return uni_icon('icons/mob/silicon/ai.dmi', resolve_ai_icon_sync(value))
 
 /datum/preference/choiced/ai_core_display/is_accessible(datum/preferences/preferences)
-	return ..() && highest_priority_job_is(preferences, /datum/job/ai)
+	return ..() // @mod WAS - The Silicon page always has it: return ..() && highest_priority_job_is(preferences, /datum/job/ai)
 
 /datum/preference/choiced/ai_core_display/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return

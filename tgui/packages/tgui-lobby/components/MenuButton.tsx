@@ -10,6 +10,8 @@ export function MenuButton({
   iconState,
   assetMap,
   className,
+  checked,
+  title,
   children,
 }: {
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -23,11 +25,17 @@ export function MenuButton({
   iconState?: string;
   assetMap?: Record<string, string>;
   className?: string;
+  /** Makes the button a checkbox, with the box in front of the label. */
+  checked?: boolean;
+  /** Shows while the pointer is on it. */
+  title?: string;
   children: ReactNode;
 }) {
+  const isTick = checked !== undefined;
+
   const classes = ['menu_button'];
   if (newPoll) classes.push('menu_newpoll');
-  if (disabled) classes.push('info_display');
+  if (disabled && !isTick) classes.push('info_display');
   if (className) classes.push(className);
   if (readout) classes.push('menu_readout');
 
@@ -35,12 +43,20 @@ export function MenuButton({
 
   return (
     <button
+      role={isTick ? 'checkbox' : undefined}
+      aria-checked={checked}
       className={classes.join(' ')}
       disabled={disabled}
       onClick={onClick}
+      title={title}
       type="button"
     >
       {!!iconUrl && <img className="menu_button__icon" src={iconUrl} alt="" />}
+      {isTick && (
+        <span aria-hidden="true" className={checked ? 'checked' : 'unchecked'}>
+          {checked ? '☑' : '☐'}
+        </span>
+      )}
       {children}
     </button>
   );

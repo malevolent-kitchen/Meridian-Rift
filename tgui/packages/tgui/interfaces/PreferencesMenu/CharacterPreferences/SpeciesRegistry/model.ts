@@ -1,5 +1,5 @@
 // THIS IS AN APHELION UI FILE
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { CharacterPreviewDrawing, SpeciesFamily } from '../../types';
 import { MIN_QUERY_LENGTH, searchSpecies } from './search';
@@ -122,8 +122,20 @@ export function useSpeciesBrowser(
     }
   };
 
-  const isLocked = (id: string) =>
-    novaStarLocked && !!allSpecies[id]?.nova_stars_only;
+  const isLocked = useCallback(
+    (id: string) => novaStarLocked && !!allSpecies[id]?.nova_stars_only,
+    [novaStarLocked, allSpecies],
+  );
+  const { onChoose } = input;
+  const choose = useCallback(
+    (id: string) => {
+      if (!isLocked(id)) {
+        setInspected(id);
+        onChoose(id);
+      }
+    },
+    [isLocked, onChoose],
+  );
 
   return {
     species,
@@ -145,12 +157,7 @@ export function useSpeciesBrowser(
     selfPreview: input.selfPreview,
     selfPending: !!input.selfPending,
     isLocked,
-    choose: (id: string) => {
-      if (!isLocked(id)) {
-        setInspected(id);
-        input.onChoose(id);
-      }
-    },
+    choose,
     loadBodySprites,
     onBack: input.onBack,
   };

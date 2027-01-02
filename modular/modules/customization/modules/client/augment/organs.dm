@@ -32,6 +32,8 @@
 	var/obj/item/organ/new_organ = new path()
 	new_organ.copy_traits_from(old_organ)
 	new_organ.Insert(human_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	// One with a look of its own takes no paint as it goes in, and the rest of the body has its paint already.
+	new_organ.bodypart_overlay?.set_custom_paint(human_holder.dna.custom_limb_markings)
 
 //BRAINS
 /datum/augment_item/organ/brain

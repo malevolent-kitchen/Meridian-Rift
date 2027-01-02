@@ -1,0 +1,71 @@
+// THIS IS AN APHELION UI FILE
+// The keys under the figure.
+.Visuals.AugStage .PreviewControls {
+  position: absolute;
+  top: 586px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+
+  &__group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .Button,
+  .Dropdown__control {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    max-width: none;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--aug-hot);
+    background: var(--aug-recess);
+    // Themes take the border off a transparent button, so its frame is its outline.
+    border: 0;
+    border-radius: 0;
+    outline: 1px solid var(--aug-line);
+    outline-offset: -1px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible,
+    &.Button--selected {
+      outline-color: var(--aug-hot);
+      box-shadow: 0 0 10px rgb(var(--aug-hot-rgb) / 35%);
+    }
+
+    &.Button--disabled {
+      color: var(--aug-muted);
+      outline-color: var(--aug-line);
+      box-shadow: none;
+      cursor: default;
+    }
+  }
+
+  .Button__content,
+  .Button--icon,
+  .Dropdown__icon {
+    margin: 0;
+    padding: 0;
+  }
+
+  // Drawn on whole pixels at this size.
+  .tg-zaphelion-underwear,
+  .tg-zaphelion-underwear-slash {
+    font-size: 16px;
+  }
+}
+
+// Clear of the drawer.
+.Visuals.AugStage .is-open > .PreviewControls {
+  left: 327px;
+}

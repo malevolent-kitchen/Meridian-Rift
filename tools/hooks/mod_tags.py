@@ -3,9 +3,9 @@
 import re
 
 if __package__:
-    from .tag_common import _BOUNDARY, _LEGACY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_source
+    from .tag_common import _BOUNDARY, _LEGACY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_mismatch, tag_source
 else:
-    from tag_common import _BOUNDARY, _LEGACY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_source
+    from tag_common import _BOUNDARY, _LEGACY, _Part, _REMOVAL_LINE, _WAS, _indent, _original, tag_mismatch, tag_source
 
 
 _MARK = re.compile(r"//\s*@mod\b", re.I)
@@ -474,8 +474,7 @@ def _tag(old, new, number, *, staged, after_open=False):
         if part.error:
             raise ValueError(f"line {part.line}: {part.error}, tag this edit manually")
     if any(part.kind for part in new) or (len(old) > 1 and any(part.kind for part in old)):
-        raise ValueError(f"line {number}: changed a saved original or crossed @mod boundaries, "
-                         "preserve the original and tag the edit manually")
+        raise tag_mismatch(old, new, number)
 
     # Keep whole macros in ordinary outside blocks. A partial edit must preserve
     # both splice boundaries. A pure insertion/deletion sits between two lines.

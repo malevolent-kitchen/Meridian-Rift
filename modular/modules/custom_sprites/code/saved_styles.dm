@@ -194,7 +194,7 @@ GLOBAL_LIST_INIT(custom_style_hair_preferences, list(
 		if(result["package"])
 			prepared += list(result)
 	if(!length(prepared))
-		return !load_and_save || !custom_sprite_savefile.dirty || custom_sprite_savefile.save() ? null : "Couldn't save to disk."
+		return !load_and_save || !custom_sprite_savefile.dirty || custom_sprite_savefile.save() ? null : custom_sprite_savefile.save_problem()
 	var/list/old_previous = custom_style_previous
 	var/list/new_previous = custom_style_copy_previous(custom_style_previous) || list()
 	// Whether a changed native base look also needs preferences.json written.
@@ -219,7 +219,7 @@ GLOBAL_LIST_INIT(custom_style_hair_preferences, list(
 			custom_sprite_savefile.remove_entry(sidecar_key)
 		else
 			custom_sprite_savefile.set_entry(sidecar_key, old_sidecar_entry)
-		return "Couldn't save to disk."
+		return custom_sprite_savefile.save_problem()
 	if(write_base)
 		// Keeps pending character setup edits, and creates the slot's entry if it has none.
 		save_character()

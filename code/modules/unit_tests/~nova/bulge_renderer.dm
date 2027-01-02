@@ -407,6 +407,16 @@
 	testicles_overlay.draw_color = "#00FF00"
 	owner.update_body_parts()
 	TEST_ASSERT(owner.icon_render_keys[BODY_ZONE_CHEST] != chest_key, "Recoloured testicles behind the loincloth kept the old drawing.")
+	// Paint on either is drawn with the look, so it redraws the chest too, and so does taking it off.
+	for(var/datum/bodypart_overlay/mutant/genital/painted as anything in list(overlay, testicles_overlay))
+		chest_key = owner.icon_render_keys[BODY_ZONE_CHEST]
+		var/zone = painted.custom_marking_zone()
+		TEST_ASSERT(painted.set_custom_paint(list((zone) = custom_sprite_test_solid_drawing(zone, "#12ab34"))), "The [zone] took no paint.")
+		owner.update_body_parts()
+		TEST_ASSERT(owner.icon_render_keys[BODY_ZONE_CHEST] != chest_key, "New paint on the [zone] kept the old drawing.")
+		painted.set_custom_paint(null)
+		owner.update_body_parts()
+		TEST_ASSERT_EQUAL(owner.icon_render_keys[BODY_ZONE_CHEST], chest_key, "Paint taken off the [zone] kept its drawing.")
 	// Testicles drawn from another sprite accessory are not the anatomy the look was resolved for, even with their suffix
 	// unchanged: the anatomy memo compares the accessory too.
 	var/datum/sprite_accessory/genital/testicles/shape = testicles_overlay.sprite_datum

@@ -152,6 +152,11 @@
 	RETURN_TYPE(/list)
 	var/list/hair_overlays = hairstyle?.get_overlays(owner?.hair_masks, image_dir)
 	if(!custom_hair)
+		// With nothing blended in, the hairstyle's own file has the same picture, and drawing a preview needs no copy of it on disk.
+		if(length(hair_overlays) && !LAZYLEN(owner?.hair_masks) && !LAZYLEN(hairstyle.hair_appendages_inner))
+			var/image/base_overlay = hair_overlays[1]
+			base_overlay.icon = hairstyle.icon
+			base_overlay.icon_state = hairstyle.icon_state
 		return hair_overlays
 	if(!length(hair_overlays))
 		var/icon/blank = custom_sprite_blank_icon()
@@ -467,9 +472,10 @@
 				add_bodypart_overlay(hand, FALSE)
 	overlay.set_drawing(drawing, src)
 
-/// Copies DNA drawings onto every limb and the head; with `refresh_body` the body redraw does it through the component.
+/// Copies DNA drawings onto every part, limb and the head; with `refresh_body` the body redraw does the limbs and head through the component.
 /mob/living/carbon/human/proc/sync_custom_sprite_appearance(refresh_body = FALSE)
 	AddComponent(/datum/component/custom_sprite_appearance)
+	sync_custom_part_paint()
 	// A body refresh already snapshots markings through the component and hair through update_limb().
 	if(refresh_body)
 		update_body(is_creating = TRUE)

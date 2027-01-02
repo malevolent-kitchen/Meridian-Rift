@@ -18,6 +18,7 @@
 		"hephaestus-plates.webp" = 'modular/modules/markings_room/assets/textures/hephaestus-plates.webp',
 		"highline-tiles.webp" = 'modular/modules/markings_room/assets/textures/highline-tiles.webp',
 		"hotline-booth.jpg" = 'modular/modules/markings_room/assets/textures/hotline-booth.jpg',
+		"px-airlock.webp" = 'modular/icons/malevolent/px-airlock.webp',
 		"px-banana-peel-uv.webp" = 'modular/modules/markings_room/assets/textures/px-banana-peel-uv.webp',
 		"px-banana-peel.webp" = 'modular/modules/markings_room/assets/textures/px-banana-peel.webp',
 		"px-carp.webp" = 'modular/modules/markings_room/assets/textures/px-carp.webp',

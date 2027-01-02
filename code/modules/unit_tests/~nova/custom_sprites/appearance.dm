@@ -207,8 +207,8 @@
 /datum/unit_test/custom_marking_zone_geometry/Run()
 	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human/consistent)
 	for(var/body_zone in GLOB.custom_marking_zone_labels)
-		// Hands have their own restricted geometry, covered by the salon hand test.
-		if(body_zone == CUSTOM_MARKING_ZONE_TAUR || (body_zone in GLOB.custom_marking_hand_arms))
+		// Hands have their own restricted geometry, covered by the salon hand test. Body parts are painted on their own art.
+		if(body_zone == CUSTOM_MARKING_ZONE_TAUR || (body_zone in GLOB.custom_marking_hand_arms) || custom_marking_part_zone(body_zone))
 			continue
 		var/obj/item/bodypart/limb = human.get_bodypart(body_zone)
 		var/list/mask = custom_sprite_body_draw_mask(human, body_zone)

@@ -110,6 +110,7 @@
 	// @mod ADDITION END
 	return data
 
+/* // @mod REMOVAL START - The loadout page fetches its own file: /datum/asset/json/loadout_catalogue
 /datum/preference_middleware/loadout/get_constant_data()
 	var/list/data = list()
 	var/list/loadout_tabs = list()
@@ -119,11 +120,9 @@
 			"category_icon" = category.category_ui_icon,
 			"category_info" = category.category_info,
 			"contents" = category.items_to_ui_data(),
-			// @mod ADDITION START
-			"erp_category" = category.erp_category,
-			// @mod ADDITION END
 		)
 		UNTYPED_LIST_ADD(loadout_tabs, cat_data)
 
 	data["loadout_tabs"] = loadout_tabs
 	return data
+*/ // @mod REMOVAL END

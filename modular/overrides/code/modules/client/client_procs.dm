@@ -25,7 +25,7 @@
 			if(selected_mob.has_quirk(toggle_quirk))
 				selected_mob.remove_quirk(toggle_quirk)
 			else
-				selected_mob.add_quirk(toggle_quirk,TRUE)
+				selected_mob.add_quirk(toggle_quirk)
 
 ////  "Teaches" Martial arts to the selected mob
 /client/proc/teach_martial_art(mob/living/carbon/selected_mob)

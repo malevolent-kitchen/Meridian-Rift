@@ -48,42 +48,52 @@
 /datum/loadout_item/suit/wellwornshirt
 	name = "Oversized Shirt"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt
 
 /datum/loadout_item/suit/wellworn_graphicshirt
 	name = "Oversized Shirt (Graphic)"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/graphic
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt
 
 /datum/loadout_item/suit/ianshirt
 	name = "Oversized Shirt (Ian)"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/graphic/ian
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt
 
 /datum/loadout_item/suit/wornoutshirt
 	name = "Oversized Shirt - Worn-out"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/wornout
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt/wornout
 
 /datum/loadout_item/suit/wornout_graphicshirt
 	name = "Oversized Shirt - Worn-out (Graphic)"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/wornout/graphic
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt/wornout
 
 /datum/loadout_item/suit/wornout_ianshirt
 	name = "Oversized Shirt - Worn-out (Ian)"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/wornout/graphic/ian
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt/wornout
 
 /datum/loadout_item/suit/messyshirt
 	name = "Oversized Shirt - Messy"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/messy
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt/messy
 
 /datum/loadout_item/suit/messy_graphicshirt
 	name = "Oversized Shirt - Messy (Graphic)"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/messy/graphic
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt/messy
 
 /datum/loadout_item/suit/messy_ianshirt
 	name = "Oversized Shirt - Messy (Ian)"
 	item_path = /obj/item/clothing/suit/costume/wellworn_shirt/messy/graphic/ian
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt/messy
 
 /datum/loadout_item/suit/wornshirt
 	name = "Oversized Shirt - Wrinkled"
 	item_path = /obj/item/clothing/suit/wornshirt
+	stack = /obj/item/clothing/suit/costume/wellworn_shirt
 
 /datum/loadout_item/suit/suspenders
 	name = "Suspenders (Colorable)"
@@ -105,18 +115,25 @@
 // Left as an abstract parent so the Christmas coats below keep their typepaths, and with them anyone's saved loadout.
 /datum/loadout_item/suit/winter_coat
 	abstract_type = /datum/loadout_item/suit/winter_coat
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
+
+/datum/loadout_item/suit/wintercoat
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/gags_wintercoat
 	name = "Winter Coat (Colorable)"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/colourable
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/aformal
 	name = "Winter Coat - Assistant's Formal"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/nova
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/brass
 	name = "Winter Coat - Brass"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/nova/ratvar
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/winter_coat/christmas
 	name = "Winter Coat - Christmas"
@@ -129,55 +146,68 @@
 /datum/loadout_item/suit/runed
 	name = "Winter Coat - Runed"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/nova/narsie
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/winter_coat_greyscale
 	name = "Winter Coat - Tailored (Colorable)"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/custom
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/winter_coat_fancy
 	name = "Winter Coat - Trenchcoat (Colorable)"
 	item_path = /obj/item/clothing/suit/nova/furred_trenchcoat
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 //Job Winter Coats (Don't want to alphabetize these mixed with the other wintercoats)
 /datum/loadout_item/suit/coat_atmos
 	name = "Winter Coat - Atmospherics"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/engineering/atmos
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_bar
 	name = "Winter Coat - Bartender"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/nova/bartender
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_cargo
 	name = "Winter Coat - Cargo"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/cargo
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_eng
 	name = "Winter Coat - Engineering"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/engineering
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_hydro
 	name = "Winter Coat - Hydroponics"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/hydro
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_med
 	name = "Winter Coat - Medical"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/medical
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_miner
 	name = "Winter Coat - Mining"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/miner
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_paramedic
 	name = "Winter Coat - Paramedic"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/medical/paramedic
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_robotics
 	name = "Winter Coat - Robotics"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/science/robotics
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /datum/loadout_item/suit/coat_sci
 	name = "Winter Coat - Science"
 	item_path = /obj/item/clothing/suit/hooded/wintercoat/science
+	stack = /obj/item/clothing/suit/hooded/wintercoat/colourable
 
 /*
 *	SUITS / SUIT JACKETS
@@ -187,31 +217,37 @@
 	name = "Suit Jacket (Colorable)"
 	item_path = /obj/item/clothing/suit/toggle/lawyer/greyscale
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/toggle/lawyer/greyscale
 
 /datum/loadout_item/suit/black_suit_jacket
 	name = "Suit Jacket (Black)"
 	item_path = /obj/item/clothing/suit/toggle/lawyer/black
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/toggle/lawyer/greyscale
 
 /datum/loadout_item/suit/blue_suit_jacket
 	name = "Suit Jacket (Blue)"
 	item_path = /obj/item/clothing/suit/toggle/lawyer
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/toggle/lawyer/greyscale
 
 /datum/loadout_item/suit/purple_suit_jacket
 	name = "Suit Jacket (Purple)"
 	item_path = /obj/item/clothing/suit/toggle/lawyer/purple
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/toggle/lawyer/greyscale
 
 /datum/loadout_item/suit/suitwhite
 	name = "Suit Jacket - Texan"
 	item_path = /obj/item/clothing/suit/texas
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/toggle/lawyer/greyscale
 
 /datum/loadout_item/suit/dutchjacket
 	name = "Suit Jacket - Western"
 	item_path = /obj/item/clothing/suit/dutchjacketsr
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/toggle/lawyer/greyscale
 
 /*
 *	JACKETS
@@ -236,16 +272,19 @@
 	name = "Bomber Jacket"
 	item_path = /obj/item/clothing/suit/jacket/bomber
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/jacket/bomber
 
 /datum/loadout_item/suit/jacketbomber_alt
 	name = "Bomber Jacket w/ Zipper"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/jacket/bomber
 
 /datum/loadout_item/suit/kimjacket
 	name = "Bomber Jacket, Aerostatic"
 	item_path = /obj/item/clothing/suit/kimjacket
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/jacket/bomber
 
 /datum/loadout_item/suit/cardigan
 	name = "Cardigan"
@@ -256,36 +295,43 @@
 	name = "Customizable Jacket (Colorable)"
 	item_path = /obj/item/clothing/suit/crop_jacket/long
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/crop_jacket/long
 
 /datum/loadout_item/suit/shortsleeve_sports_jacket
 	name = "Customizable Jacket (Short-Sleeved, Colorable)"
 	item_path = /obj/item/clothing/suit/crop_jacket/shortsleeve/long
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/crop_jacket/long
 
 /datum/loadout_item/suit/sleeveless_sports_jacket
 	name = "Customizable Jacket (Sleeveless, Colorable)"
 	item_path = /obj/item/clothing/suit/crop_jacket/sleeveless/long
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/crop_jacket/long
 
 /datum/loadout_item/suit/crop_jacket
 	name = "Customizable Jacket - Crop Top (Colorable)"
 	item_path = /obj/item/clothing/suit/crop_jacket
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/crop_jacket/long
 
 /datum/loadout_item/suit/shortsleeve_crop_jacket
 	name = "Customizable Jacket - Crop-Top (Short-Sleeved, Colorable)"
 	item_path = /obj/item/clothing/suit/crop_jacket/shortsleeve
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/crop_jacket/long
 
 /datum/loadout_item/suit/sleeveless_crop_jacket
 	name = "Customizable Jacket - Crop-Top (Sleeveless, Colorable)"
 	item_path = /obj/item/clothing/suit/crop_jacket/sleeveless
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/crop_jacket/long
 
 /datum/loadout_item/suit/colourable_leather_jacket
 	name = "Leather Jacket (Colorable)"
 	item_path = /obj/item/clothing/suit/jacket/leather/colourable
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/jacket/leather
 
 /datum/loadout_item/suit/duster
 	name = "Duster (Colorable)"
@@ -305,22 +351,27 @@
 /datum/loadout_item/suit/flannel_gags
 	name = "Flannel  (Colorable)"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/flannel/gags
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/flannel/gags
 
 /datum/loadout_item/suit/flannel_aqua
 	name = "Flannel (Aqua)"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/flannel/aqua
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/flannel/gags
 
 /datum/loadout_item/suit/flannel_black
 	name = "Flannel (Black)"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/flannel
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/flannel/gags
 
 /datum/loadout_item/suit/flannel_brown
 	name = "Flannel (Brown)"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/flannel/brown
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/flannel/gags
 
 /datum/loadout_item/suit/flannel_red
 	name = "Flannel (Red)"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/flannel/red
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/flannel/gags
 
 /datum/loadout_item/suit/frontierjacket
 	abstract_type = /datum/loadout_item/suit/frontierjacket
@@ -342,6 +393,7 @@
 	name = "Leather Jacket"
 	item_path = /obj/item/clothing/suit/jacket/leather
 	group = "Jackets"
+	stack = /obj/item/clothing/suit/jacket/leather
 
 /datum/loadout_item/suit/leather_jacket/hooded
 	name = "Leather Jacket with Hoodie"
@@ -404,22 +456,27 @@
 /datum/loadout_item/suit/jacket_trenchcoat
 	name = "Trenchcoat  (Colorable)"
 	item_path = /obj/item/clothing/suit/toggle/jacket/trenchcoat
+	stack = /obj/item/clothing/suit/toggle/jacket/trenchcoat
 
 /datum/loadout_item/suit/bltrench
 	name = "Trenchcoat (Black)"
 	item_path = /obj/item/clothing/suit/trenchblack
+	stack = /obj/item/clothing/suit/toggle/jacket/trenchcoat
 
 /datum/loadout_item/suit/frenchtrench
 	name = "Trenchcoat (Blue)"
 	item_path = /obj/item/clothing/suit/frenchtrench
+	stack = /obj/item/clothing/suit/toggle/jacket/trenchcoat
 
 /datum/loadout_item/suit/brtrench
 	name = "Trenchcoat (Brown)"
 	item_path = /obj/item/clothing/suit/trenchbrown
+	stack = /obj/item/clothing/suit/toggle/jacket/trenchcoat
 
 /datum/loadout_item/suit/frontiertrench
 	name = "Trenchcoat - Frontier"
 	item_path = /obj/item/clothing/suit/jacket/frontier_colonist
+	stack = /obj/item/clothing/suit/toggle/jacket/trenchcoat
 
 /datum/loadout_item/suit/cossak
 	name = "Ukrainian Coat"
@@ -454,21 +511,25 @@
 	name = "Work Jacket - Engineering"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/engi
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/engi
 
 /datum/loadout_item/suit/sci_jacket
 	name = "Work Jacket - Science"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/sci
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/engi
 
 /datum/loadout_item/suit/med_jacket
 	name = "Work Jacket - Medbay"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/med
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/engi
 
 /datum/loadout_item/suit/supply_jacket
 	name = "Work Jacket - Supply"
 	item_path = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/supply
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/colorable_bomber/engi
 
 /*
 *	HOODIES
@@ -476,6 +537,7 @@
 
 /datum/loadout_item/suit/hoodie
 	abstract_type = /datum/loadout_item/suit/hoodie
+	stack = /obj/item/clothing/suit/toggle/jacket/nova/hoodie
 
 /datum/loadout_item/suit/hoodie/greyscale
 	name = "Hoodie (Colorable)"
@@ -565,51 +627,61 @@
 	name = "Labcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_custom
 	name = "Labcoat  (Colorable)"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/custom
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_green
 	name = "Labcoat (Green)"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/mad
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_medical
 	name = "Labcoat -  Medical"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/medical
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_lalunevest
 	name = "Labcoat - Designer"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/lalunevest
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/fancy_labcoat
 	name = "Labcoat - Fancy (Colorable)"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/fancy
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_regular
 	name = "Labcoat - Fancy, Research"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/fancy/regular
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_pharmacist
 	name = "Labcoat - Fancy, Pharmacy"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/fancy/pharmacist
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_geneticist
 	name = "Labcoat - Fancy, Genetics"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/fancy/geneticist
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/labcoat_roboticist
 	name = "Labcoat - Fancy, Robotics"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/fancy/roboticist
 	group = "Jobs"
+	stack = /obj/item/clothing/suit/toggle/labcoat
 
 /datum/loadout_item/suit/overall
 	name = "Overalls (Recolorable)" // can't have both job palettes and player coloring, so we prefer player colors
@@ -695,16 +767,19 @@
 	name = "Poncho"
 	item_path = /obj/item/clothing/suit/costume/poncho
 	group = "Costumes"
+	stack = /obj/item/clothing/suit/costume/poncho
 
 /datum/loadout_item/suit/poncho_green
 	name = "Poncho (Green)"
 	item_path = /obj/item/clothing/suit/costume/poncho/green
 	group = "Costumes"
+	stack = /obj/item/clothing/suit/costume/poncho
 
 /datum/loadout_item/suit/poncho_red
 	name = "Poncho (Red)"
 	item_path = /obj/item/clothing/suit/costume/poncho/red
 	group = "Costumes"
+	stack = /obj/item/clothing/suit/costume/poncho
 
 /datum/loadout_item/suit/redhood
 	name = "Red Cloak"
@@ -790,152 +865,182 @@
 	name = "Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatbartender
 	name = "Bartender's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/bartender
 	restricted_roles = list(JOB_BARTENDER)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatwizard
 	name = "Magician's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/magician
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatbrit
 	name = "Brit's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/british
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatussr
 	name = "Soviet's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/communist
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatusa
 	name = "Yank's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/usa
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatcargo
 	name = "Cargo's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/cargo
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatbitrunner
 	name = "Gamer's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/bitrunner
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatmedical
 	name = "Doctor's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatmedicalpara
 	name = "Paramedic's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/paramedic/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatmedicalchem
 	name = "Chemist's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/chemist/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatmedicalviro
 	name = "Pathologist's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/virologist/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatmedicalcoroner
 	name = "Edgelord's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/coroner/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatrnd
 	name = "Scientist's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/science/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatrndrobo
 	name = "Roboticist's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/roboticist/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatrndgenetics
 	name = "Geneticist's Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/genetics/doctor_tailcoat
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatjanitor
 	name = "Janitor's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/janitor
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatcook
 	name = "Chef's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/cook
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoathydro
 	name = "Botanist's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/botanist
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatclown
 	name = "Clown's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/clown
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatmime
 	name = "Mime's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/mime
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatchaplain
 	name = "Priest's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/chaplain
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatcuratorred
 	name = "Curator's Red Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/curator_red
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatcuratorgreen
 	name = "Curator's Green Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/curator_green
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatcuratorteal
 	name = "Curator's Teal Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/curator_teal
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatlawyerblack
 	name = "Lawyer's Black Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/lawyer_black
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatlawyerblue
 	name = "Lawyer's Blue Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/lawyer_blue
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatlawyerred
 	name = "Lawyer's Red Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/lawyer_red
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatlawyergood
 	name = "Lawyer's Good Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/lawyer_good
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatshrink
 	name = "Psychologist's Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/psychologist
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/jacket/long_robe
 	name = "Long Robe"
@@ -993,18 +1098,21 @@
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/centcom
 	restricted_roles = list(ALL_JOBS_CC)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatcap
 	name = "Captain's Tailcoat"
 	item_path = /obj/item/clothing/suit/armor/vest/capcarapace/tailcoat_captain
 	restricted_roles = list(JOB_CAPTAIN)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoathop
 	name = "Head of Personnel's Tailcoat"
 	item_path = /obj/item/clothing/suit/armor/hop_tailcoat
 	restricted_roles = list(JOB_HEAD_OF_PERSONNEL)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 //CARGO
 /datum/loadout_item/suit/qm_jacket
@@ -1018,6 +1126,7 @@
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/quartermaster
 	restricted_roles = list(JOB_QUARTERMASTER)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 //ENGI
 
@@ -1032,12 +1141,14 @@
 	item_path = /obj/item/clothing/suit/jacket/tailcoat/engineer
 	restricted_roles = list(ALL_JOBS_ENGI)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 /datum/loadout_item/suit/tailcoatengiatmos
 	name = "Atmos Tech's Tailcoat"
 	item_path = /obj/item/clothing/suit/utility/fire/atmos_tech_tailcoat
 	restricted_roles = list(ALL_JOBS_ENGI)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 //MED
 /datum/loadout_item/suit/tailcoatmedcmo
@@ -1045,6 +1156,7 @@
 	item_path = /obj/item/clothing/suit/toggle/labcoat/cmo/doctor_tailcoat
 	restricted_roles = list(JOB_CHIEF_MEDICAL_OFFICER)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 //SCI
 /datum/loadout_item/suit/tailcoatrndrd
@@ -1052,6 +1164,7 @@
 	item_path = /obj/item/clothing/suit/toggle/labcoat/research_director/tailcoat
 	restricted_roles = list(JOB_RESEARCH_DIRECTOR)
 	group = "Tailcoats"
+	stack = /obj/item/clothing/suit/jacket/tailcoat
 
 //SEC
 /datum/loadout_item/suit/armorvest
@@ -1107,6 +1220,7 @@
 	item_path = /obj/item/clothing/suit/armor/hos_tailcoat
 	restricted_roles = list(JOB_HEAD_OF_SECURITY)
 	group = "Guard"
+	stack = /obj/item/clothing/suit/armor/security_tailcoat
 
 /datum/loadout_item/suit/navybluejacketwarden
 	name = "Warden's Formal Jacket (Navy Blue)"
@@ -1119,6 +1233,7 @@
 	item_path = /obj/item/clothing/suit/armor/security_tailcoat/warden
 	restricted_roles = list(JOB_WARDEN)
 	group = "Guard"
+	stack = /obj/item/clothing/suit/armor/security_tailcoat
 
 /datum/loadout_item/suit/british_jacket
 	name = "Guard British Coat"
@@ -1149,18 +1264,21 @@
 	item_path = /obj/item/clothing/suit/armor/security_tailcoat
 	restricted_roles = list(ALL_JOBS_SEC, ALL_JOBS_DEPTGUARD)
 	group = "Guard"
+	stack = /obj/item/clothing/suit/armor/security_tailcoat
 
 /datum/loadout_item/suit/tailcoatsecdept
 	name = "Guard's Deputy Tailcoat"
 	item_path = /obj/item/clothing/suit/armor/security_tailcoat/assistant
 	restricted_roles = list(ALL_JOBS_SEC, ALL_JOBS_DEPTGUARD)
 	group = "Guard"
+	stack = /obj/item/clothing/suit/armor/security_tailcoat
 
 /datum/loadout_item/suit/tailcoatsecmedic
 	name = "Guard's Medicated Tailcoat"
 	item_path = /obj/item/clothing/suit/toggle/labcoat/nova/security_medic/doctor_tailcoat
 	restricted_roles = list(ALL_JOBS_SEC, ALL_JOBS_DEPTGUARD)
 	group = "Guard"
+	stack = /obj/item/clothing/suit/armor/security_tailcoat
 
 //Detective
 /datum/loadout_item/suit/deckard
@@ -1204,12 +1322,14 @@
 	item_path = /obj/item/clothing/suit/jacket/det_suit/tailcoat
 	restricted_roles = list(JOB_DETECTIVE)
 	group = "Guard"
+	stack = /obj/item/clothing/suit/armor/security_tailcoat
 
 /datum/loadout_item/suit/tailcoatsecdetnoir
 	name = "Detective's Noir Tailcoat"
 	item_path = /obj/item/clothing/suit/jacket/det_suit/tailcoat/noir
 	restricted_roles = list(JOB_DETECTIVE)
 	group = "Guard"
+	stack = /obj/item/clothing/suit/armor/security_tailcoat
 /*
 *	DONATOR
 */
@@ -1225,9 +1345,11 @@
 /datum/loadout_item/suit/digicoat_glitched //Public donator reward for Razurath.
 	name = "Digicoat - Glitched"
 	item_path = /obj/item/clothing/suit/toggle/digicoat/glitched
+	stack = /obj/item/clothing/suit/toggle/digicoat/glitched
 
 /datum/loadout_item/suit/donator/digicoat
 	abstract_type = /datum/loadout_item/suit/donator/digicoat
+	stack = /obj/item/clothing/suit/toggle/digicoat/glitched
 
 /datum/loadout_item/suit/donator/digicoat/interdyne
 	name = "Digicoat - Interdyne"
@@ -1240,14 +1362,17 @@
 /datum/loadout_item/suit/donator/furredjacket
 	name = "Furred Jacket"
 	item_path = /obj/item/clothing/suit/brownfurrich/public
+	stack = /obj/item/clothing/suit/brownfurrich/public
 
 /datum/loadout_item/suit/donator/whitefurredjacket
 	name = "Furred Jacket (White)"
 	item_path = /obj/item/clothing/suit/brownfurrich/white
+	stack = /obj/item/clothing/suit/brownfurrich/public
 
 /datum/loadout_item/suit/donator/creamfurredjacket
 	name = "Furred Jacket (Cream)"
 	item_path = /obj/item/clothing/suit/brownfurrich/cream
+	stack = /obj/item/clothing/suit/brownfurrich/public
 
 /datum/loadout_item/suit/donator/chokha //All-donators donator item for BlindPoet
 	name = "Iseurian Chokha"

@@ -49,7 +49,7 @@
 	var/required_season = null
 	/// Is the loadout item a mechanical item? If so, it will be blocked by 'allow_mechanical_loadout_items' under some circumstances
 	var/mechanical_item = FALSE
-	/// If the item won't appear when the ERP config is disabled
+	/// If the item won't appear when the ERP config or the player's own ERP switch is off
 	var/erp_item = FALSE
 	/// If the item goes into the special erp box
 	var/erp_box = FALSE
@@ -175,12 +175,14 @@
 
 /datum/loadout_item/to_ui_data()
 	var/list/formatted_item = ..()
-	formatted_item["ckey_whitelist"] = ckeywhitelist
-	formatted_item["restricted_roles"] = restricted_roles
-	formatted_item["blacklisted_roles"] = blacklisted_roles
-	formatted_item["species_whitelist"] = species_whitelist
-	formatted_item["donator_only"] = donator_only
-	formatted_item["nova_stars_only"] = nova_stars_only
+	if(ckeywhitelist)
+		formatted_item["ckey_whitelist"] = ckeywhitelist
+	if(donator_only)
+		formatted_item["donator_only"] = TRUE
+	if(nova_stars_only)
+		formatted_item["nova_stars_only"] = TRUE
+	if(erp_item)
+		formatted_item["erp_item"] = TRUE
 
 	return formatted_item
 

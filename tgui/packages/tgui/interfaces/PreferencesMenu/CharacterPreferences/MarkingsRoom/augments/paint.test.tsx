@@ -539,7 +539,7 @@ describe("the scan's controls with a flyout open", () => {
 
 /** The tooltip's name, or null when none shows. */
 const tip = () =>
-  document.querySelector('.AugStage__tip:not(.AugStage__tip--hidden)')
+  document.querySelector('.AugStage__tip:not([style*="visibility: hidden"])')
     ?.textContent ?? null;
 const focused = () =>
   document.activeElement?.getAttribute('aria-label')?.split(', ')[0];

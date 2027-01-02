@@ -1,0 +1,129 @@
+// THIS IS AN APHELION UI FILE
+// The selected part's settings, under the character.
+.AugStage .Visuals {
+  &__bar {
+    position: absolute;
+    top: 504px;
+    left: 40px;
+    right: 40px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 66px;
+    padding: 8px 12px;
+    background: var(--aug-recess);
+    border-block: 1px solid var(--aug-line);
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 104px;
+      margin: 0;
+      font: 18px/1 var(--vcr);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--aug-hot);
+    }
+
+    // What to do next, while there are no settings to show.
+    > span {
+      flex: 1;
+      text-align: center;
+    }
+
+    .Dropdown {
+      margin: 0;
+    }
+  }
+
+  &__field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: max-content;
+    min-height: 32px;
+    padding-left: 18px;
+    border-left: 1px solid var(--aug-line);
+
+    small {
+      font: 11px/12px var(--vcr);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--aug-muted);
+    }
+
+    small .Icon {
+      font-size: 9px;
+      color: var(--aug-link);
+    }
+
+    strong {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:hover small {
+      color: var(--aug-hot);
+    }
+
+    // The choice's name makes room for the other fields.
+    &.is-list {
+      min-width: 0;
+    }
+
+    > button {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    // A list's dice are on its button, where the others have theirs.
+    > button:not(:last-child) {
+      strong {
+        padding-left: 30px;
+        line-height: 24px;
+      }
+
+      + .Dropdown {
+        position: absolute;
+        margin-top: 16px;
+      }
+    }
+  }
+
+  // Clear of the drawer.
+  &__stage.is-open {
+    .Visuals__bar {
+      right: 262px;
+    }
+
+    .Visuals__field {
+      padding-left: 10px;
+    }
+  }
+
+  &__input {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+
+    &[inert] {
+      opacity: 0.4;
+    }
+  }
+
+  &__more {
+    margin-left: auto;
+    padding: 8px;
+    color: var(--aug-link);
+  }
+}

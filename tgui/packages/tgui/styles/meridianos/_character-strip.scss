@@ -1,0 +1,155 @@
+// THIS IS AN APHELION UI FILE
+.CharacterStrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  max-width: 900px;
+  margin-inline: auto;
+  height: 56px;
+  color: var(--aug-text);
+
+  &__side {
+    display: flex;
+    min-width: 0;
+    gap: 8px;
+    align-items: center;
+
+    &:last-child {
+      justify-content: flex-end;
+    }
+  }
+
+  &__face {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--aug-line-hi);
+    background: var(--aug-recess);
+    color: var(--aug-muted);
+
+    img {
+      position: absolute;
+      transform-origin: top left;
+      image-rendering: pixelated;
+    }
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--aug-line);
+    padding: 0;
+    color: var(--aug-muted);
+    font-size: 14px;
+    background: var(--aug-recess);
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      color: var(--aug-hot);
+      border-color: var(--aug-hot);
+      background:
+        linear-gradient(180deg, rgb(var(--aug-hot-rgb) / 0.16), transparent),
+        var(--aug-recess);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  &__species {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+    padding: 0 10px;
+    gap: 8px;
+    text-align: left;
+
+    > span {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 3px;
+    }
+
+    small {
+      color: var(--aug-muted);
+      font: 9px/1 var(--vcr);
+      letter-spacing: 0.16em;
+    }
+
+    strong {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font:
+        bold 12px/14px Verdana,
+        sans-serif;
+      color: var(--aug-text);
+    }
+  }
+
+  &__picker {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    height: 42px;
+
+    .CharacterStrip__button {
+      width: 30px;
+      height: 42px;
+    }
+
+    .Dropdown__input {
+      height: 42px;
+      border: 1px solid var(--aug-line);
+      border-inline: none;
+      padding: 0 34px 0 12px;
+      color: var(--aug-text);
+      background:
+        linear-gradient(180deg, rgb(var(--aug-hot-rgb) / 0.1), transparent 80%),
+        var(--aug-recess);
+      // The display font has no room for the tails of g, j, p, q and y.
+      font:
+        bold 15px/22px Verdana,
+        sans-serif;
+      text-overflow: ellipsis;
+
+      &::placeholder {
+        color: var(--aug-text);
+        opacity: 1;
+      }
+    }
+  }
+
+  &__count {
+    font: 11px/1 var(--vcr);
+    letter-spacing: 0.14em;
+    color: var(--aug-muted);
+    white-space: nowrap;
+
+    b {
+      font-weight: normal;
+      color: var(--aug-text);
+    }
+
+    small {
+      display: block;
+      margin-top: 5px;
+      font:
+        10px/12px Verdana,
+        sans-serif;
+      letter-spacing: 0;
+    }
+  }
+}

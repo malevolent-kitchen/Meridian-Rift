@@ -184,6 +184,11 @@
 
   Byond.parseJson = function (json) {
     try {
+      // @mod ADDITION START - The reviver visits every value in the message, so it's kept for the few that need it
+      if (json.indexOf('__number__') < 0) {
+        return JSON.parse(json);
+      }
+      // @mod ADDITION END
       return JSON.parse(json, byondJsonReviver);
     } catch (err) {
       throw new Error('JSON parsing error: ' + (err && err.message));

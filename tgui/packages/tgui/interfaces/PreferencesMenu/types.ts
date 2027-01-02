@@ -2,7 +2,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import type { sendAct } from '../../events/act';
 import type {
-  LoadoutCategory,
+  // LoadoutCategory, // @mod REMOVAL - The loadout page fetches its own file
   LoadoutList,
   typePath,
 } from './CharacterPreferences/loadout/base';
@@ -103,14 +103,8 @@ export type SpeciesFamily = {
 };
 // @mod ADDITION END
 // @mod ADDITION START - Drawn character preview
-/** The character preview every tab shows: the preview mob, facing each way, drawn side by side in one image. */
-export type CharacterPreviewDrawing = {
-  /** Numbers the drawing; any change to it comes as a new one. */
-  id: number;
-  /** The species it was drawn as, or null for a silicon job's preview. */
-  species: string | null;
-  /** The character slot it was drawn for. */
-  slot: number;
+/** The preview mob facing each way, drawn side by side in one image. */
+export type PreviewFrames = {
   /** The drawing, as a PNG data URL. */
   image: string;
   /** One frame's size in pixels; every facing is the same size. */
@@ -136,6 +130,11 @@ export type CharacterPreviewDrawing = {
    * from the frame's top. A source row of -1 leaves the run empty.
    */
   rows?: [number, number, number][];
+  /**
+   * The same runs for a taur, whose drawing has its limbs moved already and its
+   * lower body where it was.
+   */
+  drawn_rows?: [number, number, number][];
   /** The mob's transform (body size) about its tile's centre, y upwards: [a, b, c, d, e, f]. */
   transform?: [number, number, number, number, number, number];
   /**
@@ -146,7 +145,37 @@ export type CharacterPreviewDrawing = {
   animation?: CharacterPreviewAnimation;
 };
 
-/** A drawing's animation; see CharacterPreviewDrawing. */
+/** The character preview every tab shows. */
+export type CharacterPreviewDrawing = PreviewFrames & {
+  /** Numbers the drawing; any change to it comes as a new one. */
+  id: number;
+  /** The same for drawings that show the same. */
+  name?: string;
+  /** Numbers the character apart from its style in the list that's open. */
+  look?: number;
+  /** The species it was drawn as, or null for a silicon job's preview. */
+  species: string | null;
+  /** The character slot it was drawn for. */
+  slot: number;
+};
+
+/** The character trying styles of the open list on. */
+export type CharacterPreviewTried = {
+  /** The look it tried them on over. */
+  look: number;
+  preference: string;
+  looks: Record<string, PreviewFrames & { name: string }>;
+};
+
+/** The character's body again, part N of `parts` in rgb(N * 8, 255 - N * 8, 128). */
+export type CharacterPreviewParts = PreviewFrames & {
+  /** What the server knows it by, to not send the same one again. */
+  key: string;
+  /** Each by the preference that styles it, or `body` for bare skin. */
+  parts: string[];
+};
+
+/** A drawing's animation; see PreviewFrames. */
 export type CharacterPreviewAnimation = {
   /**
    * The patches, side by side and top aligned, as a PNG data URL; without
@@ -235,15 +264,15 @@ export type AugmentItem = {
   path: string | null;
   name: string;
   cost: number;
-  extra_info: string;
-  has_digi: BooleanLike;
-  allows_styles: BooleanLike;
-  allows_implants: BooleanLike;
+  extra_info?: string;
+  has_digi?: BooleanLike;
+  allows_styles?: BooleanLike;
+  allows_implants?: BooleanLike;
   uses_greyscale?: BooleanLike; // The limb takes the body's skin colour
   default_style?: string; // The brand style whose sprites are its own unstyled look
-  species_blacklist: Record<string, number> | null;
-  species_whitelist: Record<string, number> | null;
-  ckey_whitelist: string[] | null;
+  species_blacklist?: Record<string, number>;
+  species_whitelist?: Record<string, number>;
+  ckey_whitelist?: string[];
 };
 
 /** Where a newly worn marking takes its colour from: a /datum/body_marking's color_mode, one of the MARKING_COLOR_* defines */
@@ -328,7 +357,7 @@ export type QuirkInfo = {
   max_positive_quirks: number;
   quirk_info: Record<string, Quirk>;
   quirk_blacklist: string[][];
-  points_enabled: boolean;
+  points_enabled: BooleanLike; // @mod WAS: points_enabled: boolean;
 };
 
 export type Personality = {
@@ -372,15 +401,29 @@ export enum PrefsWindow {
   Keybindings = 2,
 }
 
-export type CharacterPreferencesData = {
+// @mod ADDITION START - Randomization comes as what the character changed of its defaults
+/** Empty lists arrive as []. A job only humans can have can also turn the species' off. */
+export type CharacterRandomization =
+  | {
+      randomization: Partial<Record<string, RandomSetting | 0>> | [];
+      randomization_overrides?: never;
+    }
+  | {
+      randomization?: never;
+      randomization_overrides: Partial<Record<string, RandomSetting>> | [];
+    };
+
+// @mod ADDITION END
+export type CharacterPreferencesData = CharacterRandomization & { // @mod WAS: export type CharacterPreferencesData = {
   clothing: Record<string, string>;
-  features: Record<string, string>;
+  features?: Record<string, string>; // @mod WAS: features: Record<string, string>;
   game_preferences: Record<string, unknown>;
   non_contextual: {
     random_body: RandomSetting;
     [otherKey: string]: unknown;
   };
   secondary_features: Record<string, unknown>;
+  spare_colours?: Record<string, string[]>; // @mod ADDITION - The colours saved for parts that are off
   supplemental_features: Record<string, unknown>;
   manually_rendered_features: Record<string, string>;
 
@@ -398,7 +441,7 @@ export type CharacterPreferencesData = {
     background_state: string; // @mod ADDITION - Swappable character editor backgrounds
   };
 
-  randomization: Record<string, RandomSetting>;
+  // randomization: Record<string, RandomSetting>; // @mod REMOVAL
 };
 
 export type PreferencesMenuData = {
@@ -422,6 +465,8 @@ export type PreferencesMenuData = {
 
   // @mod ADDITION START
   allow_custom_sprite_editing?: BooleanLike;
+  /** The setting a link in chat goes to, by its savefile key, until the page is there. */
+  show_setting?: string | null;
   custom_marking_zones?: string[];
   /**
    * The character preview every tab shows, once drawn. It comes in updates of
@@ -430,6 +475,18 @@ export type PreferencesMenuData = {
   character_preview?: CharacterPreviewDrawing;
   /** A newer drawing of the character preview is on its way. */
   character_preview_pending?: BooleanLike;
+  character_preview_tried?: CharacterPreviewTried;
+  character_preview_parts?: CharacterPreviewParts;
+  /** The drawing those are the parts of. */
+  character_preview_parts_for?: number;
+  /**
+   * The character from the front and behind, with nothing on and without the
+   * parts players can hide, for the drawing `id`. `skin` is their chest's
+   * colour.
+   */
+  censored_character?: PreviewFrames & { id: number; skin: string };
+  /** The typing bubble the character's organs give them, for one without a pick. */
+  species_bubble?: string;
   /** How much, in percent, of each language only understood the character follows, by name. */
   language_understanding?: Record<string, number>;
   /** A line in each language only understood, as the character would hear it, by name. */
@@ -437,6 +494,8 @@ export type PreferencesMenuData = {
   preview_options: string[];
   preview_selection: string;
 
+  /** How far things that glow shine in the game, as the player set it. */
+  emissive_bloom?: number;
   erp_pref: BooleanLike;
   erp_belly_pref: BooleanLike;
 
@@ -474,6 +533,7 @@ export type PreferencesMenuData = {
   ckey: string;
   is_donator: BooleanLike;
   is_nova_star: BooleanLike;
+  nova_star_restrictions: BooleanLike;
 
   // @mod ADDITION END
   keybindings: Record<string, string[]>;
@@ -509,11 +569,13 @@ export type ServerData = {
     personality_incompatibilities: Record<string, string[]>;
   };
   random: {
-    randomizable: string[];
+    defaults: Partial<Record<string, RandomSetting>>; // @mod WAS: randomizable: string[];
   };
+  /* // @mod REMOVAL START - The loadout page fetches its own file
   loadout: {
     loadout_tabs: LoadoutCategory[];
   };
+  */ // @mod REMOVAL END
   species: Record<string, Species>;
   // @mod ADDITION START
   species_families: SpeciesFamily[];
@@ -529,6 +591,10 @@ export type ServerData = {
     max_markings: number;
   };
   augment_paint?: AugmentPaintServerData;
+  /** A stock chassis of each cyborg model, by the model's name. */
+  cyborg_character?: {
+    chassis: Record<string, { icon: string; icon_state: string }>;
+  };
   // @mod ADDITION END
   [otherKey: string]: unknown;
 };

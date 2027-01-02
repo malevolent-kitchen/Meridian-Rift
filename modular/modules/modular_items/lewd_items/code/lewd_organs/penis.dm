@@ -134,7 +134,9 @@
 	// Swap the active datum BEFORE the base proc computes/stamps the suffix,
 	// so the suffix and the datum can never describe different sprites.
 	var/datum/bodypart_overlay/mutant/genital/penis/our_overlay = bodypart_overlay
-	our_overlay?.set_sheathed(is_sheathed())
+	if(our_overlay)
+		our_overlay.set_sheathed(is_sheathed())
+		our_overlay.erect = aroused == AROUSAL_FULL && !uses_taur_mode()
 	return ..()
 
 /obj/item/organ/genital/penis/on_mob_insert(mob/living/carbon/organ_owner, special, movement_flags)

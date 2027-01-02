@@ -28,16 +28,18 @@ import {
   TILE,
 } from '../../CharacterPreview/drawing';
 import { PreviewLightKey } from '../../CharacterPreview/lights';
+import { PartHalo } from '../../CharacterPreview/parts';
 import { turnPreview } from '../../CharacterPreview/turn';
 import type { MarkingsRoomData } from '../data';
 import { facingImage } from '../facing';
 import {
   augmentRegions,
   type FrameRegions,
+  frameGeometry,
   frameRegionsOf,
-  regionAt,
   regionsMask,
   regionsOutline,
+  regionUnder,
 } from '../regions';
 import { useBrandSpritesWhenIdle } from './brands';
 import {
@@ -179,7 +181,7 @@ type Option = {
   key: string;
   name: string;
   cost: number;
-  info: string;
+  info?: string;
   item: AugmentItem | null;
   /** Its tags: words, or an icon named by its text. */
   tags: { text: string; className?: string; icon?: string }[];
@@ -1076,25 +1078,13 @@ const StageView = memo(function StageView(props: {
   const activePart = !internals && active ? partBySlot[active] : undefined;
   const pickerPart = !internals && openSlot ? partBySlot[openSlot] : undefined;
 
-  const zoneAt = (clientX: number, clientY: number) => {
-    const frame = placed?.frame;
-    const map = placed?.regions;
-    if (!frame || !map || !placed) {
-      return undefined;
-    }
-    const box = frame.getBoundingClientRect();
-    if (!box.width || !box.height) {
-      return undefined;
-    }
-    const { width, height } = placed.view.shown.preview;
-    return regionAt(
-      map,
-      ((clientX - box.left) / box.width) * width,
-      ((clientY - box.top) / box.height) * height,
-    );
-  };
   const partAt = (clientX: number, clientY: number) => {
-    const zone = zoneAt(clientX, clientY);
+    const zone = regionUnder(
+      placed?.regions,
+      placed?.frame ?? null,
+      clientX,
+      clientY,
+    );
     return zone
       ? parts.find((part) => part.socket.zones.includes(zone))
       : undefined;
@@ -1191,11 +1181,7 @@ function StageOverlay(props: {
   // The regions that fit the drawing: the server's for it, or, until they
   // come, the last ones while the frame keeps its geometry, as the mirror
   // holds its map; so a redraw moves nothing on the body for the round trip.
-  const geometry = useMemo(
-    () =>
-      `${preview.width} ${preview.height} ${preview.x} ${preview.y} ${JSON.stringify(preview.rows ?? null)}`,
-    [preview],
-  );
+  const geometry = useMemo(() => frameGeometry(preview), [preview]);
   const fitted = useRef<string | null>(null);
   const confirmed = !!regions && regionsFor === preview.id;
   const fits = confirmed || fitted.current === geometry;
@@ -1214,16 +1200,17 @@ function StageOverlay(props: {
   }, [preview.id, dir, scale, x, y, map]);
 
   const style = previewFrameStyle(preview, scale, x, y);
-  const masked = (zones: string[] | null) => {
-    const url = map && zones?.length ? regionsMask(map, zones) : undefined;
-    return url
-      ? { ...style, maskImage: `url(${url})`, WebkitMaskImage: `url(${url})` }
+  const maskOf = (zones: string[] | null) =>
+    map && zones?.length ? regionsMask(map, zones) : undefined;
+  const masked = (mask: string | undefined) =>
+    mask
+      ? { ...style, maskImage: `url(${mask})`, WebkitMaskImage: `url(${mask})` }
       : null;
-  };
   // A finish tried on shows as it is, unlit.
-  const litStyle = internals || finishTry ? null : masked(lit);
-  const peekStyle = internals ? null : masked(peek);
-  const installedStyle = installed ? masked(installed.zones) : null;
+  const litMask = internals || finishTry ? undefined : maskOf(lit);
+  const litStyle = masked(litMask);
+  const peekStyle = internals ? null : masked(maskOf(peek));
+  const installedStyle = installed ? masked(maskOf(installed.zones)) : null;
   const facing =
     internals && image ? facingImage(image, preview, dir) : undefined;
   // The visible augments' own pixels (their eyes, an implant's overlay), which
@@ -1306,7 +1293,7 @@ function StageOverlay(props: {
           style={peekStyle}
         />
       )}
-      {!!litStyle && (
+      {!!litMask && !!litStyle && (
         <Fragment key={`lit ${lit?.join()}`}>
           <span
             className="AugStage__lit AugStage__lit--tint"
@@ -1318,23 +1305,7 @@ function StageOverlay(props: {
             data-preview-pan=""
             style={litStyle}
           />
-          <span
-            className="AugStage__halo"
-            data-preview-pan=""
-            style={{
-              ...style,
-              maskImage: `linear-gradient(#000 0 0), ${litStyle.maskImage}`,
-              WebkitMaskImage: `linear-gradient(#000 0 0), ${litStyle.maskImage}`,
-            }}
-          >
-            <span
-              className="AugStage__haloZone"
-              style={{
-                maskImage: litStyle.maskImage,
-                WebkitMaskImage: litStyle.maskImage,
-              }}
-            />
-          </span>
+          <PartHalo mask={litMask} style={style} />
         </Fragment>
       )}
       {!!installedStyle && (

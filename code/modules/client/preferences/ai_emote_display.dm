@@ -20,7 +20,7 @@
 		return uni_icon('icons/obj/machines/status_display.dmi', GLOB.ai_status_display_all_options[value])
 
 /datum/preference/choiced/ai_emote_display/is_accessible(datum/preferences/preferences)
-	return ..() && highest_priority_job_is(preferences, /datum/job/ai)
+	return ..() // @mod WAS - The Silicon page always has it: return ..() && highest_priority_job_is(preferences, /datum/job/ai)
 
 /datum/preference/choiced/ai_emote_display/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return

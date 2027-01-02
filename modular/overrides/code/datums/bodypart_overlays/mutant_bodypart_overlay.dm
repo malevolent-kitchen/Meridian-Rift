@@ -51,6 +51,8 @@
 	for(var/image in images)
 		.[image] = image_flags
 	add_emissives(., images, limb, layer_index)
+	if(custom_paint)
+		add_custom_paint(., images, limb, layer_index, image_flags)
 	dirt_shape_overlay(., limb, layer_index)
 
 
@@ -109,6 +111,9 @@
 	if(emissive_eligibility_by_color_index)
 		for(var/emissive_boolean in emissive_eligibility_by_color_index)
 			. += emissive_boolean
+
+	if(custom_paint)
+		. += custom_paint_key(limb)
 
 	dirt_shape_render_key(., limb)
 	return .

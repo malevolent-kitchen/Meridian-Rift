@@ -347,18 +347,19 @@ ADMIN_VERB(toggle_lobby_transparency, R_ADMIN, "Toggle Lobby Transparency", "Tog
 		return TRUE
 	// @mod ADDITION END
 
-	player.play_lobby_button_sound() // @mod ADDITION - LOBBY_MENU_REWORK
+	// @mod ADDITION START - LOBBY_MENU_REWORK
+	player.play_lobby_button_sound()
+	if(nsfw_notice_stops(payload))
+		return TRUE
+	// @mod ADDITION END
 	switch(action)
 		if("ready_toggle")
 			// @mod ADDITION START - LOBBY_MENU_REWORK
 			if(SSticker && SSticker.current_state > GAME_STATE_PREGAME)
 				to_chat(player, span_notice("It's too late for that, the round is already starting!"))
 				return TRUE
-			if(player.ready == PLAYER_NOT_READY && CONFIG_GET(flag/min_flavor_text) && !is_admin(client))
-				var/flavor_length = length_char(client?.prefs?.read_preference(/datum/preference/text/flavor_text))
-				if(flavor_length < CONFIG_GET(number/flavor_text_character_requirement))
-					to_chat(player, span_notice("You need at least [CONFIG_GET(number/flavor_text_character_requirement)] characters of flavor text to ready up for the round. You have [flavor_length] characters."))
-					return TRUE
+			if(player.ready == PLAYER_NOT_READY && !is_admin(client) && client.prefs.flavor_text_stops(player))
+				return TRUE
 			// @mod ADDITION END
 			if(player.ready == PLAYER_NOT_READY)
 				player.auto_deadmin_on_ready_or_latejoin()

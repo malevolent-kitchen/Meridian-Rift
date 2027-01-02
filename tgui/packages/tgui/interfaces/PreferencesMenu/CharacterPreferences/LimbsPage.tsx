@@ -555,7 +555,7 @@ const AddMarking = (props: {
             content={
               <ChoicedSelection
                 name="marking"
-                catalog={{ icons }}
+                icons={icons}
                 selected=""
                 options={options}
                 previewArea={MARKING_PREVIEW_AREAS[body_zone]}
@@ -1126,7 +1126,7 @@ const PreviewSection = () => (
   <Section fill title="Character Preview" align="center">
     <Stack vertical fill>
       <Stack.Item grow align="center">
-        <CharacterPreview height="100%" width="280px" motif="scanner" />
+        <CharacterPreview height="100%" width="280px" />
       </Stack.Item>
       <Stack.Divider />
       <Stack.Item align="center">
@@ -1138,17 +1138,13 @@ const PreviewSection = () => (
 
 // Root page
 
-export enum AugmentsTab {
+enum AugmentsTab {
   Markings = 0,
   BodyParts = 1,
   InternalImplants = 2,
 }
 
-export const LimbsPage = ({
-  onTabChange,
-}: {
-  onTabChange?: (tab: AugmentsTab) => void;
-}) => {
+export const LimbsPage = () => {
   const { data, act } = useBackend<PreferencesMenuData>();
   const server_data = useServerPrefs()?.limbs_and_markings;
   const paintData = useServerPrefs()?.augment_paint;
@@ -1157,11 +1153,6 @@ export const LimbsPage = ({
   const hasWarnedRef = useRef(false);
   // The theme's fixed room, with the markings in its mirror, once that theme's room is built; the rest keep the columns.
   const roomTheme = useRoomTheme();
-
-  const handleTab = (next: AugmentsTab) => {
-    setTab(next);
-    onTabChange?.(next);
-  };
 
   // Resets the preset warning when a marking is manually changed (e.g. not using the preset dropdown)
   const actAndResetPresetWarning = (
@@ -1504,7 +1495,7 @@ export const LimbsPage = ({
             theme={roomTheme}
             mode={markings ? 'markings' : 'augments'}
             onMode={(mode) =>
-              handleTab(
+              setTab(
                 mode === 'markings'
                   ? AugmentsTab.Markings
                   : AugmentsTab.BodyParts,
@@ -1517,7 +1508,7 @@ export const LimbsPage = ({
                 <AugmentsLayers
                   internals={tab === AugmentsTab.InternalImplants}
                   onInternals={(internals) =>
-                    handleTab(
+                    setTab(
                       internals
                         ? AugmentsTab.InternalImplants
                         : AugmentsTab.BodyParts,
@@ -1558,7 +1549,7 @@ export const LimbsPage = ({
             <Stack.Item grow>
               <Button
                 selected={tab === AugmentsTab.Markings}
-                onClick={() => handleTab(AugmentsTab.Markings)}
+                onClick={() => setTab(AugmentsTab.Markings)}
                 fluid
                 align="center"
                 fontSize="14px"
@@ -1569,7 +1560,7 @@ export const LimbsPage = ({
             <Stack.Item grow>
               <Button
                 selected={tab === AugmentsTab.BodyParts}
-                onClick={() => handleTab(AugmentsTab.BodyParts)}
+                onClick={() => setTab(AugmentsTab.BodyParts)}
                 fluid
                 align="center"
                 fontSize="14px"
@@ -1580,7 +1571,7 @@ export const LimbsPage = ({
             <Stack.Item grow>
               <Button
                 selected={tab === AugmentsTab.InternalImplants}
-                onClick={() => handleTab(AugmentsTab.InternalImplants)}
+                onClick={() => setTab(AugmentsTab.InternalImplants)}
                 fluid
                 align="center"
                 fontSize="14px"

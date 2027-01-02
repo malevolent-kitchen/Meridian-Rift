@@ -26,13 +26,15 @@ GLOBAL_LIST_INIT(markings_room_paints, list(
 		"markings_room_regions" = PROC_REF(send_regions),
 		"surprise_markings" = PROC_REF(surprise_markings),
 	)
+	/// The mutant colours the page has, run together.
+	var/fur_on_page
 
 /datum/preference_middleware/markings_room/get_ui_assets()
 	return list(get_asset_datum(/datum/asset/simple/markings_room))
 
 /**
  * The colour each marking with one of its own starts in, by name. Every other marking follows one of the character's
- * mutant colours, which get_ui_data() sends.
+ * mutant colours, which add_preview_answer() sends.
  */
 /datum/preference_middleware/markings_room/get_constant_data()
 	var/list/defaults = list()
@@ -47,9 +49,12 @@ GLOBAL_LIST_INIT(markings_room_paints, list(
 
 /datum/preference_middleware/markings_room/get_ui_data(mob/user)
 	preferences.load_custom_sprites()
-	// Each custom drawing as it is saved, every view of it, for the cards' thumbnails and the mirror's highlight.
+	// Each custom drawing as it is saved, every view of it, for the cards' thumbnails and the mirror's highlight. Body
+	// parts have no card, and the mirror's map leaves them out.
 	var/list/views
 	for(var/zone, drawing in preferences.custom_limb_markings)
+		if(custom_marking_part_zone(zone))
+			continue
 		var/list/dirs = list()
 		for(var/facing, direction in GLOB.character_preview_facings)
 			dirs[facing] = drawing["dirs"]?["[direction]"]
@@ -59,12 +64,21 @@ GLOBAL_LIST_INIT(markings_room_paints, list(
 			"dirs" = dirs,
 		))
 	return list(
-		"marking_fur_colors" = marking_fur_colors(preferences.character_preview_view?.body?.dna?.features),
 		"custom_marking_views" = views,
 		// The station's clock as the round's: Electra's mirror shows it. The page ticks it on from each update, which
 		// sets it right again, so it goes with every one rather than once.
 		"markings_room_clock" = STATION_TIME_PASSED(),
 	)
+
+/// Adds the body's mutant colours, with a new drawing and when they change without one. get_ui_data() comes before the
+/// body is rebuilt, so there they'd be a change behind.
+/datum/preference_middleware/markings_room/add_preview_answer(list/update)
+	var/list/fur = marking_fur_colors(preferences.character_preview_view?.body?.dna?.features)
+	var/fur_key = fur?.Join()
+	if(fur_key == fur_on_page && !update["character_preview"])
+		return
+	fur_on_page = fur_key
+	update["marking_fur_colors"] = fur
 
 /// The engine's record, for Hephaestus's tag: it holds all round, so it goes once a window.
 /datum/preference_middleware/markings_room/get_ui_static_data(mob/user)
@@ -102,7 +116,7 @@ GLOBAL_LIST_INIT(markings_room_paints, list(
 		return FALSE
 	var/list/zones = custom_sprite_present_regions(body)
 	// A taur organ widens the canvas, as the editor's does.
-	var/width = custom_sprite_taur_overlay(body) ? CUSTOM_SPRITE_TAUR_WIDTH : 32
+	var/width = custom_sprite_preview_width(body)
 	var/list/region_map = custom_sprite_region_map(body, zones, width)
 	var/list/rows = list()
 	for(var/facing, direction in GLOB.character_preview_facings)

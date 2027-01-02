@@ -23,6 +23,8 @@ GLOBAL_LIST_EMPTY(custom_sprite_limb_icons)
 
 /// Where the editors' pictures are drawn. tmp/ is cleared every round.
 #define CUSTOM_SPRITE_PICTURE_DIR "tmp/custom_sprite_pictures/"
+/// How many letters of recipes count as a character preview's drawing; see iconforge_drawn(). iconforge keeps up to 2 bytes for each.
+#define CUSTOM_SPRITE_DRAWING_LETTERS 60000
 
 /// The editors' views as custom_sprite_view_recipes() draws them, in GLOB.cardinals order, which their pictures are published in.
 GLOBAL_LIST_INIT(custom_sprite_view_facings, list("1" = NORTH, "2" = SOUTH, "4" = EAST, "8" = WEST))
@@ -56,20 +58,34 @@ GLOBAL_LIST_INIT(custom_sprite_view_facings, list("1" = NORTH, "2" = SOUTH, "4" 
 	if(!kept)
 		name = "picture[++drawn]"
 	for(var/view, recipe in recipes)
-		var/result = rustg_iconforge_generate(CUSTOM_SPRITE_PICTURE_DIR, "[name]_[view]", "{\"[view]\":[recipe]}", FALSE, FALSE, TRUE)
-		// iconforge keeps about 28 KB of each picture until it lets go, a tenth of a character preview's drawing.
-		iconforge_drawn(0.1)
-		var/list/output = findtext(result, "{", 1, 2) ? json_decode(result) : null
-		var/list/sizes = output?["sizes"]
-		if(length(sizes) != 1)
-			stack_trace("A custom sprite picture couldn't be drawn: [output?["error"] || result]")
+		var/path = custom_sprite_draw_file("[name]_[view]", "{\"[view]\":[recipe]}")
+		if(!path)
 			continue
-		if(output["error"])
-			log_asset("Custom sprite picture: [output["error"]]")
-		var/path = custom_sprite_picture_path(name, view, sizes[1])
 		.[view] = publish ? publish.Invoke(path) : custom_sprite_picture_url(path)
 		if(!kept)
 			fdel(path)
+
+/**
+ * Has iconforge draw pictures of one size into one file.
+ *
+ * Arguments:
+ * - name: The file's name, without the size and the ending it gets.
+ * - pictures: Each picture's name and recipe, as json.
+ * - dmi: Whether it's an icon file other recipes take the pictures from, rather than a PNG.
+ *
+ * Returns the file's path, or null when it couldn't be drawn.
+ */
+/proc/custom_sprite_draw_file(name, pictures, dmi = FALSE)
+	var/result = rustg_iconforge_generate(CUSTOM_SPRITE_PICTURE_DIR, name, pictures, FALSE, dmi, TRUE)
+	iconforge_drawn(length(pictures) / CUSTOM_SPRITE_DRAWING_LETTERS)
+	var/list/output = findtext(result, "{", 1, 2) ? json_decode(result) : null
+	var/list/sizes = output?["sizes"]
+	if(length(sizes) != 1)
+		stack_trace("A custom sprite picture couldn't be drawn: [output?["error"] || result]")
+		return null
+	if(output["error"])
+		log_asset("Custom sprite picture: [output["error"]]")
+	return "[CUSTOM_SPRITE_PICTURE_DIR][name]_[sizes[1]].[dmi ? "dmi" : "png"]"
 
 /// Where custom_sprite_draw_recipes() keeps the picture of one view drawn under a name; `size` is "[width]x[height]".
 /proc/custom_sprite_picture_path(name, view, size)
@@ -92,6 +108,7 @@ GLOBAL_LIST_INIT(custom_sprite_view_facings, list("1" = NORTH, "2" = SOUTH, "4" 
 	return icon(file(path))
 
 #undef CUSTOM_SPRITE_PICTURE_DIR
+#undef CUSTOM_SPRITE_DRAWING_LETTERS
 
 /**
  * Where a body's hair, and custom hair painted over it, are drawn from the tile, as list(x, z) pixels.
@@ -429,12 +446,13 @@ GLOBAL_LIST_INIT(custom_sprite_view_facings, list("1" = NORTH, "2" = SOUTH, "4" 
 /proc/custom_sprite_mask_bounds(list/mask, width = 32)
 	. = list()
 	for(var/direction, rows in mask)
-		var/list/box = list(width, 32, -1, -1)
-		for(var/y in 1 to length(rows))
+		var/height = length(rows)
+		var/list/box = list(width, height, -1, -1)
+		for(var/y in 1 to height)
 			var/first = findtext(rows[y], "1")
 			if(first)
 				box = list(min(box[1], first - 1), min(box[2], y - 1), max(box[3], findlasttext(rows[y], "1") - 1), y - 1)
-		.[direction] = box[3] < 0 ? null : list(max(0, box[1] - 1), max(0, box[2] - 1), min(width - 1, box[3] + 1), min(31, box[4] + 1))
+		.[direction] = box[3] < 0 ? null : list(max(0, box[1] - 1), max(0, box[2] - 1), min(width - 1, box[3] + 1), min(height - 1, box[4] + 1))
 
 /**
  * What custom_sprite_body_draw_mask() draws a zone's silhouette from, as text: the canvas, the zone, and the icons and
@@ -476,56 +494,82 @@ GLOBAL_LIST_INIT(custom_sprite_view_facings, list("1" = NORTH, "2" = SOUTH, "4" 
 			var/list/row = list()
 			for(var/x in 0 to width - 1)
 				var/pixel = source.GetPixel(x + 1, 32 - y, "", direction)
-				row += pixel ? (ids ? (ids[LOWER_TEXT(copytext(pixel, 1, 8))] || custom_sprite_region_fallback(ordered, x, y, direction)) : "1") : "0"
+				row += pixel ? (ids ? (ids[LOWER_TEXT(copytext(pixel, 1, 8))] || "[custom_sprite_region_fallback(ordered, x, y, direction)?[2] || 0]") : "1") : "0"
 			rows += jointext(row, "")
 		.["[direction]"] = rows
 
 /**
- * One view of the cover looks as rows of marks: "0" where nothing covers, else the mark of the
- * topmost look (custom_sprite_cover_char(N) for looks[N]). Only images drawn after `above_layer`
- * count, so the same looks serve body paint and hand paint. `bounds` (0-based, inclusive x0, y0,
- * x1, y1) limits the pixel reads to the drawable box; outside it is clear. With `cache_key` (from
- * custom_sprite_cover_looks), the same look reuses its rows across rebuilds and editors.
+ * One view of the cover looks as rows of marks: "0" where nothing covers the canvas's paint, else the
+ * mark of the topmost look that does (custom_sprite_index_char(N) for looks[N]). Each pixel is judged
+ * against the layer its own region's paint draws on, so a horn over a snout covers the snout's paint
+ * and not the paint of anything over it. On that layer itself, a look covers the parts drawn before it.
+ * Pixels no region owns stay clear.
+ *
+ * Arguments:
+ * - looks: From custom_sprite_cover_looks(), lowest first.
+ * - direction: The view.
+ * - body_map: The canvas's custom_sprite_body_map().
+ * - cache_key: From custom_sprite_cover_looks(), so the same looks reuse their rows across rebuilds and editors.
+ * - bounds: 0-based, inclusive x0, y0, x1, y1: the drawable box pixel reads keep to. Outside it is clear.
  */
-/proc/custom_sprite_cover_rows(list/looks, direction, width = 32, above_layer = -BODYPARTS_LAYER, cache_key, list/bounds)
-	// Bounded cache of flattened cover rows, keyed by the looks that made them.
+/proc/custom_sprite_cover_rows(list/looks, direction, datum/custom_sprite_body_map/body_map, cache_key, list/bounds)
+	// Bounded cache of flattened cover rows, keyed by the looks that made them and the map they cover.
 	var/static/list/cover_masks = list()
-	var/key = cache_key ? "[cache_key]|[above_layer]|[direction]|[width]|[json_encode(bounds)]" : null
+	var/key = cache_key ? "[cache_key]|[body_map.key]|[direction]|[json_encode(bounds)]" : null
 	if(key && cover_masks[key])
 		return cover_masks[key]
-	var/list/box = bounds || list(0, 0, width - 1, 31)
-	var/list/grid = list()
-	for(var/y in 1 to 32)
-		var/list/row = list()
-		for(var/x in 1 to width)
-			row += "0"
-		grid += list(row)
-	// Stamp each look from the lowest up, so the last mark on a pixel names the part on top.
-	for(var/index in 1 to length(looks))
-		var/list/look = looks[index]
-		var/mutable_appearance/cover = new
-		for(var/mutable_appearance/image as anything in look["images"])
-			if(image.layer > above_layer)
-				cover.overlays += image
-		if(!length(cover.overlays))
-			continue
-		// Nothing to flatten comes back as no icon at all.
-		var/icon/flat = custom_sprite_flat_icon(cover, text2num(direction), width)
-		if(!flat)
-			continue
-		var/mark = custom_sprite_cover_char(index)
-		for(var/y in box[2] to box[4])
-			var/list/row = grid[y + 1]
-			for(var/x in box[1] to box[3])
-				if(flat.GetPixel(x + 1, 32 - y))
-					row[x + 1] = mark
+	var/width = body_map.width
+	var/height = body_map.height
+	var/list/layers = body_map.layers
+	var/list/depth_rows = body_map.depths[direction]
+	var/list/box = bounds || list(0, 0, width - 1, height - 1)
+	var/list/marks = list()
+	marks.len = width * height
+	// Every owned pixel's column, row and layer number, so nothing else is read.
+	var/list/owned = list()
+	for(var/y in box[2] to box[4])
+		var/depth_row = depth_rows[y + 1]
+		for(var/x in box[1] to box[3])
+			var/depth = text2num(copytext(depth_row, x + 1, x + 2), 36)
+			if(depth)
+				owned += list(x, y, depth)
+	// From the lowest paint up, and each look from the lowest up, so the last mark on a pixel names the look on top.
+	for(var/level in 1 to length(layers))
+		var/layer = layers[level]
+		var/next_layer = level < length(layers) ? layers[level + 1] : INFINITY
+		for(var/index in 1 to length(looks))
+			var/list/look = looks[index]
+			var/mark = custom_sprite_index_char(index)
+			var/list/over = look["over"]
+			// First what it draws on this layer, over the parts drawn before it, then what it draws above.
+			for(var/same_layer in length(over) ? list(TRUE, FALSE) : list(FALSE))
+				var/mutable_appearance/cover
+				for(var/mutable_appearance/image as anything in look["images"])
+					if(same_layer ? image.layer == layer : (image.layer > layer && image.layer <= next_layer))
+						cover ||= new
+						cover.overlays += image
+				// Nothing to flatten comes back as no icon at all.
+				var/icon/flat = cover && custom_sprite_flat_icon(cover, text2num(direction), width, height)
+				if(!flat)
+					continue
+				for(var/position in 1 to length(owned) step 3)
+					var/x = owned[position]
+					var/y = owned[position + 1]
+					var/depth = owned[position + 2]
+					if(same_layer ? (depth != level || !(custom_sprite_region_owner(body_map.regions[direction], body_map.zones, x, y) in over)) : depth > level)
+						continue
+					if(flat.GetPixel(x + 1, height - y))
+						marks[y * width + x + 1] = mark
 	var/list/rows = list()
-	for(var/list/row as anything in grid)
+	for(var/y in 0 to height - 1)
+		var/list/row = marks.Copy(y * width + 1, (y + 1) * width + 1)
+		for(var/x in 1 to width)
+			row[x] ||= "0"
 		rows += jointext(row, "")
 	return key ? custom_sprite_cache_put(cover_masks, key, rows) : rows
 
-/// The mark that names looks[index] in cover rows: 1 to 9, then a to z.
-/proc/custom_sprite_cover_char(index)
+/// The character that names item N of a list in row strings, such as a look in cover rows or a region in a body map: 1 to 9, then a to z.
+/proc/custom_sprite_index_char(index)
 	return copytext("123456789abcdefghijklmnopqrstuvwxyz", index, index + 1)
 
 /// The looks' labels in mark order, for the window's tooltip.
@@ -551,9 +595,5 @@ GLOBAL_LIST_INIT(custom_sprite_view_facings, list("1" = NORTH, "2" = SOUTH, "4" 
 		var/icon/wide = icon(tile)
 		wide.Crop(1, 1, CUSTOM_SPRITE_TAUR_WIDTH, 32)
 		wide.Blend(tile, ICON_OVERLAY, 33, 1)
-		// The tall hair canvas continues the tile upward.
-		var/icon/tall = icon(tile)
-		tall.Crop(1, 1, 32, CUSTOM_SPRITE_TALL_HEIGHT)
-		tall.Blend(tile, ICON_OVERLAY, 1, 33)
-		tiles += list(list("name" = name, "url" = "data:image/png;base64,[icon2base64(tile)]", "wideUrl" = "data:image/png;base64,[icon2base64(wide)]", "tallUrl" = "data:image/png;base64,[icon2base64(tall)]"))
+		tiles += list(list("name" = name, "url" = "data:image/png;base64,[icon2base64(tile)]", "wideUrl" = "data:image/png;base64,[icon2base64(wide)]"))
 	return tiles

@@ -1,9 +1,7 @@
 // THIS IS AN APHELION UI FILE
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
-  type CSSProperties,
   Fragment,
-  memo,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -12,7 +10,6 @@ import {
   useState,
 } from 'react';
 import { useBackend } from 'tgui/backend';
-import { classes } from 'tgui-core/react';
 
 import { DiagnosticLoader } from '../../../common/DiagnosticLoader';
 import { bloomSize, LIGHTS_OFF_SHADE } from '../../../common/LightsOff';
@@ -29,31 +26,23 @@ import {
   zoomedScale,
 } from './drawing';
 import { usePreviewGestures } from './gestures';
-import { PreviewLightKey, previewLightsOffAtom } from './lights';
+import { previewLightsOffAtom } from './lights';
 import { createPreviewPan, type PreviewPan } from './pan';
+import { useTriedLook } from './tryOn';
 import { previewFacing, previewTurnAtom, turnPreviewBy } from './turn';
 
 /**
- * What a tab shows the character for, which the preview's frame marks with a
- * small motif: a portrait's corners (Character), a fitting mirror's glass and
- * clips (Loadout), or a scanner's rule along the character's tile (Augments+).
- * The club mirror (Augments+ Markings, see MarkingsRoom) frames the glass
- * itself, so its motif draws no frame at all, and neither does the augments
- * stage's scan chamber (MarkingsRoom/augments).
+ * What a tab shows the character in: a plain portrait on the chosen
+ * background, the club mirror (Augments+ Markings, see MarkingsRoom), or the
+ * augments stage's scan chamber (MarkingsRoom/augments).
  */
-export type PreviewMotif =
-  | 'portrait'
-  | 'mirror'
-  | 'scanner'
-  | 'club'
-  | 'chamber';
+export type PreviewMotif = 'portrait' | 'club' | 'chamber';
 
 type Props = {
   /** The box's CSS size. It fills it. */
-  width?: string;
+  width: string;
   height: string;
-  className?: string;
-  /** What the tab shows the character for. A portrait unless it says. */
+  /** What the tab shows the character in. A portrait unless it says. */
   motif?: PreviewMotif;
   /** The largest scale the fit may take, in place of a tile filling the box's shorter side. */
   maxScale?: number;
@@ -65,15 +54,8 @@ type Props = {
   overlay?: (view: PreviewView) => ReactNode;
   /** A press on the preview let go before it dragged, where it went down, in page pixels. */
   onTap?: (x: number, y: number) => void;
-  /**
-   * The lights switch as a key on the frame, at the foot of the portrait or
-   * the mirror's glass, in place of a button among the tab's controls.
-   */
-  lightKey?: boolean;
-  /** In front of the frame, such as what is stuck on a mirror's glass. Panned with the character when marked `data-preview-pan`. */
+  /** In front of the character, such as what is stuck on a mirror's glass. Panned with the character when marked `data-preview-pan`. */
   children?: ReactNode;
-  /** Lit whatever the tabs' lights switch says, as the augments stage's scan chamber always is. */
-  lit?: boolean;
   /**
    * Whether a drag up or down pans it, as it does unless told not to. The
    * augments stage's doesn't: its traces are drawn from where the character
@@ -91,36 +73,33 @@ type Props = {
 
 const still = () => {};
 
+/** Only Visuals has lists of styles, and it has a preview of its own. */
+const NO_STYLES = {};
+
 /**
  * The character preview every tab of character setup shows: the one drawing
  * the server makes of the character, turned by the page and stood on the
  * chosen background, as large as a whole-number scale fits the box. A loader
  * shows while a newer drawing is on its way.
  *
- * The theme frames it in its own materials, on the box's edge, and marks what
- * the tab shows it for; see _character_preview.scss. The character comes in
- * the theme's own way, on the tab opening and for each other character; see
- * _portrait-arrival.scss.
+ * The character comes in the theme's own way, on the tab opening and for each
+ * other character; see _portrait-arrival.scss.
  *
  * Dragging across it turns the character, a quarter per DRAG_STEP pixels, and
  * the wheel zooms it a whole step at a time, from 1x to twice the fit. A drag
  * that sets off up or down pans it instead, every way until the pointer lets
  * go, as far as brings any part of the character to the middle, unless it isn't
- * `pannable`. Double-clicking goes back to the fit, unpanned. The frame stays
- * put through all of it.
+ * `pannable`. Double-clicking goes back to the fit, unpanned.
  */
 export function CharacterPreview(props: Props) {
   const {
-    width = '272px',
+    width,
     height,
-    className,
     motif = 'portrait',
     maxScale,
     overlay,
     onTap,
-    lightKey,
     children,
-    lit,
     pannable = true,
     fitBody,
   } = props;
@@ -181,17 +160,13 @@ export function CharacterPreview(props: Props) {
       : serverData?.background_state?.tiles?.[
           data.character_preferences?.misc?.background_state
         ];
-  const dark = useAtomValue(previewLightsOffAtom) && !lit;
-  const bloom = bloomSize(data.game_preferences?.emissive_bloom);
+  const dark = useAtomValue(previewLightsOffAtom);
+  const bloom = bloomSize(data.emissive_bloom);
 
   return (
     <div
       ref={box}
-      className={classes([
-        'CharacterPreview',
-        `CharacterPreview--${motif}`,
-        className,
-      ])}
+      className={`CharacterPreview CharacterPreview--${motif}`}
       style={{ width, height }}
       onDoubleClick={() => {
         pan.reset();
@@ -224,19 +199,21 @@ export function CharacterPreview(props: Props) {
             {dark && <PreviewDark />}
           </>
         ))}
-      <PreviewFrame />
-      {lightKey && <PreviewLightKey />}
       {children}
-      {(!drawing || !!data.character_preview_pending) && (
-        <span className="CharacterPreview__drawing">
-          <DiagnosticLoader
-            size="compact"
-            label={null}
-            ariaLabel="Drawing your character"
-          />
-        </span>
-      )}
+      {(!drawing || !!data.character_preview_pending) && <PreviewLoader />}
     </div>
+  );
+}
+
+export function PreviewLoader() {
+  return (
+    <span className="CharacterPreview__drawing">
+      <DiagnosticLoader
+        size="compact"
+        label={null}
+        ariaLabel="Drawing your character"
+      />
+    </span>
   );
 }
 
@@ -267,22 +244,18 @@ type DrawnCharacterProps = {
  * The drawing facing the way the tabs have turned it, on its background. Each
  * character it shows comes in with the theme's arrival, once its drawing has
  * loaded: the arrival's wrapper and the sweep over it are made anew for it.
- * What a tab draws over the character arrives with it, and pans with it.
+ * What a tab draws over the character arrives with it, and pans with it. What
+ * it tries on is drawn where it stands, so it doesn't move under the pointer.
  */
 function DrawnCharacter(props: DrawnCharacterProps) {
   const { width, height, tile, zoom, fitScale, pan, dark, bloom, maxScale } =
     props;
   const fitTo = props.fitBody ? previewBodyFit : previewFit;
   const shown = useShownPreview(props.drawing);
-  const arrival = useArrival(shown);
-  const floor = useFloorTile(dark ? tile : undefined);
+  const tried = useTriedLook(shown.preview, NO_STYLES);
   const turn = useAtomValue(previewTurnAtom);
   const dir = previewFacing(turn);
-  // The frame's scanner rule stays where the fit puts it, whatever the zoom.
-  const fitted = fitTo(shown.preview, width, height, shown.bounds, 0, maxScale);
-  const fit = zoom
-    ? fitTo(shown.preview, width, height, shown.bounds, zoom, maxScale)
-    : fitted;
+  const fit = fitTo(shown.preview, width, height, shown.bounds, zoom, maxScale);
 
   useLayoutEffect(() => {
     fitScale.current = fit.fitScale;
@@ -290,36 +263,51 @@ function DrawnCharacter(props: DrawnCharacterProps) {
   });
 
   return (
+    <PreviewScene
+      view={{
+        shown: tried ?? shown,
+        dir,
+        scale: fit.scale,
+        x: fit.x,
+        y: fit.y,
+        dark,
+      }}
+      tile={tile}
+      bloom={bloom}
+      overlay={props.overlay}
+    />
+  );
+}
+
+/** The same arrival, floor and lights for any placement of the drawing. */
+export function PreviewScene(props: {
+  view: PreviewView;
+  tile?: string;
+  bloom: number;
+  overlay?: Props['overlay'];
+}) {
+  const { view, tile, bloom, overlay } = props;
+  const arrival = useArrival(view.shown);
+  const floor = useFloorTile(view.dark ? tile : undefined);
+
+  return (
     <>
-      <PreviewBackground tile={tile} fit={fit} />
-      {dark && <PreviewDark />}
-      {!!shown.image && (
+      <PreviewBackground tile={tile} fit={view} />
+      {view.dark && <PreviewDark />}
+      {!!view.shown.image && (
         <Fragment key={arrival}>
           <span className="CharacterPreview__arrival">
             <PreviewCanvas
               className="CharacterPreview__figure"
-              shown={shown}
-              dir={dir}
-              scale={fit.scale}
-              x={fit.x}
-              y={fit.y}
-              dark={dark}
+              {...view}
               bloom={bloom}
               floor={floor}
             />
-            {props.overlay?.({
-              shown,
-              dir,
-              scale: fit.scale,
-              x: fit.x,
-              y: fit.y,
-              dark,
-            })}
+            {overlay?.(view)}
           </span>
           <span className="CharacterPreview__sweep" />
         </Fragment>
       )}
-      <PreviewRule fit={fitted} />
     </>
   );
 }
@@ -346,7 +334,7 @@ function useFloorTile(tile: string | undefined) {
 /**
  * The dark with the lights off, over the floor and under the character: the
  * floor keeps the light the character's unlit pixels keep, but for where the
- * bloom falls on it, which the character's canvas draws. The frame stays lit.
+ * bloom falls on it, which the character's canvas draws.
  */
 function PreviewDark() {
   return (
@@ -357,60 +345,9 @@ function PreviewDark() {
   );
 }
 
-const CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
-
-/**
- * The theme's casing round the preview, and the parts the tab's motif draws
- * with: glass, corner marks, and clips on the glass nearest each corner. The
- * styles decide which show. Nothing in it changes, so it never draws again.
- */
-export const PreviewFrame = memo(function PreviewFrame() {
-  return (
-    <>
-      <span className="CharacterPreview__glass" />
-      <span className="CharacterPreview__case" />
-      <span className="CharacterPreview__trim" />
-      {CORNERS.map((corner) => (
-        <span
-          key={`mark-${corner}`}
-          className={`CharacterPreview__mark CharacterPreview__mark--${corner}`}
-        />
-      ))}
-      {CORNERS.map((corner) => (
-        <span
-          key={`clip-${corner}`}
-          className={`CharacterPreview__clip CharacterPreview__clip--${corner}`}
-        />
-      ))}
-    </>
-  );
-});
-
-/**
- * The scanner's rule: the character's own tile from its floor to its top, as
- * the fit shows it, ticked in the drawing's pixels at that scale. It is part
- * of the frame, so it stays put while the view zooms and pans.
- */
-function PreviewRule(props: { fit: ReturnType<typeof previewFit> }) {
-  const { fit } = props;
-  const size = TILE * fit.scale;
-  return (
-    <span
-      className="CharacterPreview__rule"
-      style={
-        {
-          top: `${fit.y - size}px`,
-          height: `${size + 1}px`,
-          '--preview-pixel': `${fit.scale}px`,
-        } as CSSProperties
-      }
-    />
-  );
-}
-
 type PreviewBackgroundProps = {
   tile?: string;
-  fit: ReturnType<typeof previewFit>;
+  fit: Pick<PreviewView, 'x' | 'y' | 'scale'>;
 };
 
 /**

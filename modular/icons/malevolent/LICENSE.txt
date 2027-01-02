@@ -1,0 +1,20 @@
+Copyright © 2026 vinylspiders
+All rights reserved.
+
+This license covers original artwork by vinylspiders within this directory and its subdirectories.
+The artwork is licensed separately from the AGPL-licensed code and is excluded
+from the repository's default CC BY-SA 3.0 license.
+
+vinylspiders grants malevolent_kitchen (the Project Operator) permission to
+copy, modify, distribute and display the artwork solely to develop, test and
+operate the official Meridian-Rift servers.
+
+Players may download, cache and display the artwork as needed to play on
+those servers.
+
+Any other use, including porting the artwork to another codebase or using it
+on another server, requires prior written permission from vinylspiders.
+This license does not limit rights granted by law, by a prior license or
+by GitHub's Terms of Service.
+
+For permission, contact vinylspiders at https://github.com/vinylspiders

@@ -21,6 +21,7 @@ export function createStats(verbose: boolean): StatsOptions {
 }
 
 const dirname = path.resolve();
+const browsers = 'edge >= 109'; // @mod ADDITION - The last one for Windows 7 and 8. The JS and CSS steps don't look at the target at the bottom
 
 export default defineConfig({
   context: dirname,
@@ -43,6 +44,7 @@ export default defineConfig({
           {
             loader: 'builtin:swc-loader',
             options: {
+              env: { targets: browsers }, // @mod ADDITION - By default it's ES5, where every spread, class and async is a slow helper
               jsc: {
                 parser: {
                   syntax: 'typescript',
@@ -118,6 +120,14 @@ export default defineConfig({
   },
   optimization: {
     emitOnErrors: false,
+    // @mod ADDITION START - By default the CSS is for browsers without :is(), which get every such rule two more times
+    minimizer: [
+      new rspack.SwcJsMinimizerRspackPlugin(),
+      new rspack.LightningCssMinimizerRspackPlugin({
+        minimizerOptions: { targets: [browsers] },
+      }),
+    ],
+    // @mod ADDITION END
   },
   output: {
     path: path.resolve(dirname, 'public'),

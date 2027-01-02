@@ -547,9 +547,9 @@ Registration:
   `/client/Destroy()` after mentor cleanup. The library stays loaded while something holds it.
 - `code/editor.dm`: `/datum/custom_sprite_editor/graffiti`, the custom sprite editor in graffiti mode: `New()`,
   `Destroy()`, `initial_package()`, `create_workspace()`, `create_preview_body()`, `emissives_allowed()`,
-  `window_title()`, `rebuild_resources()`, `refresh_preview()`, `draw_waiting_views()`, `can_hide_parts()`,
-  `current_package()`, `can_edit()`, `ui_status()`, `ui_interact()`, `ui_static_data()`, `ui_data()`,
-  `editor_act()`, `draft_edited()`, `save_drawing()`, `ui_close()`, `costly_work_due()` and `run_deferred_work()`.
+  `window_title()`, `rebuild_resources()`, `refresh_preview()`, `draw_waiting_views()`, `current_package()`,
+  `can_edit()`, `ui_status()`, `ui_interact()`, `ui_static_data()`, `ui_data()`, `editor_act()`, `draft_edited()`,
+  `save_drawing()`, `ui_close()`, `costly_work_due()` and `run_deferred_work()`.
 - `code/workspace.dm`: `/datum/sprite_editor_workspace/custom_sprite/graffiti`, one view of uniform RGBA layers
   (`dirs = 1`, `color_mode = SPRITE_EDITOR_COLOR_MODE_RGBA`): `New()`, `apply_step()`, `pixels_changed()`,
   `layers_changed()`, `stroke_layer_matches()`, `layer_edited()`, `used_colors()`, `validate_palette_color()`,

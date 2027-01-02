@@ -429,10 +429,15 @@
 
 /obj/item/clothing/sextoy/portal_fleshlight/update_overlays()
 	. = ..()
-	if(!is_portal_open())
+	var/mob/living/carbon/human/wearer = is_portal_open() && linked_panties.get_equipped_wearer()
+	if(!wearer || !add_portal_overlays(., wearer))
+		qdel(GetComponent(/datum/component/character_visibility))
 		return
+	// Only the native part can carry stains. Capture them after its overlays have been built.
+	AddComponent(/datum/component/character_visibility, linked_panties.current_target == ORGAN_SLOT_PENIS ? wearer : null)
 
-	var/mob/living/carbon/human/target_wearer = linked_panties.get_equipped_wearer()
+/// Adds a supported target's complete appearance and returns whether there was one.
+/obj/item/clothing/sextoy/portal_fleshlight/proc/add_portal_overlays(list/result, mob/living/carbon/human/target_wearer)
 	var/target_slot = linked_panties.current_target
 	var/obj/item/organ/genital/target_organ = target_wearer.get_organ_slot(target_slot)
 
@@ -469,7 +474,8 @@
 			var/portal_sprite_suffix = penis.get_sprite_size_string(minimum_sprite_affix = 4)
 			var/current_suffix_token = "_[penis.sprite_suffix]_"
 			var/portal_suffix_token = "_[portal_sprite_suffix]_"
-			var/list/native_appearances = penis_overlay.get_all_overlays(penis.bodypart_owner)
+			// Custom paint is cut to the size the body shows.
+			var/list/native_appearances = current_suffix_token == portal_suffix_token ? penis_overlay.get_all_overlays(penis.bodypart_owner) : penis_overlay.unpainted_overlays(penis.bodypart_owner)
 			var/list/penis_appearances
 			var/list/portal_offset
 			// Side on, unless nothing shows from the side: a tucked-in slit lies flush with the body, so it shows from the front.
@@ -494,8 +500,8 @@
 				portal_penis.layer = FLOAT_LAYER
 				portal_penis.pixel_w += portal_offset[1]
 				portal_penis.pixel_z += portal_offset[2]
-				. += portal_penis
-			return
+				result += portal_penis
+			return TRUE
 		if(BODY_ZONE_PRECISE_MOUTH)
 			extra_overlay = mutable_appearance(PORTAL_DEVICE_ICON, "portal_mouth")
 			organ = mutable_appearance(PORTAL_DEVICE_ICON, "portal_mouth_lips")
@@ -504,14 +510,17 @@
 	if(!organ)
 		return
 
+	organ.name = drawn_part_name(target_slot)
 	// The penis config sits proud of the device, so it's the only target without a sleeve around it.
 	if(target_slot != ORGAN_SLOT_PENIS)
 		var/mutable_appearance/sleeve = mutable_appearance(PORTAL_DEVICE_ICON, sleeve_state_for(target_wearer))
+		sleeve.name = organ.name
 		sleeve.color = target_slot == ORGAN_SLOT_ANUS ? portal_organ_color(target_organ) : portal_skin_color(target_wearer)
-		. += sleeve
+		result += sleeve
 	if(extra_overlay)
-		. += extra_overlay
-	. += organ
+		result += extra_overlay
+	result += organ
+	return TRUE
 
 /**
  * Seats a native frame by the root that actually appears in its DMI state. Null when the frame is empty.

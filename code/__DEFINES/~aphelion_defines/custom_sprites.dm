@@ -6,12 +6,20 @@
 #define CUSTOM_SPRITE_INDEX_ALPHABET "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_"
 /// Width of wide drawings, which extend equally past both sides of the body's 32-pixel canvas.
 #define CUSTOM_SPRITE_TAUR_WIDTH 64
-/// Height of tall hair drawings, which reach past the top of the body's 32-pixel canvas.
+/// Height of tall drawings (hair, ears, horns and head accessories), which reach past the top of the body's 32-pixel canvas.
 #define CUSTOM_SPRITE_TALL_HEIGHT 48
 /// The bald base hairstyle whose custom hair canvas is CUSTOM_SPRITE_TALL_HEIGHT tall.
 #define CUSTOM_SPRITE_TALL_HAIRSTYLE "Bald (Tall Canvas)"
 /// Marking zone for the taur lower body.
 #define CUSTOM_MARKING_ZONE_TAUR "taur"
+/// Marking zone for a fully erect penis. The soft one's is its organ slot, as every other body part's is.
+#define CUSTOM_MARKING_ZONE_PENIS_ERECT "penis_erect"
+/// Exposure flag of a whole-body canvas: the body's parts are hidden, so paint goes on what's behind them.
+#define CUSTOM_SPRITE_PARTS_HIDDEN (1<<0)
+/// Exposure flag of a whole-body canvas: its underwear is hidden.
+#define CUSTOM_SPRITE_UNDERWEAR_HIDDEN (1<<1)
+/// Exposure flag of a whole-body canvas: the penis is drawn erect.
+#define CUSTOM_SPRITE_ERECT (1<<2)
 /// Size limit of an account's drawing sidecar.
 #define CUSTOM_SPRITE_MAX_SIDECAR_BYTES (16 * 1024 * 1024)
 /// Size limit of an imported style file: tall hair with three appendages of incompressible art fits.

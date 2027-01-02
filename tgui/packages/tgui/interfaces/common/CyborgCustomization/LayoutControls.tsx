@@ -1,6 +1,6 @@
 // THIS IS AN APHELION UI FILE
 import type { ReactNode } from 'react';
-import { Box, Section } from 'tgui-core/components';
+import { Box, Section, Tooltip } from 'tgui-core/components';
 import { AdjustmentSlider } from './AdjustmentSlider';
 import {
   EditorButton as Button,
@@ -11,6 +11,7 @@ import {
   type PlacementTarget,
   placementBase,
   placementGroup,
+  placementScope,
   posePlacement,
 } from './placement';
 import type {
@@ -33,15 +34,54 @@ const adjustments = {
   },
   pixel_y: {
     label: 'Vertical position',
+    hint: 'Higher numbers move it up.',
     min: -128,
     max: 128,
     step: 1,
     unit: 'px',
   },
   rotation: { label: 'Rotation', min: -180, max: 180, step: 1, unit: '°' },
-  scale: { label: 'Part scale', min: 25, max: 200, step: 5, unit: '%' },
-  priority: { label: 'Layer order', min: 1, max: 10, step: 1, unit: '' },
+  scale: {
+    label: 'Part scale',
+    hint: 'Stretches or shrinks the sprite. Part size picks another sprite instead.',
+    min: 25,
+    max: 200,
+    step: 5,
+    unit: '%',
+  },
+  priority: {
+    label: 'Layer order',
+    hint: '1 is behind the other parts, 10 is in front of them. The body itself can still cover it.',
+    min: 1,
+    max: 10,
+    step: 1,
+    unit: '',
+  },
 };
+
+const TARGETS = [
+  ['base', 'Every pose', 'Where the part sits, whatever your cyborg does.'],
+  [
+    'pose',
+    'This pose',
+    'Moves it only in the pose and direction you see now, on top of Every pose.',
+  ],
+  [
+    'arousal',
+    'This arousal',
+    'Like This pose, but only at the arousal you picked on the left.',
+  ],
+] as const;
+
+const RESETS = [
+  ['position', 'placement', 'Puts Every pose back to the start.'],
+  ['colors', 'colors', 'Makes this part white again.'],
+  [
+    'overrides',
+    'poses',
+    'Removes what you set under This pose and This arousal, for every pose.',
+  ],
+] as const;
 
 export function LayoutControls(props: {
   store: CyborgEditorStore;
@@ -97,6 +137,9 @@ export function LayoutControls(props: {
     effective: arousalPlacement,
   } = posePlacement(entry, direction, pose, arousal);
   const effective = stateOverride ? arousalPlacement : directional;
+  const own = entry.advanced[directionKey];
+  const inherited =
+    target !== 'base' && !(stateOverride ? own?.arousal?.[arousal] : own);
   const sliders = (
     values: DirectionEntry | typeof entry,
     update: typeof set,
@@ -118,7 +161,6 @@ export function LayoutControls(props: {
         }
         {...adjustments[field]}
         wholeNumbers={field === 'pixel_x' || field === 'pixel_y'}
-        label={(advanced ? 'Override: ' : '') + adjustments[field].label}
         disabled={props.disabled}
         value={Number(values[field]) * (field === 'scale' ? 100 : 1)}
         onChange={(value) =>
@@ -129,139 +171,119 @@ export function LayoutControls(props: {
   return (
     <Section title={`${editorLabel(slot)} appearance`}>
       {props.spriteControl}
+      {!!part?.sizes.length && (
+        <div className="CyborgEditor__size">
+          <Tooltip content="Each size is a sprite of its own. The pictures here don't show your colors.">
+            <Box inline color="label" className="CyborgEditor__explained">
+              Part size
+            </Box>
+          </Tooltip>
+          <div className="CyborgEditor__sizeOptions">
+            <Button
+              icon="chevron-left"
+              aria-label="Smaller part size"
+              disabled={props.disabled || sizeIndex <= 0}
+              onClick={() =>
+                set('sprite_size', part.sizes[sizeIndex - 1].value)
+              }
+            />
+            {part.sizes[sizeIndex]?.icon && (
+              <img
+                src={`data:image/png;base64,${part.sizes[sizeIndex].icon}`}
+                alt="Selected part size"
+              />
+            )}
+            <EditorSelect
+              label="Part size"
+              disabled={props.disabled}
+              value={String(part.sizes[sizeIndex]?.value)}
+              options={part.sizes.map((size) => ({
+                value: String(size.value),
+                label: size.label,
+              }))}
+              onChange={(value) => set('sprite_size', Number(value))}
+            />
+            <Button
+              icon="chevron-right"
+              aria-label="Larger part size"
+              disabled={props.disabled || sizeIndex >= part.sizes.length - 1}
+              onClick={() =>
+                set('sprite_size', part.sizes[sizeIndex + 1].value)
+              }
+            />
+          </div>
+        </div>
+      )}
+      {!!part?.color_channels.length && (
+        <Box bold my={1}>
+          Colors
+        </Box>
+      )}
+      <ColorControls
+        key={slot}
+        colors={entry.colors}
+        channels={part?.color_channels ?? []}
+        disabled={props.disabled}
+        onChange={(colors) => set('colors', colors)}
+      />
+      {props.wide && (
+        <Button.Checkbox
+          checked={!!entry.reuse_south}
+          disabled={props.disabled}
+          tooltip="Shows this part's front sprite when your cyborg faces away. Useful if it has nothing drawn for the back."
+          onClick={() => set('reuse_south', !entry.reuse_south)}
+        >
+          Use the front sprite from behind
+        </Button.Checkbox>
+      )}
+      <Box bold className="CyborgEditor__placement">
+        Placement
+      </Box>
       <div
         className="CyborgEditor__selectors"
         role="group"
         aria-label="Placement target"
       >
-        {(
-          [
-            ['base', 'Shared placement'],
-            ['pose', 'This pose'],
-            ['arousal', 'This arousal'],
-          ] as const
-        ).map(([value, label]) => (
+        {TARGETS.map(([value, label, tooltip]) => (
           <Button
             key={value}
             selected={target === value}
+            tooltip={tooltip}
             onClick={() => props.onPlacementTarget(value)}
           >
             {label}
           </Button>
         ))}
       </div>
+      <Box my={1} color="label">
+        {placementScope(target, props.preview, !!props.wide)}
+        {target === 'base' &&
+          props.wide &&
+          ' · Part scale applies from every angle'}
+        {inherited && ' · Nothing set here yet'}
+      </Box>
       {target === 'base' ? (
         <>
           {props.wide && (
-            <div>
-              <Button.Checkbox
-                checked={!!(entry.mirror_sides ?? true)}
-                disabled={props.disabled}
-                tooltip="Base X and rotation use the east-facing view and reflect when facing west. View-specific offsets stay in screen coordinates."
-                onClick={() =>
-                  set('mirror_sides', !(entry.mirror_sides ?? true))
-                }
-              >
-                Mirror east/west placement
-              </Button.Checkbox>
-              <Button.Checkbox
-                checked={!!entry.reuse_south}
-                disabled={props.disabled}
-                tooltip="Use this part's south-facing artwork in the north view. Useful when the authored north sprite is blank; position and layers still use north settings."
-                onClick={() => set('reuse_south', !entry.reuse_south)}
-              >
-                Use south sprite when facing north
-              </Button.Checkbox>
-            </div>
+            <Button.Checkbox
+              checked={!!(entry.mirror_sides ?? true)}
+              disabled={props.disabled}
+              tooltip="Facing west shows the east placement flipped. With this off, both use the same position."
+              onClick={() => set('mirror_sides', !(entry.mirror_sides ?? true))}
+            >
+              Flip it when facing west
+            </Button.Checkbox>
           )}
-          {!!part?.sizes.length && (
-            <div className="CyborgEditor__size">
-              <Box color="label">Part size</Box>
-              <div className="CyborgEditor__sizeOptions">
-                <Button
-                  icon="chevron-left"
-                  aria-label="Smaller part size"
-                  disabled={props.disabled || sizeIndex <= 0}
-                  onClick={() =>
-                    set('sprite_size', part.sizes[sizeIndex - 1].value)
-                  }
-                />
-                {part.sizes[sizeIndex]?.icon && (
-                  <img
-                    src={`data:image/png;base64,${part.sizes[sizeIndex].icon}`}
-                    alt="Selected part size"
-                  />
-                )}
-                <EditorSelect
-                  label="Part size"
-                  disabled={props.disabled}
-                  value={String(part.sizes[sizeIndex]?.value)}
-                  options={part.sizes.map((size) => ({
-                    value: String(size.value),
-                    label: size.label,
-                  }))}
-                  onChange={(value) => set('sprite_size', Number(value))}
-                />
-                <Button
-                  icon="chevron-right"
-                  aria-label="Larger part size"
-                  disabled={
-                    props.disabled || sizeIndex >= part.sizes.length - 1
-                  }
-                  onClick={() =>
-                    set('sprite_size', part.sizes[sizeIndex + 1].value)
-                  }
-                />
-              </div>
-              <Box color="label" mt={0.5}>
-                Size previews use neutral colors.
-              </Box>
-            </div>
-          )}
-          <Box mt={1} color="label">
-            {group === 'side'
-              ? 'East / West placement'
-              : group
-                ? `${editorLabel(group)} placement`
-                : 'All views'}{' '}
-            · Positive Y moves upward.
-          </Box>
           {sliders(base, setPlacement)}
-          {!!part?.color_channels.length && (
-            <Box bold my={1}>
-              Colors
-            </Box>
-          )}
-          <ColorControls
-            key={slot}
-            colors={entry.colors}
-            channels={part?.color_channels ?? []}
-            disabled={props.disabled}
-            onChange={(colors) => set('colors', colors)}
-          />
         </>
       ) : (
         <>
-          <Box my={1} color="label">
-            Dragging and sliders edit this target together. Offsets adjust
-            shared placement; scale multiplies shared scale.
-            {!stateOverride &&
-              directional.arousal?.[arousal] &&
-              ' This arousal has saved overrides; use This arousal to edit those values.'}
-          </Box>
-          <div title="Layer order is saved per direction, pose, and optional arousal state. Higher values draw above other parts; equal values follow part order. The chassis body mask always covers parts.">
-            <Box color="label" mb={1}>
-              Layer order: 1 behind other parts → 10 in front. Body masks stay
-              above parts.
+          {!stateOverride && directional.arousal?.[arousal] && (
+            <Box my={1} color="label">
+              This arousal has a placement of its own, so you may not see
+              changes here. Pick This arousal to edit it.
             </Box>
-          </div>
-          <Box my={1} color="label">
-            {stateOverride ? editorLabel(arousal) : 'All arousal states'} ·{' '}
-            {editorLabel(pose)} · {editorLabel(direction)}
-            {(stateOverride
-              ? !directional.arousal?.[arousal]
-              : !entry.advanced[directionKey]) && ' · Inherited placement'}
-          </Box>
+          )}
           <Button.Checkbox
             disabled={props.disabled}
             checked={!!effective.visible}
@@ -271,12 +293,8 @@ export function LayoutControls(props: {
           </Button.Checkbox>
           {sliders(effective, setPlacement, true)}
           <Button.Confirm
-            disabled={
-              props.disabled ||
-              (stateOverride
-                ? !entry.advanced[directionKey]?.arousal?.[arousal]
-                : !entry.advanced[directionKey])
-            }
+            disabled={props.disabled || inherited}
+            tooltip="Drops what you set here."
             onClick={() =>
               onAction({
                 operation: 'inherit_placement',
@@ -285,21 +303,20 @@ export function LayoutControls(props: {
               } satisfies PlacementCommand)
             }
           >
-            {stateOverride
-              ? 'Inherit pose placement'
-              : 'Inherit shared placement'}
+            {stateOverride ? 'Same as This pose' : 'Same as Every pose'}
           </Button.Confirm>
         </>
       )}
       <div className="CyborgEditor__resets">
-        {(['position', 'colors', 'overrides'] as const).map((kind) => (
+        {RESETS.map(([kind, label, tooltip]) => (
           <Button.Confirm
             key={`${slot}-${kind}`}
             disabled={props.disabled}
+            tooltip={tooltip}
             confirmContent="Confirm?"
             onClick={() => onAction({ operation: `reset_${kind}`, slot })}
           >
-            Reset {kind === 'position' ? 'placement' : kind}
+            Reset {label}
           </Button.Confirm>
         ))}
       </div>

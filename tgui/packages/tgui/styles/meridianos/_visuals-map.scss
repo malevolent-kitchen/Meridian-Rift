@@ -1,0 +1,255 @@
+// THIS IS AN APHELION UI FILE
+// The parts' labels beside the character, their points on it and the guides between.
+@use 'sass:list';
+@use 'sass:map';
+
+/// Each picture on visuals-parts.png in the order of the sheet, and how much it is enlarged. The comments name the style it shows.
+$pieces: (
+  // Antennae
+  ipc_antenna: 3,
+  // Round
+  caps: 2,
+  // Halo (Static)
+  head_acc: 3,
+  // Long
+  skrell_hair: 2,
+  // Moffra
+  moth_antennae: 3,
+  // Standard
+  xenohead: 2,
+  // Curly
+  horns: 3,
+  // Cobra Hood
+  frills: 3,
+  // Fox
+  ears: 3,
+  // Mammal, Long + Stripe, over the mask
+  snout: 3,
+  // Sylveon Bow
+  neck_acc: 3,
+  // Snow
+  fluff: 3,
+  // Harpy (Fluffy)
+  wings: 2,
+  // Standard
+  xenodorsal: 3,
+  // Long + Membrane
+  spines: 3,
+  // Fox, from behind
+  tail: 2,
+  // Canine
+  taur: 2
+);
+
+.AugStage .Visuals {
+  &__guides {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+
+    path {
+      fill: none;
+      stroke: var(--aug-hot);
+      stroke-width: 1.6;
+      filter: drop-shadow(0 0 1px #000);
+    }
+  }
+
+  &__dot,
+  &__site {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    transform: translate(-50%, -50%);
+  }
+
+  // Where the selected part and the one under the pointer are.
+  &__dot {
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+    background: #091015;
+    border: 1px solid var(--aug-hot);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 2px #100905,
+      0 0 0 3px var(--aug-hot),
+      0 0 10px var(--aug-hot);
+
+    &::after {
+      content: '';
+      width: 4px;
+      height: 4px;
+      background: var(--aug-text);
+      border-radius: 50%;
+    }
+  }
+
+  // Where parts can be added.
+  &__site {
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    color: var(--aug-hot);
+    background: var(--aug-bg);
+    border: 1px solid;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 2px #000a,
+      0 0 7px rgb(var(--aug-hot-rgb) / 0.4);
+
+    &:hover,
+    &[aria-pressed='true'] {
+      color: var(--aug-bg);
+      background: var(--aug-hot);
+    }
+  }
+
+  &__caption {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    max-width: 200px;
+    min-height: 42px;
+    translate: 0 -50%;
+
+    > button:first-child {
+      display: flex;
+      align-items: center;
+      align-self: stretch;
+      gap: 10px;
+      min-width: 0;
+      padding: 3px 12px;
+      text-align: inherit;
+
+      > span {
+        min-width: 0;
+      }
+    }
+
+    strong {
+      display: block;
+      font: 16px/20px var(--vcr);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    small {
+      display: block;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--aug-muted);
+      text-wrap: balance;
+    }
+
+    &.tight small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // A colour.
+    small i {
+      display: inline-block;
+      width: 26px;
+      height: 12px;
+      border: 1px solid #fff3;
+    }
+
+    // They end where the guides start: GUIDE in mapLayout.ts.
+    &.west {
+      right: 672px;
+      flex-direction: row-reverse;
+      text-align: right;
+    }
+
+    &.east {
+      left: 672px;
+
+      > button:first-child {
+        flex-direction: row-reverse;
+      }
+    }
+
+    &.spare {
+      > button {
+        padding-block: 1px;
+      }
+
+      strong {
+        font-size: 13px;
+        letter-spacing: 0.03em;
+      }
+    }
+  }
+
+  &__part.is-extra .Visuals__dot {
+    border-radius: 1px;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  &__part.is-active {
+    strong {
+      color: var(--aug-hot);
+    }
+
+    // A bar where its guide starts, and a tint running out from it.
+    .Visuals__caption::before {
+      --lit: linear-gradient(
+        var(--out, to left),
+        currentcolor 2px,
+        rgb(var(--aug-hot-rgb) / 0.2) 0,
+        #0000 80%
+      );
+
+      color: var(--aug-hot);
+    }
+  }
+
+  &__remove {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 28px;
+    color: var(--aug-muted);
+
+    &:hover {
+      color: var(--aug-hot);
+    }
+  }
+
+  // One of a spare part's styles, or a picture of the kind where they have none.
+  &__sample {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 60px;
+    height: 44px;
+    overflow: hidden;
+  }
+
+  // The game's own sprites in natural colours, on a grey body.
+  &__piece {
+    width: 30px;
+    height: 22px;
+    background: url('tgui/styles/meridianos/assets/markings/visuals-parts.png')
+      no-repeat;
+    image-rendering: pixelated;
+
+    @each $part, $scale in $pieces {
+      $cell: list.index(map.keys($pieces), $part) - 1;
+
+      &.feature_#{$part} {
+        background-position-x: $cell * -30px;
+        transform: scale($scale);
+      }
+    }
+  }
+}

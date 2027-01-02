@@ -72,7 +72,9 @@
 
 /// Determines if our wearer, target, has our required organ.
 /datum/component/carbon_saddle/proc/wearer_has_requisite_organ(mob/living/carbon/target)
-	if (!istype(target))
-		return TRUE
-	var/obj/item/organ/taur_body/taur_body = target.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
+	return !istype(target) || target.can_wear_saddle()
+
+/// Whether this mob has a taur body that can carry a saddle.
+/mob/living/carbon/proc/can_wear_saddle()
+	var/obj/item/organ/taur_body/taur_body = get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
 	return istype(taur_body) && taur_body.can_use_saddle

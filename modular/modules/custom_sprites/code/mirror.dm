@@ -29,64 +29,60 @@
 	return appearance
 
 /**
- * Whether a bodypart overlay hangs over the limb's paint: every mutant part except the taur body,
- * which carries its own paint, and a moth chest's extra arms.
+ * Whether a bodypart overlay hangs over the canvas's paint: every mutant part except the taur body,
+ * which carries its own paint, and a moth chest's extra arms. With `parts`, the canvas shows the body
+ * parts that take paint, and those carry their own too.
  */
-/proc/custom_sprite_obstructing_overlay(datum/bodypart_overlay/part)
-	if(istype(part, /datum/bodypart_overlay/mutant))
-		return !istype(part, /datum/bodypart_overlay/mutant/taur_body)
-	return istype(part, /datum/bodypart_overlay/simple/moth_arms)
+/proc/custom_sprite_obstructing_overlay(datum/bodypart_overlay/part, obj/item/bodypart/limb, mob/living/carbon/human/body, parts = FALSE)
+	var/datum/bodypart_overlay/mutant/mutant_part = part
+	if(!istype(mutant_part))
+		return istype(part, /datum/bodypart_overlay/simple/moth_arms)
+	if(istype(mutant_part, /datum/bodypart_overlay/mutant/taur_body))
+		return FALSE
+	return !parts || !mutant_part.custom_marking_zone() || !mutant_part.shows_custom_paint(limb, body)
 
 /**
  * The looks that can hide paint: the hair, every mutant part drawn on the body, each piece of
  * underwear and, given a `wearer`, each item they have on. Each look carries its images, offset
  * the way get_limb_icon() draws them, the highest layer it draws on and a label for the window;
- * worn items are also marked `worn`. Looks come lowest layer first, so stamping them in order
- * leaves the topmost part at each pixel. Parts behind the body, hidden parts, the taur body (which
- * carries its own paint) and emissive images are left out. `key`, when given, collects what each
- * look is drawn from and where it lands, so rows flattened from these looks can be cached by geometry.
+ * worn items are also marked `worn`. A part's look also lists the zones of the parts the canvas shows that are
+ * drawn before it, as `over`: where they share a layer, it covers those. Looks come lowest layer first, so stamping them in order
+ * leaves the topmost part at each pixel. Hidden parts, those that carry their own paint (the taur body
+ * and, with `parts`, the body parts the canvas shows) and emissive images are left out. `key` collects
+ * what each look is drawn from and where it lands, so rows flattened from these looks can be cached by
+ * geometry.
  */
-/proc/custom_sprite_cover_looks(mob/living/carbon/human/body, list/key, mob/living/carbon/human/wearer)
+/proc/custom_sprite_cover_looks(mob/living/carbon/human/body, list/key, mob/living/carbon/human/wearer, parts = FALSE)
 	var/list/looks = list()
-	if(key)
-		key += body.mob_height
+	key += body.mob_height
 	var/list/hair = body.overlays_standing[HAIR_LAYER]
 	if(length(hair))
-		var/list/images = list()
-		var/top = -INFINITY
-		for(var/mutable_appearance/strand as anything in hair)
-			if(PLANE_TO_TRUE(strand.plane) == EMISSIVE_PLANE)
+		var/list/look = custom_sprite_cover_look("hair", hair, key)
+		if(look)
+			looks += list(look)
+		key += custom_sprite_hair_cover_key(body)
+	// In the order the body draws its limbs, as custom_sprite_body_parts() goes.
+	var/list/drawn_zones = list()
+	for(var/limb_zone in body.get_all_limbs())
+		var/obj/item/bodypart/limb = body.get_bodypart(limb_zone)
+		for(var/datum/bodypart_overlay/part in limb?.bodypart_overlays)
+			if(!custom_sprite_obstructing_overlay(part, limb, body, parts))
+				var/datum/bodypart_overlay/mutant/shown_part = part
+				var/zone = istype(shown_part) && shown_part.custom_marking_zone()
+				if(zone)
+					drawn_zones += zone
 				continue
-			images += strand
-			top = max(top, strand.layer)
-			if(key)
-				key += custom_sprite_placement_key(strand)
-		if(length(images))
-			looks += list(list("label" = "hair", "layer" = top, "images" = images))
-		if(key)
-			key += custom_sprite_hair_cover_key(body)
-	for(var/obj/item/bodypart/limb as anything in body.bodyparts)
-		for(var/datum/bodypart_overlay/part in limb.bodypart_overlays)
-			if(!custom_sprite_obstructing_overlay(part) || !part.can_draw_on_bodypart(limb, body))
-				continue
-			var/list/images = list()
-			var/top = -INFINITY
-			for(var/mutable_appearance/image as anything in part.get_all_overlays(limb))
-				if(PLANE_TO_TRUE(image.plane) == EMISSIVE_PLANE)
-					continue
-				body.apply_height(image, part.offset_location)
-				images += image
-				top = max(top, image.layer)
-				if(key)
-					key += custom_sprite_placement_key(image)
-			if(!length(images))
+			if(!part.can_draw_on_bodypart(limb, body))
 				continue
 			var/datum/bodypart_overlay/mutant/mutant_part = part
 			var/label = istype(mutant_part) ? replacetext(mutant_part.feature_key, "_", " ") : "chest arms"
-			looks += list(list("label" = label, "layer" = top, "images" = images))
-			if(key)
-				// The part's render key names its art; generated icons have no path to key by.
-				key += list(json_encode(part.icon_render_key(limb)), "[limb.limb_gender]|[part.offset_location]")
+			var/list/look = custom_sprite_cover_look(label, part.get_all_overlays(limb), key, body, part.offset_location)
+			if(!look)
+				continue
+			look["over"] = drawn_zones.Copy()
+			looks += list(look)
+			// The part's render key names its art; generated icons have no path to key by.
+			key += list(json_encode(part.icon_render_key(limb)), "[limb.limb_gender]|[part.offset_location]|[jointext(drawn_zones, ",")]")
 	looks += custom_sprite_underwear_looks(body, key)
 	if(wearer)
 		looks += custom_sprite_worn_looks(wearer, key)
@@ -101,6 +97,19 @@
 			position++
 		sorted.Insert(position, list(look))
 	return sorted
+
+/// One of custom_sprite_cover_looks()' looks, made of these overlays, or null when all of them are emissive. Given a `body`, its height is applied to each first.
+/proc/custom_sprite_cover_look(label, list/overlays, list/key, mob/living/carbon/human/body, body_area)
+	var/list/images = list()
+	var/top = -INFINITY
+	for(var/mutable_appearance/image as anything in overlays)
+		if(PLANE_TO_TRUE(image.plane) == EMISSIVE_PLANE)
+			continue
+		body?.apply_height(image, body_area)
+		images += image
+		top = max(top, image.layer)
+		key += custom_sprite_placement_key(image)
+	return length(images) ? list("label" = label, "layer" = top, "images" = images) : null
 
 /// Each piece of underwear the body shows, as a look of its own: underwear, bra, undershirt and socks.
 /proc/custom_sprite_underwear_looks(mob/living/carbon/human/body, list/key)
@@ -119,17 +128,11 @@
 		body.underwear_visibility = (visibility | UNDERWEAR_HIDE_ALL) & ~piece[2]
 		var/list/images = body.get_underwear_overlays()
 		body.underwear_visibility = visibility
-		if(!length(images))
+		var/list/look = custom_sprite_cover_look(piece[1], images, key, body, ENTIRE_BODY)
+		if(!look)
 			continue
-		var/top = -INFINITY
-		for(var/mutable_appearance/image as anything in images)
-			body.apply_height(image, ENTIRE_BODY)
-			top = max(top, image.layer)
-			if(key)
-				key += custom_sprite_placement_key(image)
-		. += list(list("label" = piece[1], "layer" = top, "images" = images))
-		if(key)
-			key += list(json_encode(list(piece[1], piece[3], piece[4], body.physique, body.bodyshape)))
+		. += list(look)
+		key += list(json_encode(list(piece[1], piece[3], piece[4], body.physique, body.bodyshape)))
 
 /// What the wearer has on, a look for each worn item, labelled by its name. Held items are left out.
 /proc/custom_sprite_worn_looks(mob/living/carbon/human/wearer, list/key)
@@ -157,18 +160,14 @@
 		var/worn = wearer.overlays_standing[slot[1]]
 		if(!item || !worn)
 			continue
-		var/list/images = list()
-		var/top = -INFINITY
-		for(var/mutable_appearance/image as anything in (islist(worn) ? worn : list(worn)))
-			if(PLANE_TO_TRUE(image.plane) == EMISSIVE_PLANE)
-				continue
-			images += image
-			top = max(top, image.layer)
-			if(key)
-				// Worn overlays are rebuilt whenever the item's look changes, so each one names its own art.
-				key += "[REF(image)]|[custom_sprite_placement_key(image)]"
-		if(length(images))
-			. += list(list("label" = "\the [item]", "layer" = top, "images" = images, "worn" = TRUE))
+		var/list/look = custom_sprite_cover_look("\the [item]", islist(worn) ? worn : list(worn), key)
+		if(!look)
+			continue
+		look["worn"] = TRUE
+		. += list(look)
+		// Worn overlays are rebuilt whenever the item's look changes, so each one names its own art.
+		for(var/image in look["images"])
+			key += REF(image)
 
 /// The look the head's hair images were built from: those icons are generated at runtime and can't be keyed by path.
 /proc/custom_sprite_hair_cover_key(mob/living/carbon/human/body)
@@ -180,9 +179,17 @@
 	var/list/facial_paint = head?.custom_head_drawing("facial_hair")
 	return json_encode(list(custom_style_live_hair_context(body, "hair"), custom_style_live_hair_context(body, "facial_hair"), custom_sprite_hash(hair_paint), custom_sprite_hash(facial_paint), masks))
 
+/// An image's icon as text for a key: its path, or its reference when it was made at runtime and has none.
+/proc/custom_sprite_icon_key(icon)
+	return "[icon]" || REF(icon)
+
 /// Where an image lands when flattened: its offsets and layer. Its art is keyed separately.
 /proc/custom_sprite_placement_key(mutable_appearance/image)
 	return "[image.pixel_x]|[image.pixel_y]|[image.pixel_w]|[image.pixel_z]|[image.layer]"
+
+/// An image's art and where it lands, as text.
+/proc/custom_sprite_image_key(mutable_appearance/image)
+	return "[custom_sprite_icon_key(image.icon)]|[image.icon_state]|[custom_sprite_placement_key(image)]"
 
 /// A body's look with worn overlays added, captured so its views can be flattened one at a time.
 /proc/custom_sprite_preview_appearance(mob/living/carbon/human/body, list/worn_overlays)
@@ -194,6 +201,21 @@
 /// The canvas width a body's previews are flattened at: a taur organ widens it.
 /proc/custom_sprite_preview_width(mob/living/carbon/human/body)
 	return custom_sprite_taur_overlay(body) ? CUSTOM_SPRITE_TAUR_WIDTH : 32
+
+/**
+ * The canvas a body's markings need, as list(width, height). A taur organ or wings widen it, and ears, horns and head
+ * accessories with tall art raise it, even while they're hidden, so it keeps its size.
+ */
+/proc/custom_sprite_markings_canvas(mob/living/carbon/human/body)
+	RETURN_TYPE(/list)
+	var/width = custom_sprite_preview_width(body)
+	var/height = 32
+	for(var/datum/bodypart_overlay/mutant/part as anything in custom_sprite_body_parts(body))
+		var/zone = part.custom_marking_zone()
+		width = max(width, custom_marking_zone_width(zone))
+		if(custom_marking_zone_height(zone) > height && part.sprite_datum?.icon && get_icon_dimensions(part.sprite_datum.icon)["height"] > 32)
+			height = custom_marking_zone_height(zone)
+	return list(width, height)
 
 /**
  * Front, Back, Right and Left data URLs of a captured look, without flipping any view, from one walk. Each
@@ -301,13 +323,18 @@
 /// Captures the recipient as they look now and the same body wearing the proposal, and draws every view of both.
 /datum/custom_sprite_mirror/proc/render_proposal(mob/living/carbon/human/recipient)
 	var/list/worn = custom_sprite_worn_overlays(recipient)
-	var/mob/living/carbon/human/dummy/body = custom_sprite_salon_dummy(recipient)
+	// With ERP off they don't see their own genitals in the game either.
+	var/datum/preferences/preferences = GLOB.preferences_datums[recipient_ckey]
+	var/unseen = preferences?.read_preference(/datum/preference/toggle/master_erp_preferences) ? NONE : HIDE_DRAWN_ALL
+	var/mob/living/carbon/human/dummy/body = custom_sprite_salon_dummy(recipient, unseen)
 	var/mutable_appearance/before_appearance = custom_sprite_preview_appearance(body, worn)
 	var/before_height = custom_sprite_preview_height(body)
 	custom_sprite_apply_round_styles(body, session.proposal["packages"], session.recipient_emissives)
 	var/mutable_appearance/after_appearance = custom_sprite_preview_appearance(body, worn)
-	picture_width = custom_sprite_preview_width(body)
-	picture_height = max(before_height, custom_sprite_preview_height(body))
+	// Tattoos on wings or tall ears need the room their canvas has.
+	var/list/canvas = target == "markings" ? custom_sprite_markings_canvas(body) : list(custom_sprite_preview_width(body), 32)
+	picture_width = canvas[1]
+	picture_height = max(before_height, custom_sprite_preview_height(body), canvas[2])
 	qdel(body)
 	before_urls = custom_sprite_render_views(before_appearance, picture_width, null, picture_height, "[picture_name]_before")
 	after_urls = custom_sprite_render_views(after_appearance, picture_width, null, picture_height, "[picture_name]_after")

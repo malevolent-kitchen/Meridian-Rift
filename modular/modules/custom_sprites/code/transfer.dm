@@ -236,13 +236,11 @@ GLOBAL_LIST_INIT(custom_style_direction_labels, list("2" = "Front", "1" = "Back"
 		if(drawing_result["error"])
 			return drawing_result
 		drawing = drawing_result["drawing"]
-		if(custom_sprite_width(drawing) == CUSTOM_SPRITE_TAUR_WIDTH)
-			if(zone != CUSTOM_MARKING_ZONE_TAUR)
-				return list("error" = "Wide drawings require taur markings.")
-		else if(zone == CUSTOM_MARKING_ZONE_TAUR)
-			return list("error" = "Taur markings require a wide drawing.")
-		if(custom_sprite_height(drawing) > 32 && target != "hair")
-			return list("error" = "Tall drawings are for hair only.")
+		if(target == "markings")
+			if(!custom_marking_zone_fits(zone, drawing))
+				return list("error" = "The drawing is the wrong size for the [LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])].")
+		else if(custom_sprite_width(drawing) != 32 || (custom_sprite_height(drawing) > 32 && target != "hair"))
+			return list("error" = "The drawing is the wrong size for [target == "hair" ? "hair" : "facial hair"].")
 	var/list/hair
 	if(custom_style_hair_target(target))
 		var/list/hair_result = custom_style_validate_hair(raw["hair"], target)

@@ -1,4 +1,5 @@
 import { perf } from 'common/perf';
+import { isNull, mapValues, omitBy } from 'es-toolkit'; // @mod ADDITION - TGUI_UPDATES
 import { setupDrag } from '../../drag';
 import { logger } from '../../logging';
 import { resumeRenderer } from '../../renderer';
@@ -16,6 +17,10 @@ import type { BackendState } from '../types';
 
 type UpdatePayload = Omit<BackendState<Record<string, unknown>>, 'act'> & {
   static_data: Record<string, unknown>;
+  // @mod ADDITION START - TGUI_UPDATES
+  /** The parts that changed of a value that otherwise stays as it is. Null for one that's gone. */
+  data_parts?: Record<string, Record<string, unknown>>;
+  // @mod ADDITION END
 };
 
 export function update(payload: UpdatePayload): void {
@@ -73,6 +78,11 @@ function updateData(payload: UpdatePayload): void {
     store.set(gameDataAtom, (prev) => ({
       ...prev,
       ...payload.data,
+      // @mod ADDITION START - TGUI_UPDATES
+      ...mapValues(payload.data_parts ?? {}, (parts, key) =>
+        omitBy({ ...prev[key], ...parts }, isNull),
+      ),
+      // @mod ADDITION END
     }));
   }
 

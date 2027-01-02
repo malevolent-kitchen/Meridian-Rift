@@ -1059,32 +1059,39 @@ it('cuts paint off one layer and pastes it into another, naming each by index an
   ]);
 });
 
-it('drops floating paint on the layer it floated from, never on the one shown next', () => {
-  const { data, context, tool, select } = fixture([[red, green, clear, clear]]);
-  data.layerTarget = { layer: 2, layerId: 'a1' };
-  select([0, 0, 1, 0]);
-  tool.flip(context, data);
-  data.layerTarget = { layer: 3, layerId: 'a2' };
-  tool.release(context);
-  expect(send.mock.calls[0][1].transaction).toMatchObject({
-    layer: 2,
-    layerId: 'a1',
+for (const [change, from, to] of [
+  ['layer', { layer: 2, layerId: 'a1' }, { layer: 3, layerId: 'a2' }],
+  ['exposure', { layer: 1, exposure: 0 }, { layer: 1, exposure: 1 }],
+] as const) {
+  it(`keeps floating paint on its original canvas after a change of ${change}`, () => {
+    const { data, context, tool, select } = fixture([
+      [red, green, clear, clear],
+    ]);
+    function floatAndSwitch() {
+      data.layerTarget = { ...from };
+      select([0, 0, 1, 0]);
+      tool.flip(context, data);
+      data.layerTarget = { ...to };
+    }
+
+    floatAndSwitch();
+    tool.release(context);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][1].transaction).toMatchObject(from);
+    expect(placed()).toEqual([
+      [0, 0, green],
+      [1, 0, red],
+    ]);
+
+    // Reconciliation discards stale paint before a release can write it.
+    send.mockClear();
+    floatAndSwitch();
+    tool.reconcile(context, data);
+    expect(tool.isFloating()).toBe(false);
+    tool.release(context);
+    expect(send).not.toHaveBeenCalled();
   });
-  expect(placed()).toEqual([
-    [0, 0, green],
-    [1, 0, red],
-  ]);
-  send.mockClear();
-  // Floating paint a reconcile finds on another layer is thrown away rather than written there.
-  data.layerTarget = { layer: 2, layerId: 'a1' };
-  select([0, 0, 1, 0]);
-  tool.flip(context, data);
-  data.layerTarget = { layer: 3, layerId: 'a2' };
-  tool.reconcile(context, data);
-  expect(tool.isFloating()).toBe(false);
-  tool.release(context);
-  expect(send).not.toHaveBeenCalled();
-});
+}
 
 it('copies merged: the view as it shows, the topmost paint of every layer winning', () => {
   const { data, context, tool, select } = fixture([
