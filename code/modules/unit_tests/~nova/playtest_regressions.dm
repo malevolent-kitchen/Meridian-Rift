@@ -141,3 +141,12 @@
 	TEST_ASSERT_EQUAL(get_step_multiz(lower, UP), upper, "Stepping up did not return to the same tile.")
 	TEST_ASSERT_NULL(get_step_multiz(upper, UP), "The top level links past the reservation.")
 	TEST_ASSERT_NULL(get_step_multiz(lower, DOWN), "The bottom level links past the reservation.")
+
+/datum/unit_test/holodeck_power/Run()
+	var/area/station/holodeck/holodeck = GLOB.areas_by_type[/area/station/holodeck/rec_center]
+	if(!holodeck) // not every map has one
+		return
+	TEST_ASSERT(holodeck.linked, "The holodeck lost its console while the server started.")
+	var/obj/machinery/recharger/recharger = allocate(__IMPLIED_TYPE__, locate(/turf/open) in holodeck)
+	TEST_ASSERT(recharger.is_operational, "A machine in the holodeck has no power.")
+	TEST_ASSERT_EQUAL(recharger.use_energy(100), 100, "A machine in the holodeck could not draw energy.")

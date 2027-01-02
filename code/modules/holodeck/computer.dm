@@ -111,6 +111,12 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 		qdel(src)
 		return
 
+	// @mod ADDITION START - Map previews make a second console and delete it again, so it can't take over the holodeck from the real one
+	if(linked.linked)
+		linked = null
+		return
+
+	// @mod ADDITION END
 	linked.linked = src
 	var/area/my_area = get_area(src)
 	if(my_area)
@@ -468,7 +474,7 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 	reset_to_default()
 	if(linked)
 		linked.linked = null
-		linked.energy_usage = list(AREA_USAGE_LEN)
+		linked.energy_usage = new /list(AREA_USAGE_LEN) // @mod WAS: linked.energy_usage = list(AREA_USAGE_LEN)
 	return ..()
 
 /obj/machinery/computer/holodeck/blob_act(obj/structure/blob/B)
