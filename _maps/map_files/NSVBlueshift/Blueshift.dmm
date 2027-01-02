@@ -107381,6 +107381,18 @@
 /obj/item/stack/cable_coil/five,
 /turf/open/floor/plating,
 /area/station/maintenance/department/medical)
+"vzR" = (
+/obj/machinery/door/airlock/external{
+	name = "Common Mining Shuttle Bay";
+	space_dir = 4
+	},
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/cyan/hidden/layer4,
+/turf/open/floor/plating,
+/area/station/hallway/secondary/entry)
 "vzT" = (
 /obj/structure/sink/directional/south,
 /obj/structure/mirror/directional/north,
@@ -164759,7 +164771,7 @@ tAj
 oYm
 aqq
 ahn
-taF
+vzR
 ahn
 ahn
 ahn
