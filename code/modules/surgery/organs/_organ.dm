@@ -489,7 +489,7 @@ INITIALIZE_IMMEDIATE(/obj/item/organ)
 
 		if(organ_flags & ORGAN_FAILING)
 			return conditional_tooltip("[colored ? "<font color='#29b90f'>" : ""]<b>[shown_text]</b> Irradiated[colored ? "</font>" : ""]", \
-				"Replace or clean surgically. Otherwise irreparable.", add_tooltips)
+				"[organ_flags & ORGAN_UNREMOVABLE ? "Repair" : "Replace or clean"] surgically. Otherwise irreparable.", add_tooltips) // @mod WAS: "Replace or clean surgically. Otherwise irreparable.", add_tooltips)
 
 		return conditional_tooltip("[colored ? "<font color='#29b90f'>" : ""][shown_text] Irradiated[colored ? "</font>" : ""]", \
 			"Replace or clean surgically, or use specialty medication, such as [/datum/reagent/medicine/potass_iodide::name] or [/datum/reagent/medicine/pen_acid::name].", add_tooltips)
@@ -567,7 +567,7 @@ INITIALIZE_IMMEDIATE(/obj/item/organ)
 		return
 
 	apply_organ_damage(2 * decay_factor * maxHealth * seconds_per_tick)
-	if(prob(10) || !owner)
+	if(prob(10) || !owner || HAS_TRAIT(owner, TRAIT_TOXINLOVER)) // @mod WAS - Tox damage heals toxin lovers: if(prob(10) || !owner)
 		return
 	// Chance to gain some free tox damage when taking irradiation organ damage
 	if(!owner.apply_damage(1 * seconds_per_tick, TOX, zone))
