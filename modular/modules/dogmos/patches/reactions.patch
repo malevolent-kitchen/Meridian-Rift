@@ -1,0 +1,102 @@
+--- a/code/modules/atmospherics/gasmixtures/gas_types.dm
++++ b/code/modules/atmospherics/gasmixtures/gas_types.dm
+@@ -35,8 +35,12 @@
+ 	if(id in meta_gas_id)
+ 		return id
+-	for(var/path, meta_id in meta_gas_id)
+-		if(meta_id == id)
+-			return path
+-	return ""
++	if(!istext(id))
++		return ""
++	var/static/list/id_to_path
++	if(isnull(id_to_path))
++		id_to_path = list()
++		for(var/path, meta_id in meta_gas_id)
++			id_to_path[meta_id] = path
++	return id_to_path[id] || ""
+ 
+ /**
+--- a/code/modules/atmospherics/gasmixtures/reactions.dm
++++ b/code/modules/atmospherics/gasmixtures/reactions.dm
+@@ -18,4 +18,7 @@
+ 			continue
+ 		reaction = new reaction
++		if(!reaction.dogmos_registration_enabled())
++			qdel(reaction)
++			continue
+ 		var/datum/gas/reaction_key
+ 		for (var/req in reaction.requirements)
+--- a/code/modules/atmospherics/environmental/LINDA_fire.dm
++++ b/code/modules/atmospherics/environmental/LINDA_fire.dm
+@@ -31,16 +31,15 @@
+ 
+ 	//If the air doesn't exist we just return false
+-	var/cached_moles = air?.moles
+-	if(!cached_moles)
+-		return
+-
+-	if (cached_moles[/datum/gas/oxygen] < 0.5)
++	if(!air)
++		return
++
++	if (air.get_moles(/datum/gas/oxygen) < 0.5)
+ 		return
+ 
+ 	var/plas_trit_h2_threshold = (\
+-		   cached_moles[/datum/gas/plasma] > 0.5\
+-		|| cached_moles[/datum/gas/tritium] > 0.5\
+-		|| cached_moles[/datum/gas/hydrogen] > 0.5)
+-	var/freon_threshold = (cached_moles[/datum/gas/freon] > 0.5)
++		   air.get_moles(/datum/gas/plasma) > 0.5\
++		|| air.get_moles(/datum/gas/tritium) > 0.5\
++		|| air.get_moles(/datum/gas/hydrogen) > 0.5)
++	var/freon_threshold = exposed_temperature >= FREON_TERMINAL_TEMPERATURE && air.get_moles(/datum/gas/freon) > 0.5
+ 	if(active_hotspot)
+ 		if(soh)
+@@ -284,5 +283,5 @@
+ 	alpha = heat_a
+ 
+-#define INSUFFICIENT(path) (!location.air.moles[path] || location.air.moles[path] < 0.5)
++#define INSUFFICIENT(path) (location.air.get_moles(path) < 0.5)
+ 
+ /**
+@@ -307,5 +306,5 @@
+ 
+ 	cold_fire = FALSE
+-	if(temperature <= FREON_MAXIMUM_BURN_TEMPERATURE)
++	if(temperature <= FREON_MAXIMUM_BURN_TEMPERATURE && temperature >= FREON_TERMINAL_TEMPERATURE && location.air?.return_temperature() >= FREON_TERMINAL_TEMPERATURE)
+ 		cold_fire = TRUE
+ 
+@@ -330,5 +329,5 @@
+ 			var/radiated_temperature = location.air.return_temperature()*FIRE_SPREAD_RADIOSITY_SCALE
+ 			if(cold_fire)
+-				radiated_temperature = location.air.return_temperature() * COLD_FIRE_SPREAD_RADIOSITY_SCALE
++				radiated_temperature = max(location.air.return_temperature() * COLD_FIRE_SPREAD_RADIOSITY_SCALE, TCMB)
+ 			for(var/t in location.atmos_adjacent_turfs)
+ 				var/turf/open/T = t
+@@ -414,4 +413,12 @@
+ 		y_coord -= target_turf.y
+ 	if(!length(spot_list))
++		if(peak_size >= SSair.diagnostics.kennel_fire_group_notable_size)
++			var/area/group_area = target_turf ? get_area(target_turf) : null
++			SSair.diagnostics.record_kennel_event(SSair.diagnostics.recent_fire_groups, list(
++				"time" = round_timestamp(),
++				"jump_to" = target_turf ? REF(target_turf) : null,
++				"area" = group_area ? group_area.name : null,
++				"peak_size" = peak_size,
++			), target_turf)
+ 		qdel(src)
+ 		return
+@@ -426,4 +433,5 @@
+ 	y_coord += target_turf.y
+ 	z_coord += target_turf.z
++	peak_size = max(peak_size, length(spot_list))
+ 	if(COOLDOWN_FINISHED(src, update_sound_center) && length(spot_list) > MIN_SIZE_SOUND)//arbitrary size to start playing the sound
+ 		update_sound()
+@@ -446,4 +454,5 @@
+ 	saving_group.x_coord += sacrificial_group.x_coord
+ 	saving_group.y_coord += sacrificial_group.y_coord
++	saving_group.peak_size = max(saving_group.peak_size, sacrificial_group.peak_size, length(saving_group.spot_list))
+ 	qdel(sacrificial_group)
+ 	if(COOLDOWN_FINISHED(src, update_sound_center) && length(spot_list) > MIN_SIZE_SOUND)//arbitrary size to start playing the sound

@@ -105,7 +105,7 @@
 					add_machinery_member(considered_device)
 					continue
 				var/obj/machinery/atmospherics/pipe/item = considered_device
-				if(members.Find(item))
+				if(item.parent == src) // @mod WAS - A pipe already assigned to this network has been visited: if(members.Find(item))
 					continue
 				if(item.parent)
 					var/static/pipenetwarnings = 10

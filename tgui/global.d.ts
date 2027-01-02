@@ -20,6 +20,13 @@ declare module '*.svg' {
   const content: string;
   export default content;
 }
+// @mod ADDITION START - DOGMOS
+
+declare module '*.md' {
+  const content: string;
+  export default content;
+}
+// @mod ADDITION END
 
 namespace JSX {
   interface IntrinsicElements {

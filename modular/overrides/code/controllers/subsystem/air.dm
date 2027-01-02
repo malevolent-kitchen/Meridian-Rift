@@ -28,3 +28,53 @@
 			reagent_subtypes.Cut(i, i+1) // remove this entry
 
 	return reagent_subtypes
+
+#ifdef DOGMOS_IN_PROCESS
+/** Restores Dogmos continuation and diagnostic state after the inherited SSair recovery. */
+/datum/controller/subsystem/air/Recover()
+	. = ..()
+	share_max_steps = SSair.share_max_steps
+	equalize_enabled = SSair.equalize_enabled
+	realistic_space_radiation = SSair.realistic_space_radiation
+	planet_share_ratio = SSair.planet_share_ratio
+	excited_group_pressure_goal = SSair.excited_group_pressure_goal
+	equalize_hard_turf_limit = SSair.equalize_hard_turf_limit
+	dogmos_equalize_performance_profile = SSair.dogmos_equalize_performance_profile
+	dogmos_native_dispatched = SSair.dogmos_native_dispatched
+	dogmos_active_cursor = SSair.dogmos_active_cursor
+	dogmos_visual_refresh_batch = SSair.dogmos_visual_refresh_batch.Copy()
+	dogmos_reacted_turfs = SSair.dogmos_reacted_turfs.Copy()
+
+	dogmos_pipenets_reconciled = SSair.dogmos_pipenets_reconciled
+	dogmos_pipenet_mixtures_reconciled = SSair.dogmos_pipenet_mixtures_reconciled
+	cost_atoms = SSair.cost_atoms
+	cost_turfs = SSair.cost_turfs
+	cost_fdm = SSair.cost_fdm
+	cost_hotspots = SSair.cost_hotspots
+	cost_groups = SSair.cost_groups
+	cost_highpressure = SSair.cost_highpressure
+	cost_superconductivity = SSair.cost_superconductivity
+	cost_pipenets = SSair.cost_pipenets
+	cost_atmos_machinery = SSair.cost_atmos_machinery
+	cost_rebuilds = SSair.cost_rebuilds
+	cost_adjacent = SSair.cost_adjacent
+	cost_post_process = SSair.cost_post_process
+	cost_equalize = SSair.cost_equalize
+	low_pressure_turfs = SSair.low_pressure_turfs
+	high_pressure_turfs = SSair.high_pressure_turfs
+	num_group_turfs_processed = SSair.num_group_turfs_processed
+	num_equalize_processed = SSair.num_equalize_processed
+	dogmos_heat_graph_nodes = SSair.dogmos_heat_graph_nodes
+	dogmos_heat_edge_attempts = SSair.dogmos_heat_edge_attempts
+	dogmos_heat_edges_applied = SSair.dogmos_heat_edges_applied
+	dogmos_heat_lock_contention = SSair.dogmos_heat_lock_contention
+	dogmos_heat_registration_changes = SSair.dogmos_heat_registration_changes
+
+	dogmos_reactions = SSair.dogmos_reactions
+	QDEL_NULL(diagnostics)
+	kennel_profile_reactions = SSair.kennel_profile_reactions
+	kennel_high_cost_ms_threshold = SSair.kennel_high_cost_ms_threshold
+	diagnostics = SSair.diagnostics
+	SSair.diagnostics = null
+	// SSdogmos owns the native atmosphere arena; recovery must not initialize it twice.
+#endif

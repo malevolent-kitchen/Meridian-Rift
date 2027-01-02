@@ -1,0 +1,20 @@
+{
+	"patches": [
+		"biology.patch",
+		"components.patch",
+		"engine.patch",
+		"gameplay.patch",
+		"machines.patch",
+		"nova.patch",
+		"objects.patch",
+		"reactions.patch",
+		"tests.patch",
+		"turfs.patch"
+	],
+	"replacements": {
+		"code/modules/atmospherics/environmental/LINDA_system.dm": "3d89f050c0a3482d74cf190b6a6ef334188e8baa4c88c14d2d382d16144eb0eb",
+		"code/modules/atmospherics/environmental/LINDA_turf_tile.dm": "91ac86bc5b434c303f68320a7caf195db84d5a075c948374b5d19a0b88ed0e7a",
+		"code/modules/atmospherics/gasmixtures/gas_mixture.dm": "884d34124bea7dd8d399b343cec952bedac6b5fd85bb37681b4e0975d0aae487",
+		"code/modules/atmospherics/gasmixtures/immutable_mixtures.dm": "f92dfe4daf4477d1b2a94d84c93ac66d74f92332fabc04a275bcbf0da6170a59"
+	}
+}

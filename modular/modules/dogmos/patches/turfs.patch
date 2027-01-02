@@ -1,0 +1,96 @@
+--- a/code/game/turfs/change_turf.dm
++++ b/code/game/turfs/change_turf.dm
+@@ -280,4 +281,6 @@
+ 	levelupdate()
+ 	nav_dirty()
++	mark_dogmos_turf_replacement()
++	register_dogmos_air(remove_uninitialized = TRUE)
+ 	if(flags & CHANGETURF_RECALC_ADJACENT)
+ 		immediate_calculate_adjacent_turfs()
+@@ -290,5 +293,11 @@
+ 	..()
+ 	RemoveLattice()
+-	if(!(flags & (CHANGETURF_IGNORE_AIR | CHANGETURF_INHERIT_AIR)))
++	if(flags & CHANGETURF_IGNORE_AIR)
++		// A reused heat node retains the old floor temperature until explicitly reset.
++		set_temperature(temperature)
++	else if(!(flags & CHANGETURF_INHERIT_AIR))
+ 		Assimilate_Air()
+ 
+@@ -319,10 +328,11 @@
+ 
+ 	total.set_temperature(energy / heat_cap)
+-	var/list/cached_total_moles = total.moles
+-	for(var/id in cached_total_moles)
+-		cached_total_moles[id] /= turflen
+-
++	for(var/id in total.get_gases())
++		total.set_moles(id, total.get_moles(id) / turflen)
++
++	// Keep the averaged gas temperature and the turf's separate TurfHeat temperature synchronized.
+ 	for(var/turf/open/turf in turf_list)
+ 		turf.air.copy_from(total)
++		turf.set_temperature(total.return_temperature())
+ 		turf.update_visuals()
+ 		SSair.add_to_active(turf)
+--- a/code/game/turfs/open/_open.dm
++++ b/code/game/turfs/open/_open.dm
+@@ -526,10 +528,10 @@
+ 	name = /turf/open/floor/stone::name
+ 
+-/turf/open/Initalize_Atmos(time)
++/turf/open/Initalize_Atmos(time, defer_dogmos_adjacency = FALSE)
+ 	excited = FALSE
+ 	update_visuals()
+ 
+ 	current_cycle = time
+-	init_immediate_calculate_adjacent_turfs()
++	init_immediate_calculate_adjacent_turfs(defer_dogmos_adjacency)
+ 
+ /turf/open/GetHeatCapacity()
+@@ -537,5 +539,5 @@
+ 
+ /turf/open/GetTemperature()
+-	. = air.return_temperature()
++	. = blocks_air ? return_temperature() : air.return_temperature()
+ 
+ /turf/open/TakeTemperature(temp)
+--- a/code/game/turfs/open/space/space.dm
++++ b/code/game/turfs/open/space/space.dm
+@@ -56,5 +56,12 @@
+ 	heat_capacity = 700000
+ 
+-	var/static/datum/gas_mixture/immutable/space/space_gas = new
++	// The native registry must be ready before constructing the shared space mixture.
++	var/static/datum/gas_mixture/immutable/space/space_gas
+ 	// We do NOT want atmos adjacent turfs
+ 	init_air = FALSE
+--- a/code/game/turfs/open/space/space_EXPENSIVE.dm
++++ b/code/game/turfs/open/space/space_EXPENSIVE.dm
+@@ -13,4 +13,6 @@
+ /turf/open/space/Initialize(mapload)
+ 	SHOULD_CALL_PARENT(FALSE)
++	if(isnull(space_gas))
++		space_gas = new
+ 	air = space_gas
+ 
+--- a/code/game/turfs/turf.dm
++++ b/code/game/turfs/turf.dm
+@@ -208,5 +208,5 @@
+ 
+ /// Initializes our adjacent turfs. If you want to avoid this, do not override it, instead set init_air to FALSE
+-/turf/proc/Initalize_Atmos(time)
++/turf/proc/Initalize_Atmos(time, defer_dogmos_adjacency = FALSE)
+ 	CALCULATE_ADJACENT_TURFS(src, NORMAL_TURF)
+ 
+@@ -803,8 +803,11 @@
+ 
+ /turf/proc/GetTemperature()
+-	. = temperature
++	. = blocks_air ? return_temperature() : temperature
+ 
+ /turf/proc/TakeTemperature(temp)
+-	temperature += temp
++	set_temperature(return_temperature() + temp)
+ 
+ // I'm sorry, this is the only way that both makes sense and is cheap

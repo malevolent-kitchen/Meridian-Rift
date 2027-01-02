@@ -1,0 +1,116 @@
+--- a/code/modules/atmospherics/machinery/components/electrolyzer/electrolyzer_reactions.dm
++++ b/code/modules/atmospherics/machinery/components/electrolyzer/electrolyzer_reactions.dm
+@@ -39,5 +39,5 @@
+ /datum/gas_reaction/electrolyzer/proc/reaction_check(datum/gas_mixture/air_mixture, list/electrolyzer_args = list())
+ 	var/temp = air_mixture.return_temperature()
+-	var/list/cached_moles = air_mixture.moles
++	var/list/cached_moles = air_mixture.get_moles_list()
+ 	if((requirements["MIN_TEMP"] && temp < requirements["MIN_TEMP"]) || (requirements["MAX_TEMP"] && temp > requirements["MAX_TEMP"]))
+ 		return FALSE
+@@ -95,7 +95,6 @@
+ 	/// The supermatter zap power_level.
+ 	var/supermatter_power = electrolyzer_args[ELECTROLYSIS_ARGUMENT_SUPERMATTER_POWER]
+-	var/list/cached_moles = air_mixture.moles
+ 	var/old_heat_capacity = air_mixture.heat_capacity()
+-	var/electrolysed = cached_moles[/datum/gas/hypernoblium] * clamp(supermatter_power - POWER_PENALTY_THRESHOLD, 0, CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD) / (CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD)
++	var/electrolysed = air_mixture.get_moles(/datum/gas/hypernoblium) * clamp(supermatter_power - POWER_PENALTY_THRESHOLD, 0, CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD) / (CRITICAL_POWER_PENALTY_THRESHOLD - POWER_PENALTY_THRESHOLD)
+ 
+ 	air_mixture.adjust_gas(/datum/gas/hypernoblium, -electrolysed)
+--- a/code/modules/atmospherics/machinery/components/fusion/hfr_core.dm
++++ b/code/modules/atmospherics/machinery/components/fusion/hfr_core.dm
+@@ -163,6 +163,8 @@
+ 	. = ..()
+ 	internal_fusion = new
++	internal_fusion.dogmos_fusion = alist("excluded" = TRUE)
+ 	internal_fusion.set_volume(5000)
+ 	moderator_internal = new
++	moderator_internal.dogmos_fusion = alist("excluded" = TRUE)
+ 	moderator_internal.set_volume(10000)
+ 
+--- a/code/modules/atmospherics/machinery/components/fusion/hfr_main_processes.dm
++++ b/code/modules/atmospherics/machinery/components/fusion/hfr_main_processes.dm
+@@ -107,6 +107,6 @@
+ 	//Calculation of the gas power, only for theoretical instability calculations
+ 	var/list/cached_fusion_power = GAS_META[META_GAS_FUSION_POWER]
+-	var/gas_power = values_dot(cached_fusion_power, internal_fusion.moles)
+-	gas_power += 0.75 * values_dot(cached_fusion_power, moderator_internal.moles)
++	var/gas_power = values_dot(cached_fusion_power, internal_fusion.get_moles_list())
++	gas_power += 0.75 * values_dot(cached_fusion_power, moderator_internal.get_moles_list())
+ 
+ 	instability = MODULUS((gas_power * INSTABILITY_GAS_POWER_FACTOR)**2, toroidal_size) + (current_damper * 0.01) - iron_content * 0.05
+--- a/code/modules/atmospherics/machinery/components/tank.dm
++++ b/code/modules/atmospherics/machinery/components/tank.dm
+@@ -150,5 +150,5 @@
+ 
+ /obj/machinery/atmospherics/components/tank/process_atmos()
+-	if(air_contents.react(src))
++	if(air_contents.react(src) & (REACTING | VOLATILE_REACTION))
+ 		update_parents()
+ 
+--- a/code/modules/atmospherics/machinery/components/unary_devices/cryo.dm
++++ b/code/modules/atmospherics/machinery/components/unary_devices/cryo.dm
+@@ -446,5 +446,5 @@
+ 
+ 	//check for workable conditions
+-	if(!internal_connector.gas_connector.nodes[1] || !air1 || !air1.moles.len || air1.total_moles() < CRYO_MIN_GAS_MOLES) // Turn off if the machine won't work.
++	if(!internal_connector.gas_connector.nodes[1] || !air1 || air1.total_moles() < CRYO_MIN_GAS_MOLES) // Turn off if the machine won't work.
+ 		set_on(FALSE)
+ 		aas_config_announce(/datum/aas_config_entry/medical_cryo_announcements, list("EJECTING" = autoeject), src, list(broadcast_channel), "Insufficient Gas")
+--- a/code/modules/atmospherics/machinery/components/unary_devices/vent_scrubber.dm
++++ b/code/modules/atmospherics/machinery/components/unary_devices/vent_scrubber.dm
+@@ -187,8 +187,5 @@
+ 		return FALSE
+ 
+-	if(!air.moles)
+-		return FALSE
+-
+-	if(scrubbing == ATMOS_DIRECTION_SIPHONING || length(filter_types & air.moles))
++	if(scrubbing == ATMOS_DIRECTION_SIPHONING || length(filter_types & air.get_gases()))
+ 		return TRUE
+ 
+@@ -224,5 +221,5 @@
+ 	var/datum/gas_mixture/environment = tile.return_air()
+ 	var/datum/gas_mixture/air_contents = airs[1]
+-	var/list/env_cached_moles = environment.moles
++	var/list/env_gases = environment.get_gases()
+ 
+ 	if(air_contents.return_pressure() >= 50 * ONE_ATMOSPHERE)
+@@ -230,8 +227,7 @@
+ 
+ 	if(scrubbing == ATMOS_DIRECTION_SCRUBBING)
+-		if(length(env_cached_moles & filter_types))
++		if(length(env_gases & filter_types))
+ 			///contains all of the gas we're sucking out of the tile, gets put into our parent pipenet
+ 			var/datum/gas_mixture/filtered_out = new
+-			var/list/filtered_out_cached_moles = filtered_out.moles
+ 			filtered_out.set_temperature(environment.return_temperature())
+ 
+@@ -240,20 +236,17 @@
+ 
+ 			var/total_moles_to_remove = 0
+-			for(var/gas_id in filter_types & env_cached_moles)
+-				total_moles_to_remove += env_cached_moles[gas_id]
++			for(var/gas_id in filter_types & env_gases)
++				total_moles_to_remove += environment.get_moles(gas_id)
+ 
+ 			if(total_moles_to_remove == 0)//sometimes this gets non gc'd values
+-				environment.garbage_collect()
+ 				return FALSE
+ 
+-			for(var/gas_id in filter_types & env_cached_moles)
+-				filtered_out.add_gas(gas_id)
++			for(var/gas_id in filter_types & env_gases)
++				var/gas_amount = environment.get_moles(gas_id)
+ 				//take this gases portion of removal_ratio of the turfs air, or all of that gas_id if less than or equal to MINIMUM_MOLES_TO_SCRUB
+-				var/transferred_moles = max(QUANTIZE(env_cached_moles[gas_id] * removal_ratio * (env_cached_moles[gas_id] / total_moles_to_remove)), min(MINIMUM_MOLES_TO_SCRUB, env_cached_moles[gas_id]))
+-
+-				filtered_out_cached_moles[gas_id] = transferred_moles
+-				env_cached_moles[gas_id] -= transferred_moles
+-
+-			environment.garbage_collect()
++				var/transferred_moles = max(QUANTIZE(gas_amount * removal_ratio * (gas_amount / total_moles_to_remove)), min(MINIMUM_MOLES_TO_SCRUB, gas_amount))
++
++				filtered_out.set_moles(gas_id, transferred_moles)
++				environment.adjust_moles(gas_id, -transferred_moles)
+ 
+ 			// @mod ADDITION START

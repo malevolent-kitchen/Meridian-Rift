@@ -82,7 +82,7 @@
 /obj/machinery/atmospherics/pipe/return_analyzable_air()
 	if(air_temporary)
 		return air_temporary
-	return parent.air
+	return parent?.air // @mod WAS - A new pipe can be awaiting its first pipeline: return parent.air
 
 /obj/machinery/atmospherics/pipe/remove_air(amount)
 	if(air_temporary)

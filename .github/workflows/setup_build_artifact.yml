@@ -1,6 +1,11 @@
 on:
   workflow_call:
     inputs:
+      # @mod ADDITION START - DOGMOS
+      dogmos:
+        type: boolean
+        default: false
+      # @mod ADDITION END
       # @mod ADDITION START - PROC_OPTIMIZATIONS
       proc_optimizations:
         type: boolean
@@ -55,11 +60,28 @@ jobs:
           cp tgstation.dme optimized-tgs.dme
 
       # @mod ADDITION END
+      # @mod ADDITION START - DOGMOS
+      - name: Verify Dogmos tools and both native libraries
+        if: inputs.dogmos
+        run: |
+          bun test ./tools/dogmos
+          python3 -B -m unittest discover -s tools/dogmos/tests -v
+          python3 -B tools/dogmos/verify_contract.py verify-installed --root . --all-targets
+
+      # @mod ADDITION END
       - name: Compile
+        # @mod REMOVAL START
+        # run: |
+        #   source $HOME/BYOND/byond/bin/byondsetup
+        #   tools/build/build.sh --ci dm -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
+        #
+        # @mod REMOVAL END
+        # @mod ADDITION START
         run: |
           source $HOME/BYOND/byond/bin/byondsetup
-          tools/build/build.sh --ci dm -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
+          tools/build/build.sh --ci dm ${{ inputs.dogmos && '-DUSE_DOGMOS' || '' }} -DCIBUILDING -DANSICOLORS -Werror -ITG0001 -I"loop_checks"
 
+        # @mod ADDITION END
       # @mod ADDITION START - PROC_OPTIMIZATIONS
       - name: Compare production compiler trees
         if: inputs.proc_optimizations
@@ -83,14 +105,24 @@ jobs:
           echo "OUTPUT_DIR=$OUTPUT_DIR" >> $GITHUB_ENV
 
       - name: Copy output files
+        # @mod REMOVAL START
+        # run: |
+        #   bash tools/ci/copy_build_output.sh $OUTPUT_DIR
+        #
+        # @mod REMOVAL END
+        # @mod ADDITION START
         run: |
           bash tools/ci/copy_build_output.sh $OUTPUT_DIR
+          if [[ "${{ inputs.dogmos }}" == "true" ]]; then
+            cp libdogmos_in_process.so "$OUTPUT_DIR/"
+          fi
 
+        # @mod ADDITION END
       - name: Upload artifact
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: build-artifact-${{ inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major, inputs.minor) }} # @mod WAS - PROC_OPTIMIZATIONS: name: build-artifact-${{ inputs.major }}-${{ inputs.minor }}
+          name: build-artifact-${{ inputs.dogmos && 'dogmos' || inputs.proc_optimizations && 'proc-optimizations' || format('{0}-{1}', inputs.major, inputs.minor) }} # @mod WAS - PROC_OPTIMIZATIONS: name: build-artifact-${{ inputs.major }}-${{ inputs.minor }}
           path: ${{ env.OUTPUT_DIR }}
           retention-days: 1
       # @mod ADDITION START - Publish the required build before running the advisory reports.

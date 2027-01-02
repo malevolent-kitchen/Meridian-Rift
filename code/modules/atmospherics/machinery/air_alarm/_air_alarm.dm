@@ -604,6 +604,7 @@ GLOBAL_LIST_EMPTY_TYPED(air_alarms, /obj/machinery/airalarm)
 		var/is_low_pressure = tlv_collection["pressure"].hazard_min != TLV_VALUE_IGNORE && pressure <= tlv_collection["pressure"].hazard_min
 		var/is_low_temp = tlv_collection["temperature"].hazard_min != TLV_VALUE_IGNORE && temp <= tlv_collection["temperature"].hazard_min
 
+		/* // @mod REMOVAL START
 		if(is_low_pressure && is_low_temp)
 			warning_message = "Danger! Low pressure and temperature detected."
 			return
@@ -630,6 +631,27 @@ GLOBAL_LIST_EMPTY_TYPED(air_alarms, /obj/machinery/airalarm)
 			return
 		else
 			warning_message = null
+		*/ // @mod REMOVAL END
+		// @mod ADDITION START - Cycle mode must refill even during a low-pressure alarm.
+		if(is_low_pressure && is_low_temp)
+			warning_message = "Danger! Low pressure and temperature detected."
+		else if(is_low_pressure && is_high_temp)
+			warning_message = "Danger! Low pressure and high temperature detected."
+		else if(is_high_pressure && is_high_temp)
+			warning_message = "Danger! High pressure and temperature detected."
+		else if(is_high_pressure && is_low_temp)
+			warning_message = "Danger! High pressure and low temperature detected."
+		else if(is_low_pressure)
+			warning_message = "Danger! Low pressure detected."
+		else if(is_high_pressure)
+			warning_message = "Danger! High pressure detected."
+		else if(is_low_temp)
+			warning_message = "Danger! Low temperature detected."
+		else if(is_high_temp)
+			warning_message = "Danger! High temperature detected."
+		else
+			warning_message = null
+		// @mod ADDITION END
 
 	else
 		alarm_manager.clear_alarm(ALARM_ATMOS)

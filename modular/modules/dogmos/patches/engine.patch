@@ -1,0 +1,474 @@
+--- a/code/__HELPERS/atmospherics.dm
++++ b/code/__HELPERS/atmospherics.dm
+@@ -50,4 +50,6 @@
+ 		))
+ 	for(var/datum/gas_reaction/standard/reaction_result as anything in gasmix.reaction_results)
++		if(reaction_result == /datum/gas_reaction/standard/meridian_fusion)
++			continue // The analyzer shows validated current fusion status separately.
+ 		.["reactions"] += list(list(
+ 			initial(reaction_result.id),
+--- a/code/__HELPERS/logging/atmos.dm
++++ b/code/__HELPERS/logging/atmos.dm
+@@ -3,5 +3,5 @@
+ 	var/message = "[text]\"[print_gas_mixture(gas_mixture)]\""
+ 	//Cache commonly accessed information.
+-	var/list/cached_moles = gas_mixture.moles
++	var/list/cached_moles = gas_mixture.get_moles_list()
+ 	var/heat_capacity = gas_mixture.heat_capacity()
+ 	var/temperature = gas_mixture.return_temperature()
+--- a/code/_globalvars/logging.dm
++++ b/code/_globalvars/logging.dm
+@@ -43,4 +43,5 @@
+ 
+ DECLARE_LOG_NAMED(reta_log, "reta", START_LOG)
++DECLARE_LOG_NAMED(dogmos_kennel_log, "dogmos_kennel", START_LOG)
+ 
+ 
+--- a/code/controllers/master.dm
++++ b/code/controllers/master.dm
+@@ -883,4 +886,11 @@
+ 				bg_calc = FALSE
+ 
++
++			if (queue_node.resume_after > world.time && (queue_node.state == SS_PAUSED || queue_node.state == SS_PAUSING))
++				// Keep the unfinished run queued, but give later work its share of this pass.
++				current_tick_budget -= queue_node_priority
++				queue_node = queue_node.queue_next
++				continue
++			queue_node.resume_after = 0
+ 
+ 			tick_remaining = TICK_LIMIT_RUNNING - TICK_USAGE
+--- a/code/controllers/subsystem/air.dm
++++ b/code/controllers/subsystem/air.dm
+@@ -2,4 +2,5 @@
+ 	name = "Atmospherics"
+ 	dependencies = list(
++		/datum/controller/subsystem/dogmos,
+ 		/datum/controller/subsystem/mapping,
+ 		/datum/controller/subsystem/atoms,
+@@ -45,5 +46,4 @@
+ 
+ 	//Special functions lists
+-	var/list/turf/active_super_conductivity = list()
+ 	var/list/turf/open/high_pressure_delta = list()
+ 	var/list/atom_process = list()
+@@ -80,5 +80,5 @@
+ 	msg += "EG:[excited_groups.len]|"
+ 	msg += "HP:[high_pressure_delta.len]|"
+-	msg += "SC:[active_super_conductivity.len]|"
++	msg += "SC:[dogmos_heat_graph_count()]|"
+ 	msg += "PN:[networks.len]|"
+ 	msg += "AM:[atmos_machinery.len]|"
+@@ -94,5 +94,6 @@
+ /datum/controller/subsystem/air/Initialize()
++	if(!SSdogmos.gases_registered)
++		return SS_INIT_FAILURE
+ 	map_loading = FALSE
+-	gas_reactions = init_gas_reactions()
++	// gas_reactions, dogmos_reactions and the Dogmos gas registry are built by SSdogmos at
++	// INITSTAGE_EARLY - they have to exist before the first turf builds its air. See dogmos.dm.
+ 	hotspot_reactions = init_hotspot_reactions()
+ 
+@@ -101,11 +102,17 @@
+ 	setup_pipenets()
+ 	setup_turf_visuals()
++	diagnostics.setup_kennel_overlays()
+ 	process_adjacent_rebuild()
+ 	atmos_handbooks_init()
+ 	return SS_INIT_SUCCESS
+ 
+ 
+ /datum/controller/subsystem/air/fire(resumed = FALSE)
+ 	resumed = currentpart != NONE // @mod ADDITION - Rebuilds can pause before a cycle starts, and MC recovery resets its queue.
++	if(!resumed && (dogmos_ffi_panic_count() != SSdogmos.panics_at_startup || dogmos_callback_enqueue_failures()))
++		can_fire = FALSE
++		message_admins("Dogmos reported a native failure. Atmospherics stopped and requires a DreamDaemon restart.")
++		stack_trace("Dogmos reported a panic or callback failure. Check dogmos_panic.log.")
++		return
+ 	var/timer = TICK_USAGE_REAL
+ 
+@@ -182,14 +183,16 @@
+ 	if(currentpart == SSAIR_EXCITEDGROUPS)
+-		timer = TICK_USAGE_REAL
+-		if(!resumed)
+-			cached_cost = 0
+ 		process_excited_groups(resumed)
+-		cached_cost += TICK_USAGE_REAL - timer
+ 		if(state != SS_RUNNING)
+ 			return
+-		cost_groups = MC_AVERAGE(cost_groups, TICK_DELTA_TO_MS(cached_cost))
++		currentpart = SSAIR_DOGMOS_EQUALIZE
++
++	if(currentpart == SSAIR_DOGMOS_EQUALIZE)
++		var/remaining_ms = TICK_DELTA_TO_MS(Master.current_ticklimit - TICK_USAGE)
++		if(remaining_ms < 1)
++			pause()
++			return
++		process_turf_equalize_auxtools(remaining_ms)
+ 		resumed = FALSE
+ 		currentpart = SSAIR_HIGHPRESSURE
+ 
+ 	if(currentpart == SSAIR_HIGHPRESSURE)
+@@ -212,5 +218,4 @@
+ 		if(state != SS_RUNNING)
+ 			return
+-		cost_superconductivity = MC_AVERAGE(cost_superconductivity, TICK_DELTA_TO_MS(cached_cost))
+ 		resumed = FALSE
+ 		currentpart = SSAIR_PROCESS_ATOMS
+@@ -230,6 +235,7 @@
+ 	currentpart = NONE // @mod WAS: currentpart = SSAIR_PIPENETS
+ 	SStgui.update_uis(SSair) //Lightning fast debugging motherfucker
++	push_kennel_updates()
+ 
+ /datum/controller/subsystem/air/Recover()
+ 	excited_groups = SSair.excited_groups
+ 	active_turfs = SSair.active_turfs
+@@ -244,5 +251,4 @@
+ 	atmos_gen = SSair.atmos_gen
+ 	planetary = SSair.planetary
+-	active_super_conductivity = SSair.active_super_conductivity
+ 	high_pressure_delta = SSair.high_pressure_delta
+ 	atom_process = SSair.atom_process
+@@ -273,4 +279,6 @@
+ 	if (!resumed)
+ 		src.currentrun = networks.Copy()
++		dogmos_pipenets_reconciled = 0
++		dogmos_pipenet_mixtures_reconciled = 0
+ 	//cache for sanic speed (lists are references anyways)
+ 	var/list/currentrun = src.currentrun
+@@ -279,4 +287,8 @@
+ 		currentrun.len--
+ 		if(!QDELETED(thing)) // @mod WAS - A pipeline may have merged since the snapshot: if(thing)
++			var/datum/pipeline/network = thing
++			if(network.update && !network.building)
++				dogmos_pipenets_reconciled++
++				dogmos_pipenet_mixtures_reconciled += length(network.other_airs) + 1
+ 			thing.process()
+ 		else
+@@ -333,17 +336,22 @@
+ 	if (!resumed)
+ 		src.currentrun = atmos_machinery.Copy()
+-	//cache for sanic speed (lists are references anyways)
++	var/profile_machines = diagnostics.kennel_profile_machines
+ 	var/list/currentrun = src.currentrun
+ 	while(currentrun.len)
+ 		var/obj/machinery/M = currentrun[currentrun.len]
+ 		currentrun.len--
+-		if(!M)
++		if(QDELETED(M))
+ 			atmos_machinery -= M
++			continue
++		var/start = profile_machines ? TICK_USAGE_REAL : 0
+ 		if(M.process_atmos(wait * 0.1) == PROCESS_KILL)
+ 			stop_processing_machine(M)
++		else if(profile_machines && ismachinery(M) && !QDELETED(M))
++			diagnostics.check_kennel_machine_cost(M, TICK_USAGE_TO_MS(start))
+ 		if(MC_TICK_CHECK)
+ 			return
+ 
+ 
+ /datum/controller/subsystem/air/proc/process_super_conductivity(resumed = FALSE)
+-	if (!resumed)
+-		src.currentrun = active_super_conductivity.Copy()
+-	//cache for sanic speed (lists are references anyways)
+-	var/list/currentrun = src.currentrun
+-	while(currentrun.len)
+-		var/turf/T = currentrun[currentrun.len]
+-		currentrun.len--
+-		T.super_conduct()
+-		if(MC_TICK_CHECK)
+-			return
++	if(process_turf_heat())
++		pause_until_next_tick()
+ 
+ /datum/controller/subsystem/air/proc/process_hotspots(resumed = FALSE)
+@@ -359,8 +380,22 @@
+ 			return
+ 
+ /datum/controller/subsystem/air/proc/process_high_pressure_delta(resumed = FALSE)
++	// Katmos queues pressure and breach callbacks. Apply them before moving objects.
++	if(finish_turf_processing_auxtools(TICK_DELTA_TO_MS(Master.current_ticklimit - TICK_USAGE)))
++		pause()
++		return
+ 	while (high_pressure_delta.len)
+ 		var/turf/open/T = high_pressure_delta[high_pressure_delta.len]
+ 		high_pressure_delta.len--
++		if(!isopenturf(T))
++			continue
+ 		T.high_pressure_movements()
+ 		T.pressure_difference = 0
+@@ -368,38 +403,40 @@
+ 			return
+ 
+ /datum/controller/subsystem/air/proc/process_active_turfs(resumed = FALSE)
+-	//cache for sanic speed
+-	var/fire_count = times_fired
+-	if (!resumed)
+-		src.currentrun = active_turfs.Copy()
+-	//cache for sanic speed (lists are references anyways)
+-	var/list/currentrun = src.currentrun
+-	while(currentrun.len)
+-		var/turf/open/T = currentrun[currentrun.len]
+-		currentrun.len--
+-		if (T)
+-			T.process_cell(fire_count)
+-		if (MC_TICK_CHECK)
+-			return
+-
++	if(!resumed)
++		dogmos_visual_refresh_batch = active_turfs.Copy()
++		dogmos_reacted_turfs.Cut()
++		dogmos_active_cursor = 0
++		dogmos_native_dispatched = FALSE
++
++	if(!dogmos_native_dispatched)
++		walk_active_turfs()
++		if(state != SS_RUNNING)
++			return
++		var/remaining_ms = TICK_DELTA_TO_MS(Master.current_ticklimit - TICK_USAGE)
++		if(remaining_ms < 1)
++			pause()
++			return
++		var/start = TICK_USAGE_REAL
++		process_turfs_auxtools(remaining_ms)
++		cost_fdm = MC_AVERAGE(cost_fdm, TICK_USAGE_TO_MS(start))
++		dogmos_native_dispatched = TRUE
++		dogmos_active_cursor = 0
++
++	if(finish_turf_processing_auxtools(TICK_DELTA_TO_MS(Master.current_ticklimit - TICK_USAGE)))
++		pause()
++		return
++	refresh_dogmos_visuals()
++
+ /datum/controller/subsystem/air/proc/process_excited_groups(resumed = FALSE)
+-	if (!resumed)
+-		src.currentrun = excited_groups.Copy()
+-	//cache for sanic speed (lists are references anyways)
+-	var/list/currentrun = src.currentrun
+-	while(currentrun.len)
+-		var/datum/excited_group/EG = currentrun[currentrun.len]
+-		currentrun.len--
+-		var/volatile_reaction = EG.turf_reactions & VOLATILE_REACTION
+-		EG.breakdown_cooldown++
+-		if(!volatile_reaction)
+-			EG.dismantle_cooldown++
+-		if(EG.breakdown_cooldown >= EXCITED_GROUP_BREAKDOWN_CYCLES && !volatile_reaction)
+-			EG.self_breakdown(poke_turfs = TRUE)
+-		else if(EG.dismantle_cooldown >= EXCITED_GROUP_DISMANTLE_CYCLES && !(EG.turf_reactions & (REACTING | STOP_REACTIONS)))
+-			EG.dismantle()
+-		EG.turf_reactions = NONE
+-		if (MC_TICK_CHECK)
+-			return
++	var/remaining_ms = TICK_DELTA_TO_MS(Master.current_ticklimit - TICK_USAGE)
++	if(remaining_ms < 1)
++		pause()
++		return
++	// Both native pressure passes consume their work lists, even on timeout.
++	process_excited_groups_auxtools(remaining_ms)
+ 
+ /datum/controller/subsystem/air/proc/process_rebuilds()
+@@ -526,5 +573,9 @@
+ /datum/controller/subsystem/air/StopLoadingMap()
+ 	map_loading = FALSE
+-	for(var/T in queued_for_activation)
++	for(var/turf/T in queued_for_activation)
++		// Late-map-loaded turfs (ruins, away missions) never went through setup_allturfs()'s bulk
++		// Initalize_Atmos() pass, so they've never registered with Dogmos - do it now, alongside the
++		// existing add_to_active() catch-up this loop already does for the same reason.
++		T.register_dogmos_air()
+ 		add_to_active(T, TRUE)
+ 	queued_for_activation.Cut()
+@@ -570,9 +570,14 @@
+ 		// We pass the tick as the current step so if we sleep the step changes
+ 		// This way we can make setting up adjacent turfs O(n) rather then O(n^2)
+-		setup.Initalize_Atmos(time)
++		setup.Initalize_Atmos(time, defer_dogmos_adjacency = TRUE)
+ 		// We assert that we'll only get open turfs here
+ 		difference_check += setup
+ 		if(CHECK_TICK)
+ 			time--
++
++	// Rebuild edges after all endpoints have registered, independent of map order.
++	for(var/turf/registered_turf as anything in difference_check)
++		registered_turf.sync_dogmos_adjacency()
++		CHECK_TICK
+ 
+ 	// Now we're gonna compare for differences
+@@ -814,24 +859,16 @@
+ 	if(gas["TEMP"])
+ 		canonical_mix.set_temperature(text2num(gas["TEMP"]))
+-		canonical_mix.temperature_archived = canonical_mix.return_temperature()
+ 		gas -= "TEMP"
+ 	else // if we do not have a temp in the new gas mix lets assume room temp.
+ 		canonical_mix.set_temperature(T20C)
+-	var/list/cached_moles = canonical_mix.moles
+-	/* // @mod REMOVAL START
+-	for(var/id in gas)
+-		var/path = id
+-		if(!ispath(path))
+-			path = gas_id2path(path) //a lot of these strings can't have embedded expressions (especially for mappers), so support for IDs needs to stick around
+-		cached_moles[path] = text2num(gas[id])
+-	*/ // @mod REMOVAL END
+ 	// @mod ADDITION START - Only store registered gases.
+ 	for(var/id, value in gas)
+ 		var/path = gas_id2path(id)
+ 		if(path)
+-			cached_moles[path] = text2num(value)
++			canonical_mix.set_moles(path, text2num(value))
+ 	// @mod ADDITION END
+ 
+ 	if(istype(canonical_mix, /datum/gas_mixture/immutable))
++		canonical_mix.mark_immutable() //content is final now; New() deliberately did not do this
+ 		return canonical_mix
+ 	return canonical_mix.copy()
+@@ -869,5 +869,6 @@
+ 	machine.atmos_processing = FALSE
+ 	atmos_machinery -= machine
++	diagnostics.kennel_machine_cost_ewma -= REF(machine)
+ 
+ 	// If we're currently processing atmos machines, there's a chance this machine is in
+@@ -884,5 +981,5 @@
+ 	data["hotspots_size"] = hotspots.len
+ 	data["excited_size"] = excited_groups.len
+-	data["conducting_size"] = active_super_conductivity.len
++	data["conducting_size"] = dogmos_heat_graph_count()
+ 	data["frozen"] = can_fire
+ 	data["show_all"] = display_all_groups
+@@ -898,14 +995,20 @@
+ /datum/controller/subsystem/air/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+ 	. = ..()
+-	if(. || !check_rights_for(usr.client, R_DEBUG))
++	var/mob/user = usr
++	if(. || !user?.client || !check_rights_for(user.client, R_DEBUG))
+ 		return
+ 	switch(action)
+ 		if("move-to-target")
+-			var/turf/target = locate(params["spot"])
+-			if(!target)
++			var/turf/target
++			for(var/datum/excited_group/group as anything in excited_groups)
++				if(!length(group.turf_list))
++					continue
++				target = locate(params["spot"]) in group.turf_list
++				if(target)
++					break
++			if(!target || !user)
+ 				return
+-			usr.forceMove(target)
++			user.forceMove(target)
+ 		if("toggle-freeze")
+ 			can_fire = !can_fire
++			log_admin("[key_name(user)] set atmosphere processing to [can_fire].")
+ 			return TRUE
+ 		if("toggle_show_group")
+@@ -960,9 +960,3 @@
+ 			return TRUE
+ 		if("toggle_user_display")
+-			var/mob/user = ui.user
+-			user.hud_used.atmos_debug_overlays = !user.hud_used.atmos_debug_overlays
+-			if(user.hud_used.atmos_debug_overlays)
+-				user.client.images += GLOB.colored_images
+-			else
+-				user.client.images -= GLOB.colored_images
+-			return TRUE
++			return toggle_dogmos_overlays(ui.user)
+--- a/code/controllers/subsystem/minor_mapping.dm
++++ b/code/controllers/subsystem/minor_mapping.dm
+@@ -58,5 +58,5 @@
+ 		return FALSE
+ 	var/datum/gas_mixture/turf/turf_gasmix = proposed_turf.air
+-	var/turf_temperature = proposed_turf.return_temperature()
++	var/turf_temperature = proposed_turf.GetTemperature()
+ 	return turf_gasmix.has_gas(/datum/gas/oxygen, 5) && turf_temperature < NPC_DEFAULT_MAX_TEMP && turf_temperature > NPC_DEFAULT_MIN_TEMP
+ 
+--- a/code/controllers/subsystem/processing/greyscale.dm
++++ b/code/controllers/subsystem/processing/greyscale.dm
+@@ -36,4 +36,7 @@
+ #ifdef USE_RUSTG_ICONFORGE_GAGS
+ 		job_ids += rustg_iconforge_load_gags_config_async(greyscale_type, config.raw_json_string, config.string_icon_file)
++		// rust-g starts one thread per job; bound in-flight jobs so 32-bit DreamDaemon keeps address space for Dogmos.
++		if(length(job_ids) >= 32)
++			UNTIL(jobs_completed(job_ids))
+ 
+ 	UNTIL(jobs_completed(job_ids))
+--- a/code/controllers/subsystem/time_track.dm
++++ b/code/controllers/subsystem/time_track.dm
+@@ -60,4 +60,9 @@
+ 			"num_timers",
+ 			"air_turf_cost",
++			"air_fdm_cost",
++			"air_mc_cost",
++			"air_atmos_machinery_cost",
++			"air_atoms_cost",
++			"air_adjacent_cost",
+ 			"air_eg_cost",
+ 			"air_highpressure_cost",
+@@ -65,5 +70,9 @@
+ 			"air_superconductivity_cost",
+ 			"air_pipenets_cost",
++			"air_pipenets_reconciled",
++			"air_pipenet_mixtures_reconciled",
+ 			"air_rebuilds_cost",
++			"air_equalize_cost",
++			"air_post_process_cost",
+ 			"air_turf_count",
+ 			"air_eg_count",
+@@ -72,4 +81,18 @@
+ 			"air_delta_count",
+ 			"air_superconductive_count",
++			"air_heat_edge_attempts",
++			"air_heat_edges_applied",
++			"air_heat_lock_contention",
++			"air_heat_registration_changes",
++			"air_heat_registration_total",
++			// Use Rust's per-cycle counters; the legacy DM lists are stale between samples.
++			"air_low_pressure_count",
++			"air_high_pressure_count",
++			"air_group_processed",
++			"air_equalize_processed",
++			"air_space_boundary_count",
++			"air_equalize_enabled",
++			"air_equalize_performance_profile",
++			"air_realistic_space_radiation",
+ 			"all_queries",
+ 			"queries_active",
+@@ -135,4 +158,9 @@
+ 			length(SStimer.timer_id_dict),
+ 			SSair.cost_turfs,
++			SSair.cost_fdm,
++			SSair.cost,
++			SSair.cost_atmos_machinery,
++			SSair.cost_atoms,
++			SSair.cost_adjacent,
+ 			SSair.cost_groups,
+ 			SSair.cost_highpressure,
+@@ -140,5 +168,9 @@
+ 			SSair.cost_superconductivity,
+ 			SSair.cost_pipenets,
++			SSair.dogmos_pipenets_reconciled,
++			SSair.dogmos_pipenet_mixtures_reconciled,
+ 			SSair.cost_rebuilds,
++			SSair.cost_equalize,
++			SSair.cost_post_process,
+ 			length(SSair.active_turfs),
+ 			length(SSair.excited_groups),
+@@ -146,5 +178,18 @@
+ 			length(SSair.networks),
+ 			length(SSair.high_pressure_delta),
+-			length(SSair.active_super_conductivity),
++			dogmos_heat_graph_count(),
++			SSair.dogmos_heat_edge_attempts,
++			SSair.dogmos_heat_edges_applied,
++			SSair.dogmos_heat_lock_contention,
++			SSair.dogmos_heat_registration_changes,
++			dogmos_heat_registration_total(),
++			SSair.low_pressure_turfs,
++			SSair.high_pressure_turfs,
++			SSair.num_group_turfs_processed,
++			SSair.num_equalize_processed,
++			dogmos_space_boundary_count(),
++			SSair.equalize_enabled,
++			SSair.dogmos_equalize_performance_profile,
++			SSair.realistic_space_radiation,
+ 			SSdbcore.all_queries_num,
+ 			SSdbcore.queries_active_num,

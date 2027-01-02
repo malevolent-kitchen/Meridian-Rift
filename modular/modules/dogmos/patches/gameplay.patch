@@ -1,0 +1,96 @@
+--- a/code/datums/atmosphere/_atmosphere.dm
++++ b/code/datums/atmosphere/_atmosphere.dm
+@@ -29,7 +29,6 @@
+ 	var/datum/gas_mixture/gasmix = new
+ 	gasmix.set_temperature(rand(minimum_temp, maximum_temp))
+-	var/list/cached_moles = gasmix.moles
+ 	for(var/i in base_gases)
+-		cached_moles[i] = base_gases[i]
++		gasmix.set_moles(i, base_gases[i])
+ 
+ 	// Now let the random choices begin
+@@ -49,19 +48,18 @@
+ 		amount = CEILING(amount, 0.1)
+ 
+-		cached_moles[gastype] += amount
++		gasmix.adjust_moles(gastype, amount)
+ 
+ 	// Ensure that minimum_pressure is actually a hard lower limit
+-	target_pressure = clamp(target_pressure, minimum_pressure + (cached_moles[gastype] * 0.1), maximum_pressure)
++	target_pressure = clamp(target_pressure, minimum_pressure + (gasmix.get_moles(gastype) * 0.1), maximum_pressure)
+ 
+ 	// That last one put us over the limit, remove some of it
+ 	while(gasmix.return_pressure() > target_pressure)
+-		cached_moles[gastype] -= cached_moles[gastype] * 0.1
+-	cached_moles[gastype] = FLOOR(cached_moles[gastype], 0.1)
+-	gasmix.garbage_collect()
++		gasmix.adjust_moles(gastype, -gasmix.get_moles(gastype) * 0.1)
++	gasmix.set_moles(gastype, FLOOR(gasmix.get_moles(gastype), 0.1))
+ 
+ 	// Now finally lets make that string
+ 	var/list/gas_string_builder = list()
+ 	var/list/cached_gas_id = GAS_META[META_GAS_ID]
+-	for(var/gas_id, gas_amount in cached_moles)
++	for(var/gas_id, gas_amount in gasmix.get_moles_list())
+ 		gas_string_builder += "[cached_gas_id[gas_id]]=[gas_amount]"
+ 	gas_string_builder += "TEMP=[gasmix.return_temperature()]"
+--- a/code/datums/elements/atmos_requirements.dm
++++ b/code/datums/elements/atmos_requirements.dm
+@@ -78,13 +78,9 @@
+ 
+ /datum/element/atmos_requirements/proc/get_atmos_req_list(turf/open/open_turf)
+-	var/open_turf_moles = open_turf.air.moles
+-
+ 	var/list/return_gases = list()
+-	return_gases["plas"] = open_turf_moles[/datum/gas/plasma]
+-	return_gases["oxy"] = open_turf_moles[/datum/gas/oxygen] + (open_turf_moles[/datum/gas/pluoxium] * PLUOXIUM_PROPORTION)
+-	return_gases["n2"] = open_turf_moles[/datum/gas/nitrogen]
+-	return_gases["co2"] = open_turf_moles[/datum/gas/carbon_dioxide]
+-
+-	open_turf.air.garbage_collect()
++	return_gases["plas"] = open_turf.air.get_moles(/datum/gas/plasma)
++	return_gases["oxy"] = open_turf.air.get_moles(/datum/gas/oxygen) + (open_turf.air.get_moles(/datum/gas/pluoxium) * PLUOXIUM_PROPORTION)
++	return_gases["n2"] = open_turf.air.get_moles(/datum/gas/nitrogen)
++	return_gases["co2"] = open_turf.air.get_moles(/datum/gas/carbon_dioxide)
+ 
+ 	return return_gases
+--- a/code/datums/helper_datums/teleport.dm
++++ b/code/datums/helper_datums/teleport.dm
+@@ -152,5 +152,4 @@
+  */
+ /proc/find_safe_turf(zlevel_or_levels, extended_safety_checks = FALSE, dense_atoms = FALSE) as /turf/open/floor
+-	SHOULD_BE_PURE(TRUE)
+ 	RETURN_TYPE(/turf/open/floor)
+ 
+@@ -187,5 +186,4 @@
+  */
+ /proc/is_safe_turf(turf/random_location, extended_safety_checks = FALSE, dense_atoms = FALSE, no_teleport = FALSE)
+-	SHOULD_BE_PURE(TRUE)
+ 
+ 	. = FALSE
+--- a/code/modules/cargo/exports/large_objects.dm
++++ b/code/modules/cargo/exports/large_objects.dm
+@@ -130,5 +130,4 @@
+ 	if(!canister_mix.total_moles())
+ 		return 0
+-	var/cached_moles = canister_mix.moles
+ 
+ 	var/worth = cost
+@@ -136,6 +135,7 @@
+ 		if(!(initial(gas.cargo_flags) & GAS_EXPORTABLE))
+ 			continue
+-		if(cached_moles[gas] > 0)
+-			worth += get_gas_value(gas, cached_moles[gas])
++		var/moles = canister_mix.get_moles(gas)
++		if(moles > 0)
++			worth += get_gas_value(gas, moles)
+ 			if(worth > MAX_GAS_CREDITS)
+ 				worth = MAX_GAS_CREDITS
+--- a/code/modules/research/techweb/nodes/engi_nodes.dm
++++ b/code/modules/research/techweb/nodes/engi_nodes.dm
+@@ -173,4 +173,5 @@
+ 		/datum/design/welding_goggles,
+ 		/datum/design/tray_goggles,
++		/datum/design/dogmos_goggles,
+ 		/datum/design/geiger,
+ 	)

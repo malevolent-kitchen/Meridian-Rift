@@ -1,0 +1,133 @@
+--- a/code/game/machinery/spaceheater.dm
++++ b/code/game/machinery/spaceheater.dm
+@@ -138,5 +138,5 @@
+ 
+ 	var/turf/local_turf = loc
+-	if(!istype(local_turf))
++	if(!istype(local_turf) || local_turf.blocks_air)
+ 		if(mode != HEATER_MODE_STANDBY)
+ 			mode = HEATER_MODE_STANDBY
+@@ -265,10 +265,5 @@
+ 
+ 	var/turf/local_turf = get_turf(loc)
+-	var/current_temperature
+-	if(istype(local_turf))
+-		var/datum/gas_mixture/enviroment = local_turf.return_air()
+-		current_temperature = enviroment.return_temperature()
+-	else if(isturf(local_turf))
+-		current_temperature = local_turf.return_temperature()
++	var/current_temperature = local_turf?.blocks_air ? local_turf.return_temperature() : local_turf?.return_air()?.return_temperature()
+ 	if(isnull(current_temperature))
+ 		data["currentTemp"] = "N/A"
+--- a/code/modules/atmospherics/machinery/datum_pipeline.dm
++++ b/code/modules/atmospherics/machinery/datum_pipeline.dm
+@@ -49,5 +49,5 @@
+ 	reconcile_air()
+ 	//Only react if the mix has changed, and don't keep updating if it hasn't
+-	update = air.react(src)
++	update = (air.react(src) & (REACTING | VOLATILE_REACTION)) || air.dogmos_fusion_waiting(src)
+ 	//CalculateGasmixColor(air) // @mod REMOVAL - Pipe gas visuals removed
+ 
+@@ -292,44 +292,5 @@
+ 			gas_mixture_list += atmos_machine.return_airs_for_reconcilation(src)
+ 
+-	var/total_thermal_energy = 0
+-	var/total_heat_capacity = 0
+-
+-	var/volume_sum = 0
+-
+-	var/static/process_id = 0
+-	process_id = WRAP_UID(process_id + 1)
+-	var/datum/gas_mixture/total_gas_mixture = new
+-	var/list/total_cached_moles = total_gas_mixture.moles
+-	var/list/cached_specific_heat = GAS_META[META_GAS_SPECIFIC_HEAT]
+-
+-	for(var/datum/gas_mixture/gas_mixture as anything in gas_mixture_list)
+-		// Ensure we never walk the same mix twice
+-		if(gas_mixture.pipeline_cycle == process_id)
+-			gas_mixture_list -= gas_mixture
+-			continue
+-		gas_mixture.pipeline_cycle = process_id
+-		volume_sum += gas_mixture.return_volume()
+-
+-		// This is sort of a combined merge + heat_capacity calculation
+-
+-		var/list/giver_cached_moles = gas_mixture.moles
+-		var/heat_capacity = values_dot(giver_cached_moles, cached_specific_heat)
+-		//gas transfer
+-		for(var/gas_id, amount in giver_cached_moles)
+-			total_cached_moles[gas_id] += amount
+-
+-		total_heat_capacity += heat_capacity
+-		total_thermal_energy += gas_mixture.return_temperature() * heat_capacity
+-
+-	if(volume_sum == 0)
+-		return
+-
+-	total_gas_mixture.set_volume(volume_sum)
+-	total_gas_mixture.set_temperature(total_heat_capacity ? (total_thermal_energy / total_heat_capacity) : TCMB)
+-	total_gas_mixture.garbage_collect()
+-
+-	//Update individual gas_mixtures by volume ratio
+-	for(var/datum/gas_mixture/gas_mixture as anything in gas_mixture_list)
+-		gas_mixture.copy_from_ratio(total_gas_mixture, gas_mixture.return_volume() / volume_sum)
++	dogmos_reconcile_pipeline_mixtures(gas_mixture_list)
+ 
+ //--------------------
+--- a/code/modules/atmospherics/machinery/pipes/heat_exchange/he_pipes.dm
++++ b/code/modules/atmospherics/machinery/pipes/heat_exchange/he_pipes.dm
+@@ -48,5 +48,5 @@
+ 			environment_temperature = open_local.GetTemperature()
+ 	else
+-		environment_temperature = local_turf.return_temperature()
++		return
+ 	if(abs(environment_temperature-pipe_air.return_temperature()) > minimum_temperature_difference)
+ 		parent.temperature_interact(local_turf, volume, thermal_conductivity)
+--- a/code/modules/atmospherics/machinery/portable/bluespace_scrubber.dm
++++ b/code/modules/atmospherics/machinery/portable/bluespace_scrubber.dm
+@@ -44,5 +44,5 @@
+ 		return
+ 
+-	var/list/cached_moles = air_contents.moles
++	var/list/cached_moles = air_contents.get_moles_list()
+ 
+ 	//contains all of the gas we're pulling out of our air_contents, gets merged into the receiver
+--- a/code/modules/atmospherics/machinery/portable/canister.dm
++++ b/code/modules/atmospherics/machinery/portable/canister.dm
+@@ -729,5 +729,5 @@
+ 	var/list/admin_output = list()
+ 	admin_output += "[ADMIN_LOOKUPFLW(user)] <b>opened</b> a canister[wire_pulsed ? " via wire pulse" : ""] that contains the following at [ADMIN_VERBOSEJMP(src)]:"
+-	var/list/cached_moles = air_contents.moles
++	var/list/cached_moles = air_contents.get_moles_list()
+ 	var/list/cached_gas_name = GAS_META[META_GAS_NAME]
+ 	var/list/cached_gas_danger = GAS_META[META_GAS_DANGER]
+--- a/code/modules/atmospherics/machinery/portable/portable_atmospherics.dm
++++ b/code/modules/atmospherics/machinery/portable/portable_atmospherics.dm
+@@ -103,6 +103,6 @@
+ 
+ /obj/machinery/portable_atmospherics/process_atmos()
+-	excited = (!suppress_reactions && (excited || air_contents.react(src)))
+-	if(!excited)
++	excited = (!suppress_reactions && (excited || (air_contents.react(src) & (REACTING | VOLATILE_REACTION))))
++	if(!excited && !air_contents.dogmos_fusion_waiting(src))
+ 		return PROCESS_KILL
+ 	excited = FALSE
+--- a/code/modules/atmospherics/machinery/portable/scrubber.dm
++++ b/code/modules/atmospherics/machinery/portable/scrubber.dm
+@@ -113,5 +113,5 @@
+ 		return FALSE
+ 
+-	var/list/cached_moles = environment.moles
++	var/list/cached_moles = environment.get_moles_list()
+ 
+ 	//contains all of the gas we're sucking out of the tile, gets put into our parent pipenet
+@@ -134,7 +134,6 @@
+ 
+ 		filtered_out.adjust_moles(gas_id, transferred_moles)
+-		cached_moles[gas_id] -= transferred_moles
+-
+-	environment.garbage_collect()
++		environment.adjust_moles(gas_id, -transferred_moles)
++
+ 	//Remix the resulting gases
+ 	air_contents.merge(filtered_out)

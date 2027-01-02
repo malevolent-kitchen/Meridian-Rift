@@ -83,7 +83,13 @@
 /obj/machinery/nebula_shielding/radiation/on_deconstruction(disassembled)
 	. = ..()
 	// dump all our stinky stuff out when deconstructed
+	/* // @mod REMOVAL START
 	loc.assume_air(tritium_output.gas_connector.airs[1])
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START - Empty the port before the connector handles the same deconstruction.
+	var/datum/gas_mixture/output_air = tritium_output.gas_connector.airs[1]
+	loc.assume_air(output_air.remove(output_air.total_moles()))
+	// @mod ADDITION END
 
 /obj/machinery/nebula_shielding/radiation/examine(mob/user)
 	. = ..()

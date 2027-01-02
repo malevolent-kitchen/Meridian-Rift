@@ -4,6 +4,14 @@
 	"categories": ["Map", "Testing", "Debugging", "Performance", "Misc"],
 	"flags": [
 		{
+			"id": "USE_DOGMOS",
+			"conflictsWith": ["DEPLOY_PROC_OPTIMIZATIONS"],
+			"define": "USE_DOGMOS",
+			"label": "Dogmos",
+			"category": "Performance",
+			"description": "Build with the native Dogmos atmosphere engine. Rebuild and restart to switch engines.",
+		},
+		{
 			"id": "AUTOSTART_GAME",
 			"define": "AUTOSTART_GAME",
 			"label": "Auto Start",
@@ -121,6 +129,7 @@
 		// @mod ADDITION START - PROC_OPTIMIZATIONS
 		{
 			"id": "DEPLOY_PROC_OPTIMIZATIONS",
+			"conflictsWith": ["USE_DOGMOS"], // @mod ADDITION - DOGMOS
 			"define": "DEPLOY_PROC_OPTIMIZATIONS",
 			"label": "Optimize procs",
 			"category": "Performance",

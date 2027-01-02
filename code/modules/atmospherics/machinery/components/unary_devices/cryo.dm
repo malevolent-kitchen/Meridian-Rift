@@ -278,7 +278,7 @@
 
 	var/datum/gas_mixture/inside_air = internal_connector.gas_connector.airs[1]
 	if(inside_air.total_moles() > 0)
-		if(!node || internal_pressure > 0)
+		if(!node || !internal_connector.gas_connector.parents[1] || internal_pressure > 0) // @mod WAS - A disconnected pipenet vents into the room: if(!node || internal_pressure > 0)
 			var/datum/gas_mixture/environment_air = loc.return_air()
 			internal_pressure = inside_air.return_pressure() - environment_air.return_pressure()
 

@@ -13,6 +13,10 @@ export type Gasmix = {
   total_moles: number;
   reactions: ReactionEntry[]; // ID, name, and amount.
   reference: string;
+  // @mod ADDITION START - DOGMOS
+  fusion_status?: string;
+  fusion_instability?: number | null;
+  // @mod ADDITION END
 };
 
 type GasmixParserProps = {

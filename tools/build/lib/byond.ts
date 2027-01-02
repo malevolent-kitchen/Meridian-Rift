@@ -235,6 +235,13 @@ export async function DreamMaker(
   const compile = async (file: string) => {
     await runWithWarningChecks(dmPath, [...flags.map(def => '-D' + def), file]);
   };
+  if (defines.includes('USE_DOGMOS')) {
+    if (flags.length !== defines.length) {
+      throw new Error('Dogmos calls DM procs by name. Disable DEPLOY_PROC_OPTIMIZATIONS.');
+    }
+    const { compileLocal } = await import('./proc-optimizations');
+    return compileLocal(dmeFile, compile, prepareDogmos);
+  }
   if (flags.length !== defines.length) {
     const { compileLocal } = await import('./proc-optimizations');
     await compileLocal(dmeFile, compile);
@@ -244,6 +251,26 @@ export async function DreamMaker(
   // @mod ADDITION END
 }
 
+// @mod ADDITION START - DOGMOS
+export async function verifyDogmos(root = '.') {
+  const python =
+    process.platform === 'win32' ? 'tools/bootstrap/python.bat' : 'python3';
+  await Juke.exec(python, [
+    '-B',
+    'tools/dogmos/verify_contract.py',
+    'verify-installed',
+    '--root',
+    root,
+  ]);
+}
+
+export async function prepareDogmos(root: string, source: string) {
+  await verifyDogmos(root);
+  const { stage } = await import('../../dogmos/preprocess');
+  return stage(root, source, true);
+}
+
+// @mod ADDITION END
 type DDOptions = {
   dmbFile: string;
   namedDmVersion?: string | null;
