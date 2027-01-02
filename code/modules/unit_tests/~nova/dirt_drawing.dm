@@ -749,22 +749,25 @@
 	TEST_ASSERT(!(stopped in SSdirt.queue) && !SSdirt.mask_jobs[stopped.key] && !(drawing.wag && SSdirt.mask_jobs[drawing.wag.key]), "The lizard's frames for dried mud are still made after red clay landed on its still tail, or its still tail queued frames.")
 
 /**
- * A horse tail's wagging states are one frame each, drawing its still sprite's pixels. Plunged into mud and wagging, it
- * draws its still dirt at once, while a job finds out whether the wag shows the still's pixels. That job queues ahead
- * of animated wags' frames, but never ahead of the first job. Once the job finds it out, the tail draws only its still
- * dirt. Wagged again, it queues nothing.
+ * Checks the dirt on two tails that look the same still and wagging.
+ *
+ * A hawk tail's wagging states have one frame, with the same pixels as its still states. When it wags, a job compares
+ * the two. The tail draws its still dirt during that job and after it. The job goes ahead of the jobs for animated
+ * wags, but never ahead of the first job in the queue. A second wag queues no job.
+ *
+ * A horse tail has no wagging states, so it wags with its still states. It draws its still dirt and queues no job.
  */
 /datum/unit_test/dirt_drawing/proc/check_wag_still()
 	SSdirt.finish_all()
 	var/mob/living/carbon/human/consistent/body = allocate(/mob/living/carbon/human/consistent)
-	give_parts(body, list(FEATURE_TAIL = /datum/sprite_accessory/tails/mammal/wagging/horse::name), list("#8A6A4A", "#D8C8B0", "#3A2A20"))
+	give_parts(body, list(FEATURE_TAIL = /datum/sprite_accessory/tails/mammal/wagging/hawk::name), list("#8A6A4A", "#D8C8B0", "#3A2A20"))
 	var/obj/item/organ/tail = body.get_organ_by_type(/obj/item/organ/tail)
-	TEST_ASSERT(tail, "Couldn't give the human a horse tail.")
+	TEST_ASSERT(tail, "Couldn't give the human a hawk tail.")
 	var/datum/component/dirtiness/own = right_sided(body)
-	TEST_ASSERT(dirt_land_variant(body, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a human with a horse tail.")
+	TEST_ASSERT(dirt_land_variant(body, DIRT_CAUSE_PLUNGE, DIRT_MATERIAL_MUD, 3, 0), "A plunge into mud landed nowhere on a human with a hawk tail.")
 	SSdirt.finish_all()
 	var/datum/dirt_drawing/drawing = own.part_drawings?[tail.slot]
-	TEST_ASSERT(length(drawing?.masks?.baked_by_layer), "The horse tail draws no plunge.")
+	TEST_ASSERT(length(drawing?.masks?.baked_by_layer), "The hawk tail draws no plunge.")
 	// two animated wags' frames queued first, taken out again before anything makes them
 	var/datum/dirt_wag_source/animated = new
 	animated.frames = 2
@@ -775,27 +778,36 @@
 	var/wagged = body.wag_tail()
 	var/list/order = list(SSdirt.queue.Find(animated_jobs[1]), SSdirt.queue.Find(drawing.wag && SSdirt.mask_jobs[drawing.wag.key]), SSdirt.queue.Find(animated_jobs[2]))
 	SSdirt.queue -= animated_jobs
-	TEST_ASSERT(wagged, "Couldn't wag the horse tail.")
-	TEST_ASSERT(order ~= list(1, 2, 3), "The horse tail's one-frame wag's job queued at [order[2]], not between two animated wags' frames at [order[1]] and [order[3]].")
+	TEST_ASSERT(wagged, "Couldn't wag the hawk tail.")
+	TEST_ASSERT(order ~= list(1, 2, 3), "The hawk tail's one-frame wag's job queued at [order[2]], not between two animated wags' frames at [order[1]] and [order[3]].")
 	var/zone = tail.bodypart_owner.body_zone
 	var/wagging_drawn = FALSE
 	for(var/image/drawn as anything in body.drawn_limb_icons(zone))
 		wagging_drawn ||= findtextEx("[drawn.icon_state]", "wagging")
-	TEST_ASSERT(wagging_drawn, "The horse tail isn't drawn wagging, so its dirt over a wag can't be checked.")
+	TEST_ASSERT(wagging_drawn, "The hawk tail isn't drawn wagging, so its dirt over a wag can't be checked.")
 	var/list/still_baked = list()
 	for(var/layer_key, baked in drawing.masks.baked_by_layer)
-		TEST_ASSERT(holds_baked(body, zone, baked), "The wagging horse tail doesn't draw its still plunge at its [layer_key] layer while its wag is read.")
+		TEST_ASSERT(holds_baked(body, zone, baked), "The wagging hawk tail doesn't draw its still plunge at its [layer_key] layer while its wag is read.")
 		still_baked += baked
 	SSdirt.finish_all()
 	// the still masks draw all the same if the job fails
 	var/datum/dirt_masks/decided = drawing.wag && SSdirt.masks.fetch(drawing.wag.key)
-	TEST_ASSERT(istype(decided) && decided.shows_still, "The horse tail's one-frame wag wasn't found to show its still sprite.")
+	TEST_ASSERT(istype(decided) && decided.shows_still, "The hawk tail's one-frame wag wasn't found to show its still sprite.")
 	for(var/held in still_baked)
-		TEST_ASSERT(holds_baked(body, zone, held), "The wagging horse tail doesn't draw its still plunge once its wag is read.")
+		TEST_ASSERT(holds_baked(body, zone, held), "The wagging hawk tail doesn't draw its still plunge once its wag is read.")
 	for(var/list/drawn as anything in wag_containers(body, zone))
-		TEST_ASSERT(drawn[1] in still_baked, "The wagging horse tail, whose wag is its still sprite, draws dirt other than its still plunge.")
+		TEST_ASSERT(drawn[1] in still_baked, "The wagging hawk tail, whose wag is its still sprite, draws dirt other than its still plunge.")
 	body.unwag_tail()
-	TEST_ASSERT(body.wag_tail() && !length(SSdirt.queue), "Wagging the horse tail again, its wag read as its still sprite, queued a job.")
+	TEST_ASSERT(body.wag_tail() && !length(SSdirt.queue), "Wagging the hawk tail again, its wag read as its still sprite, queued a job.")
+	body.unwag_tail()
+	tail.simple_change_sprite(/datum/sprite_accessory/tails/mammal/wagging/horse)
+	SSdirt.finish_all()
+	TEST_ASSERT(length(drawing.masks?.baked_by_layer), "The horse tail draws no plunge.")
+	// without this, a wag that wrongly asks for masks would find these in the cache and queue no job
+	SSdirt.masks.forget(drawing.key)
+	TEST_ASSERT(body.wag_tail() && !length(SSdirt.queue), "Wagging the horse tail, which has no wagging states, queued a job.")
+	for(var/layer_key, baked in drawing.masks.baked_by_layer)
+		TEST_ASSERT(holds_baked(body, zone, baked), "The wagging horse tail doesn't draw its still plunge at its [layer_key] layer.")
 
 /**
  * A wagging fox tail, its still dirt a patchy scatter (plant_still_dirt()), moves its dirt with it. Where two of its

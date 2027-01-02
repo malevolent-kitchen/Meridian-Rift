@@ -141,7 +141,7 @@
 		CRASH("Trying to call get_images() on [type] while it didn't have a sprite_datum. This shouldn't happen, report it as soon as possible.")
 
 	var/returned_images = list()
-	var/gender = limb?.limb_gender || "m"
+	var/gender = (sprite_datum.gender_specific && limb?.limb_gender) || "m" // Only gender_specific accessories have art for each gender, all others use "m"
 
 	overlay_indexes_to_color = list()
 	overlay_slots = list()
@@ -166,12 +166,16 @@
 		if(sprite_datum.center)
 			center_image(mod_overlay, sprite_datum.special_x_dimension ? sprite_datum.get_special_x_dimension(owner) : sprite_datum.dimension_x, sprite_datum.dimension_y)
 
-	var/list/color_layer_states = list()
+	var/feature = get_feature_key_for_overlay()
+	var/base_state = get_base_icon_state()
+	var/list/color_layer_states = last_built_icon_states
 	if(sprite_datum.color_src == USE_MATRIXED_COLORS)
+		var/list/layer_sources = sprite_datum.color_layer_sources
 		for(var/_color_index, color_layer_name in sprite_datum.color_layer_names)
-			color_layer_states += build_icon_state_nova(gender, layer_index, color_layer_name)
+			var/layer_state = layer_sources?[color_layer_name] || base_state
+			color_layer_states += "[gender]_[feature]_[layer_state]_[layer_index]_[color_layer_name]"
 	else
-		color_layer_states += build_icon_state_nova(gender, layer_index)
+		color_layer_states += "[gender]_[feature]_[base_state]_[layer_index]"
 
 	var/slot = 0
 	for(var/color_layer_state in color_layer_states)
@@ -191,7 +195,8 @@
 
 	if(sprite_datum.has_inner)
 		slot++
-		var/inner_state = build_icon_state_nova(gender, layer_index, feature_key_suffix = "inner")
+		var/inner_state = "[gender]_[feature]inner_[base_state]_[layer_index]"
+		last_built_icon_states += inner_state
 		if(sprite_states?[inner_state])
 			returned_images += get_singular_image(inner_state, layer_index, layer_real, owner, icon_override = sprite_icon, limb = limb)
 			overlay_slots += slot
@@ -242,35 +247,6 @@
 				overlay.color = limb?.color
 
 		overlay.alpha = alpha
-
-
-/**
- * Helper to generate the icon_state for the bodypart_overlay we're trying to draw.
- *
- * Arguments:
- * * gender - The gender of the limb. Can be "f" or "m".
- * * layer_index - The icon state postfix of the layer being drawn (e.g. EXTERNAL_FRONT = "FRONT").
- * * color_layer - The color_layer of this icon_state, if any. Should be either "primary", "secondary", "tertiary" or `null`.
- * Defaults to `null`.
- * * feature_key_suffix - A string that will be directly appended to the result
- * of `get_feature_key_for_overlay()`. Defaults to `null`.
- */
-/datum/bodypart_overlay/mutant/proc/build_icon_state_nova(gender, layer_index, color_layer = null, feature_key_suffix = null)
-	var/list/icon_state_builder = list()
-
-	icon_state_builder += sprite_datum.gender_specific ? gender : "m" //Male is default because sprite accessories are so ancient they predate the concept of not hardcoding gender
-	icon_state_builder += get_feature_key_for_overlay() + feature_key_suffix
-	icon_state_builder += get_base_icon_state()
-	icon_state_builder += layer_index
-
-	if(color_layer)
-		icon_state_builder += color_layer
-
-	var/built_icon_state = icon_state_builder.Join("_")
-
-	LAZYADD(last_built_icon_states, built_icon_state)
-
-	return built_icon_state
 
 
 /**

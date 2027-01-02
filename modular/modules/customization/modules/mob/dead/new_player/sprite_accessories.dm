@@ -33,6 +33,8 @@
 	var/mod_icon_slots = NONE
 	var/uses_emissives = FALSE
 	var/color_layer_names
+	/// Color channels that use the art of another icon_state in the same file, e.g. list("secondary" = "large_shark_belly"). Does not work for taur poses or genital sizes
+	var/list/color_layer_sources
 	/// If this sprite accessory will be inaccessable if ERP config is disabled
 	var/erp_accessory = FALSE
 	// If this sprite accessory should use something other than the feature_key to decide its sprite key
@@ -58,12 +60,12 @@
 		color_layer_names = list()
 
 		var/list/icon_states_list = SSaccessories.cached_mutant_icon_files[icon] || SSaccessories.build_cached_icon_states(icon)
-		var/icon_state_prefix = "m_[key]_[get_sprite_suffix()]"
 		var/static/list/channel_names = list("1" = "primary", "2" = "secondary", "3" = "tertiary")
 
 		for(var/color_index, channel_name in channel_names)
+			var/base_state = color_layer_sources?[channel_name] || get_sprite_suffix()
 			for(var/postfix in SSaccessories.all_layer_postfixes)
-				if("[icon_state_prefix]_[postfix]_[channel_name]" in icon_states_list)
+				if("m_[key]_[base_state]_[postfix]_[channel_name]" in icon_states_list)
 					color_layer_names[color_index] = channel_name
 					break
 
