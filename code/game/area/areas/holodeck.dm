@@ -7,6 +7,7 @@
 	base_lighting_alpha = 255
 	flags_1 = NONE
 	sound_environment = SOUND_ENVIRONMENT_PADDED_CELL
+	requires_power = FALSE // @mod ADDITION - Machines draw power from the APC in their own area, and the holodeck doesn't have one
 
 	var/obj/machinery/computer/holodeck/linked
 	var/restricted = FALSE // if true, program goes on emag list

@@ -56,6 +56,7 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 	///what program is loaded right now or is about to be loaded
 	var/program = "holodeck_offline"
 	var/last_program
+	var/restart_timer // @mod ADDITION - The timer that starts last_program again after a shutdown
 
 	///the default program loaded by this holodeck when spawned and when deactivated
 	var/offline_program = "holodeck_offline"
@@ -111,6 +112,12 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 		qdel(src)
 		return
 
+	// @mod ADDITION START - Map previews make a second console and delete it again, so it can't take over the holodeck from the real one
+	if(linked.linked)
+		linked = null
+		return
+
+	// @mod ADDITION END
 	linked.linked = src
 	var/area/my_area = get_area(src)
 	if(my_area)
@@ -174,6 +181,10 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 				return FALSE
 			//load the map_template that program_to_load represents
 			if(program_to_load)
+				// @mod ADDITION START - Otherwise the program from before a shutdown comes back and replaces this one
+				last_program = null
+				deltimer(restart_timer)
+				// @mod ADDITION END
 				load_program(program_to_load)
 		if("safety")
 			if (!(obj_flags & EMAGGED) && !issilicon(usr))
@@ -402,7 +413,7 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 
 	if(toggleOn)
 		if(last_program && (last_program != offline_program))
-			addtimer(CALLBACK(src, PROC_REF(load_program), last_program, TRUE), 2.5 SECONDS)
+			restart_timer = addtimer(CALLBACK(src, PROC_REF(load_program), last_program, TRUE), 2.5 SECONDS, TIMER_STOPPABLE) // @mod WAS: addtimer(CALLBACK(src, PROC_REF(load_program), last_program, TRUE), 2.5 SECONDS)
 		active = TRUE
 	else
 		last_program = program
@@ -468,7 +479,7 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 	reset_to_default()
 	if(linked)
 		linked.linked = null
-		linked.energy_usage = list(AREA_USAGE_LEN)
+		linked.energy_usage = new /list(AREA_USAGE_LEN) // @mod WAS: linked.energy_usage = list(AREA_USAGE_LEN)
 	return ..()
 
 /obj/machinery/computer/holodeck/blob_act(obj/structure/blob/B)
