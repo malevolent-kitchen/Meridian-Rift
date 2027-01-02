@@ -10016,6 +10016,7 @@
 #include "modular\modules\xenomorph\alien.dm"
 #include "modular\modules\xenomorph\queen.dm"
 #include "modular\modules\zubbers_taur\code\taur.dm"
+#include "modular\overrides\code\__HELPERS\radiation.dm"
 #include "modular\overrides\code\_globalvars\configuration.dm"
 #include "modular\overrides\code\_globalvars\religion.dm"
 #include "modular\overrides\code\_globalvars\lists\reagents.dm"

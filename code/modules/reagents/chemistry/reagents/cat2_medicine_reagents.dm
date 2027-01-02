@@ -361,7 +361,7 @@
 
 	//and you're cold
 	var/radcalc = 1 * round((T0C-chemtemp) / 33, 0.1) * metabolization_ratio * seconds_per_tick * normalise_creation_purity() //max ~8 tox healing per second if irradiated
-	if(radcalc > 0 && HAS_TRAIT(affected_mob, TRAIT_IRRADIATED) && chemtemp < rads_heal_threshold)
+	if(radcalc > 0 && chemtemp < rads_heal_threshold && affected_mob.has_treatable_radiation()) // @mod WAS: if(radcalc > 0 && HAS_TRAIT(affected_mob, TRAIT_IRRADIATED) && chemtemp < rads_heal_threshold)
 		need_mob_update += affected_mob.heal_radiation(-radcalc * ((chemtemp < rads_heal_threshold * 0.1) ? 1 : 0.8), organ_multiplier = 0.75, updating_health = FALSE, required_biotype = affected_biotype)
 		healypoints += (radcalc / 5)
 

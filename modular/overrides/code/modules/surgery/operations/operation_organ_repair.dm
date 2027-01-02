@@ -8,10 +8,10 @@
 	if(!isnull(requires_organ_damage) && (organ.damage < requires_organ_damage))
 		return FALSE
 
-// A surgeon can repair the same slime lungs again after 30 seconds.
+// We can't replace an unremovable organ, so a surgeon can repair it again after 30 seconds.
 /datum/surgery_operation/organ/repair/on_success(obj/item/organ/organ, mob/living/surgeon, obj/item/tool, list/operation_args)
 	. = ..()
-	if(istype(organ, /obj/item/organ/lungs/slime))
+	if(organ.organ_flags & ORGAN_UNREMOVABLE)
 		addtimer(CALLBACK(organ, TYPE_PROC_REF(/datum, remove_traits), list(TRAIT_ORGAN_OPERATED_ON), TRAIT_GENERIC), 30 SECONDS)
 
 /datum/surgery_operation/organ/repair/lobectomy/mechanic
