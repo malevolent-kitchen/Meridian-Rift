@@ -84,9 +84,9 @@
 	if(!istype(uniform) || !LAZYLEN(uniform.attached_accessories))
 		return null
 	var/list/sprites = list()
-	for(var/image/child as anything in draw_target.overlays)
-		if(bulge_is_accessory(uniform, child))
-			sprites += list(list(child.icon, child.icon_state, child.pixel_w, child.pixel_z))
+	for(var/image/over as anything in draw_target.overlays)
+		if(bulge_is_accessory(uniform, over))
+			sprites += list(list(over.icon, over.icon_state, over.pixel_w, over.pixel_z))
 	return length(sprites) ? sprites : null
 
 /**

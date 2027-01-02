@@ -20,6 +20,7 @@ import type {
 import { useServerPrefs } from '../../../useServerPrefs';
 import {
   drawPreviewFacing,
+  limbRows,
   type PreviewView,
   previewFrameStyle,
   TILE,
@@ -230,9 +231,7 @@ export function useFinishTryOn(
     glowing:
       !!data.augment_paint_emissive &&
       !!finish?.channels.some((channel) => channel.key === 'lights'),
-    reach: view.dark
-      ? bloomReach(bloomSize(data.game_preferences?.emissive_bloom))
-      : 0,
+    reach: view.dark ? bloomReach(bloomSize(data.emissive_bloom)) : 0,
   };
 }
 
@@ -337,7 +336,8 @@ export function FinishTryOn(props: {
       });
     }
     source.filter = 'none';
-    drawPreviewFacing(context, source.canvas, preview, dir, 0);
+    const limbs = { ...preview, rows: limbRows(preview) };
+    drawPreviewFacing(context, source.canvas, limbs, dir, 0);
     if (kept) {
       for (let at = 0; at < kept.index.length; at++) {
         if (kept.index[at]) {

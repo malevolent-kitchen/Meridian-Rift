@@ -106,6 +106,14 @@
 			return overlay:icon_state
 	return null
 
+/// Whether the item shows custom paint, which draws the only pictures without a file.
+/datum/unit_test/portal_device/proc/portal_shows_paint(obj/item/device)
+	device.update_appearance()
+	for(var/image/overlay as anything in device.overlays)
+		if(overlay:icon && !"[overlay:icon]" && PLANE_TO_TRUE(overlay:plane) != EMISSIVE_PLANE)
+			return TRUE
+	return FALSE
+
 /// Waits for actual timer dispatch, including when testing that no refresh was queued.
 /datum/unit_test/portal_device/proc/wait_for_appearance_timers()
 	appearance_timers_ran = FALSE
@@ -482,6 +490,10 @@
 	TEST_ASSERT(device.is_portal_open(), "The exposed penis receiver did not open the linked portal device.")
 	TEST_ASSERT(wait_for_appearance_timers(), "Setup appearance timers did not run before the genital test.")
 	TEST_ASSERT_EQUAL(portal_penis_icon_state(device), "m_penis_human_4_0_FRONT_UNDER", "The portal did not initially render its minimum-size flaccid Human shaft.")
+	var/datum/bodypart_overlay/mutant/look = test_penis.bodypart_overlay
+	look.set_custom_paint(list(ORGAN_SLOT_PENIS = custom_sprite_test_solid_drawing(ORGAN_SLOT_PENIS, "#12ab34")))
+	TEST_ASSERT(look.shown_custom_paint(), "The appearance-test penis could not be painted.")
+	TEST_ASSERT(!portal_shows_paint(device), "The portal drew paint cut to a smaller size than it shows.")
 
 	TEST_ASSERT(test_penis.apply_arousal_label("Very aroused"), "The appearance-test penis could not be made erect.")
 	TEST_ASSERT(wait_for_appearance_timers(), "Appearance timers did not run after arousal increased.")
@@ -494,6 +506,7 @@
 	TEST_ASSERT(test_penis.apply_arousal_label("Not aroused"), "The enlarged appearance-test penis could not be made flaccid.")
 	TEST_ASSERT(wait_for_appearance_timers(), "Appearance timers did not run after arousal decreased.")
 	TEST_ASSERT_EQUAL(portal_penis_icon_state(device), "m_penis_human_5_0_FRONT_UNDER", "A body-driven arousal decrease retained the portal's erect shaft.")
+	TEST_ASSERT(portal_shows_paint(device), "The portal left the paint off at the size it's cut to.")
 
 	// A penis hidden under a suit (which hides its bulge too) never redraws the body, so the portal has to hear about it from the genital itself.
 	TEST_ASSERT(wearer.equip_to_slot_if_possible(allocate(/obj/item/clothing/under/color/grey), ITEM_SLOT_ICLOTHING), "The appearance-test wearer could not get dressed.")

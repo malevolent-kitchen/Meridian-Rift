@@ -22,11 +22,13 @@ export const ServerPrefs = createContext<ServerData | undefined>({
     personality_incompatibilities: {},
   },
   random: {
-    randomizable: [],
+    defaults: {}, // @mod WAS: randomizable: [],
   },
+  /* // @mod REMOVAL START - The loadout page fetches its own file
   loadout: {
     loadout_tabs: [],
   },
+  */ // @mod REMOVAL END
   species: {},
   species_families: [], // @mod ADDITION - Species page
   // @mod ADDITION START - Background Selection

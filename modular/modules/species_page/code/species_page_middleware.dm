@@ -22,13 +22,4 @@
  * preferences do: the uniform sheet first, and the body sheet once someone turns a specimen to it.
  */
 /datum/preference_middleware/species_page/proc/send_species_page_sprites(list/params, mob/user)
-	var/datum/tgui/ui = SStgui.get_open_ui(user, preferences)
-	if (isnull(ui))
-		return FALSE
-	var/datum/asset/sheet = get_asset_datum(params["body"] ? /datum/asset/spritesheet_batched/species_full/body : /datum/asset/spritesheet_batched/species_full)
-	// The files have to arrive before the page hears of the stylesheet: once it has loaded that, it asks
-	// for the image straight away, and an image that isn't there yet stays blank.
-	if (sheet.send(user.client))
-		user.client?.browse_queue_flush()
-	ui.send_asset(sheet)
-	return FALSE
+	return send_page_sheet(params["body"] ? /datum/asset/spritesheet_batched/species_full/body : /datum/asset/spritesheet_batched/species_full, user)

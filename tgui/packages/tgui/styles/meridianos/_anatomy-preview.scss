@@ -1,0 +1,102 @@
+// THIS IS AN APHELION UI FILE
+.CharacterPreview.AnatomyPreview {
+  position: absolute;
+
+  // On a part a click picks.
+  &.is-pointed {
+    cursor: pointer;
+  }
+
+  // The guides point at the part the character has, not the one it's trying on.
+  &.is-trying ~ .Visuals__guides,
+  &.is-trying ~ .Visuals__part .Visuals__dot {
+    display: none;
+  }
+}
+
+// What another layer is about, as the hair editor marks a region: brackets round it, and its name.
+.AnatomyPreview__lock {
+  --arm: 14px;
+
+  position: absolute;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(0 0 0 / 70%);
+    box-shadow:
+      inset 0 0 0 2px #fff,
+      inset 0 0 0 3px rgb(0 0 0 / 70%);
+    // The corners alone.
+    mask: conic-gradient(at var(--arm) var(--arm), #0000 75%, #000 0) 0 0 /
+      calc(100% - var(--arm)) calc(100% - var(--arm));
+  }
+
+  > b {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: 0;
+    padding: 0 3px 0 5px;
+    background: rgb(0 0 0 / 72%);
+    color: #fff;
+    font:
+      11px/16px 'VCR OSD Mono',
+      Consolas,
+      monospace;
+    letter-spacing: 0.14em;
+  }
+
+  &.is-low > b {
+    top: 7px;
+    bottom: auto;
+    left: 7px;
+  }
+}
+
+.PreviewDirections {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 63px);
+  width: 252px;
+  height: 96px;
+  box-sizing: border-box;
+  border-block: 1px solid var(--aug-line-dim);
+  background: linear-gradient(180deg, var(--aug-recess), transparent);
+
+  > button {
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+
+    > canvas {
+      pointer-events: none;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 6px;
+      left: 26px;
+      width: 12px;
+      height: 3px;
+      background: var(--aug-line);
+    }
+
+    &[aria-pressed='true']::after {
+      background: var(--aug-hot);
+      box-shadow: 0 0 6px var(--aug-hot);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: rgb(var(--aug-hot-rgb) / 8%);
+    }
+
+    &:focus-visible {
+      outline: 1px solid var(--aug-focus);
+      outline-offset: -2px;
+    }
+  }
+}

@@ -1,0 +1,122 @@
+// THIS IS AN APHELION UI FILE
+// Layout of the NSFW notice, which is shown instead of the lobby menu (components/NsfwNotice.tsx).
+// Its colors and borders come from the theme's menu styles. The rows are closer together than in
+// the menu, so that both buttons fit on a small window without scrolling.
+.lobby .nsfw-notice {
+  max-height: calc(100% - clamp(28px, 9vmin, 124px) - 8px);
+  font-family: Consolas, monospace;
+  text-align: left;
+
+  p,
+  h3 {
+    margin: 0 4px 0.5em;
+    font-size: clamp(12px, 1.6vmin, 20px);
+    font-weight: 400;
+    line-height: 1.35;
+  }
+
+  h3 {
+    grid-column: 1 / -1;
+    margin: 0.5em 4px 0.25em;
+    letter-spacing: 0.08em;
+  }
+
+  .nsfw-notice__shown,
+  .nsfw-notice__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  // The longest label is in the first column, and it stays on one line.
+  .nsfw-notice__shown {
+    grid-template-columns: minmax(max-content, 1fr) 1fr;
+  }
+
+  .nsfw-notice__actions {
+    column-gap: 12px;
+    margin: clamp(8px, 1.4vmin, 18px) 4px 4px;
+
+    .menu_button.menu_button {
+      display: block;
+      padding: clamp(4px, 0.8vmin, 10px) 12px;
+      border: 1px solid var(--lobby-text-muted);
+      color: var(--lobby-text);
+      background: rgb(255 255 255 / 6%);
+      text-align: center;
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--lobby-focus);
+        background: rgb(255 255 255 / 14%);
+      }
+
+      &::before {
+        content: none;
+      }
+    }
+
+    .menu_button.nsfw-notice__acknowledge.nsfw-notice__acknowledge {
+      &,
+      &:hover,
+      &:focus-visible {
+        border-color: var(--lobby-accent);
+        color: #0c0c0c;
+        background: var(--lobby-accent);
+        text-shadow: none;
+      }
+
+      &:hover {
+        filter: brightness(1.15);
+      }
+
+      &:focus-visible {
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .menu_button {
+    min-height: clamp(26px, 3.5vmin, 46px);
+    margin: 0;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .menu_button[role='checkbox'] {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding-right: 4px;
+    font-size: clamp(13px, 1.9vmin, 26px);
+    text-transform: uppercase;
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.4;
+    }
+
+    // Themes highlight the first button of a menu. Here that's a checkbox, so take it off.
+    &:disabled,
+    &:not(:hover):not(:focus-visible) {
+      border-color: transparent;
+      color: inherit;
+      background: none;
+      box-shadow: none;
+      text-shadow: none;
+    }
+  }
+}
+
+// Foundry scales its panel and text together. On a small window the menu's scale is too small
+// for two columns, so the notice uses a larger one.
+.theme-meridian_foundry .lobby:has(.nsfw-notice) {
+  --forge-u: clamp(0.5px, min(0.17vmin, calc((100vw - 24px) / 602)), 1.1px);
+
+  .nsfw-notice {
+    max-height: calc(100% - clamp(28px, 9vmin, 124px) - 70 * var(--forge-u));
+  }
+
+  .menu_button {
+    font-size: max(12px, calc(15 * var(--forge-u)));
+  }
+}

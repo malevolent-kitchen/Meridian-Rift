@@ -12,6 +12,7 @@ import type { MeridianBaseThemeId } from 'tgui/constants/theme';
 import type { MeridianLobbyState } from './AphelionLobbyMenu';
 import { AphelionLobbyMenu } from './AphelionLobbyMenu';
 import type { StartupMessage, StartupStatus } from './components/BootTerminal';
+import type { NsfwNoticeData } from './components/NsfwNotice';
 import type { StationTrait } from './components/StationTraitList';
 // @mod ADDITION END
 /* // @mod REMOVAL START - LOBBY_MENU_REWORK - moved to components/StationTraitList.tsx
@@ -60,6 +61,8 @@ export type ServerState = MeridianLobbyState &
     characterName: string;
     isAntag: boolean;
     whitelistGate: 'open' | 'blocked' | 'checking' | 'unavailable';
+    /** The NSFW notice, shown instead of the menu until the player acknowledges or leaves it. */
+    nsfwNotice?: NsfwNoticeData | null;
     startupMessages: StartupMessage[];
     progressCurrent: number;
     progressTotal: number;
@@ -760,6 +763,10 @@ export function LobbyMenu() {
     Byond.sendMessage('setMeridianTheme', { theme });
   }, []);
 
+  const leaveNsfwNotice = useCallback(() => {
+    dispatch({ type: 'serverUpdate', payload: { nsfwNotice: null } });
+  }, []);
+
   if (!serverState) {
     return null;
   }
@@ -768,6 +775,7 @@ export function LobbyMenu() {
   return (
     <AphelionLobbyMenu
       onMeridianThemeChange={setMeridianTheme}
+      onNsfwNoticeLeave={leaveNsfwNotice}
       serverState={serverState}
     />
   );

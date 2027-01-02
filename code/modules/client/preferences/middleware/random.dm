@@ -5,6 +5,7 @@
 		"set_random_preference" = PROC_REF(set_random_preference),
 	)
 
+/* // @mod REMOVAL START - The defaults go once in preferences.json, and an update has only what differs from them
 /datum/preference_middleware/random/get_character_preferences(mob/user)
 	return list(
 		"randomization" = preferences.randomise,
@@ -23,10 +24,46 @@
 	return list(
 		"randomizable" = randomizable,
 	)
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+// Compare the live values, since a slot can replace the list and a job can change species in place.
+/datum/preference_middleware/random/get_character_preferences(mob/user)
+	var/list/settings = preferences.randomise
+	var/list/defaults = randomization_defaults()
+	// Sparse saves are shorter as they are, with absent keys disabled.
+	if (length(settings) * 2 <= length(defaults))
+		return list("randomization" = settings)
+
+	var/list/overrides = list()
+	for (var/preference_key, default_setting in defaults)
+		// A missing key in a save means disabled, even when new characters enable it.
+		var/setting = settings[preference_key] || RANDOM_DISABLED
+		if (setting != default_setting)
+			overrides[preference_key] = setting
+
+	return list("randomization_overrides" = overrides)
+
+/datum/preference_middleware/random/get_constant_data()
+	return list("defaults" = randomization_defaults())
+
+/// All randomizable keys, including those get_default_randomization() leaves disabled.
+/datum/preference_middleware/random/proc/randomization_defaults()
+	var/static/list/defaults
+	if (!isnull(defaults))
+		return defaults
+
+	defaults = list()
+	for (var/preference_key in GLOB.preference_entries_by_key)
+		var/datum/preference/preference = GLOB.preference_entries_by_key[preference_key]
+		if (preference.is_randomizable())
+			defaults[preference_key] = preference.randomize_by_default ? RANDOM_ENABLED : RANDOM_DISABLED
+
+	return defaults
+// @mod ADDITION END
 
 /datum/preference_middleware/random/proc/randomize_character()
 	for (var/datum/preference/preference as anything in get_preferences_in_priority_order())
-		if (preferences.should_randomize(preference))
+		if (preferences.should_randomize(preference) && !istype(preference, /datum/preference/text)) // @mod WAS - Keep what's written, a text's random value is an empty one: if (preferences.should_randomize(preference))
 			preferences.write_preference(preference, preference.create_random_value(preferences))
 
 	preferences.character_preview_view.update_body()

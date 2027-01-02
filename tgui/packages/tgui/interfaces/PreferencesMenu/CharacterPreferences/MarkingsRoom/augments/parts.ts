@@ -287,13 +287,9 @@ export const STOCK_AUGMENT: AugmentItem = {
   path: null,
   name: 'None',
   cost: 0,
-  extra_info: '',
   has_digi: 1,
   allows_styles: 0,
   allows_implants: 1,
-  species_blacklist: null,
-  species_whitelist: null,
-  ckey_whitelist: null,
 };
 
 /** A body part's socket, as the stage shows it: what is in it and what it could take. */

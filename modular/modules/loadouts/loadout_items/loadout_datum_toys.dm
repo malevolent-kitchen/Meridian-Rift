@@ -54,18 +54,22 @@
 /datum/loadout_item/toys/red_laser
 	name = "Laser Pointer (Red)"
 	item_path = /obj/item/laser_pointer/limited/red
+	stack = /obj/item/laser_pointer/limited/red
 
 /datum/loadout_item/toys/green_laser
 	name = "Laser Pointer (Green)"
 	item_path = /obj/item/laser_pointer/limited/green
+	stack = /obj/item/laser_pointer/limited/red
 
 /datum/loadout_item/toys/blue_laser
 	name = "Laser Pointer (Blue)"
 	item_path = /obj/item/laser_pointer/limited/blue
+	stack = /obj/item/laser_pointer/limited/red
 
 /datum/loadout_item/toys/purple_laser
 	name = "Laser Pointer (Purple)"
 	item_path = /obj/item/laser_pointer/limited/purple
+	stack = /obj/item/laser_pointer/limited/red
 
 /datum/loadout_item/toys/eightball
 	name = "Magic Eightball"
@@ -118,30 +122,37 @@
 /datum/loadout_item/toys/tennis
 	name = "Tennis Ball (Classic)"
 	item_path = /obj/item/toy/tennis
+	stack = /obj/item/toy/tennis
 
 /datum/loadout_item/toys/tennisred
 	name = "Tennis Ball (Red)"
 	item_path = /obj/item/toy/tennis/red
+	stack = /obj/item/toy/tennis
 
 /datum/loadout_item/toys/tennisyellow
 	name = "Tennis Ball (Yellow)"
 	item_path = /obj/item/toy/tennis/yellow
+	stack = /obj/item/toy/tennis
 
 /datum/loadout_item/toys/tennisgreen
 	name = "Tennis Ball (Green)"
 	item_path = /obj/item/toy/tennis/green
+	stack = /obj/item/toy/tennis
 
 /datum/loadout_item/toys/tenniscyan
 	name = "Tennis Ball (Cyan)"
 	item_path = /obj/item/toy/tennis/cyan
+	stack = /obj/item/toy/tennis
 
 /datum/loadout_item/toys/tennisblue
 	name = "Tennis Ball (Blue)"
 	item_path = /obj/item/toy/tennis/blue
+	stack = /obj/item/toy/tennis
 
 /datum/loadout_item/toys/tennispurple
 	name = "Tennis Ball (Purple)"
 	item_path = /obj/item/toy/tennis/purple
+	stack = /obj/item/toy/tennis
 
 /*
 *	CARDS
@@ -196,14 +207,17 @@
 /datum/loadout_item/toys/dice/d6
 	name = "D6"
 	item_path = /obj/item/dice/d6
+	stack = /obj/item/dice/d6
 
 /datum/loadout_item/toys/dice/d6_ebony
 	name = "D6 (Ebony)"
 	item_path = /obj/item/dice/d6/ebony
+	stack = /obj/item/dice/d6
 
 /datum/loadout_item/toys/dice/d6_space
 	name = "D6 (Space)"
 	item_path = /obj/item/dice/d6/space
+	stack = /obj/item/dice/d6
 
 /datum/loadout_item/toys/dice/d8
 	name = "D8"

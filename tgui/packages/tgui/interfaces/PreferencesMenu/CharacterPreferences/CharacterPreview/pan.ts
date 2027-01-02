@@ -50,8 +50,7 @@ export type PreviewPan = {
  * It moves the parts it pans itself, each by its own inline `translate`: the
  * drawing, anything a tab lines up with it (marked `data-preview-pan`), and
  * its floor. A pan re-renders nothing and restyles only those, and a move that
- * changes no whole pixel writes nothing. The frame, the scanner's rule
- * included, stays where it is.
+ * changes no whole pixel writes nothing.
  */
 export function createPreviewPan(
   box: RefObject<HTMLElement | null>,

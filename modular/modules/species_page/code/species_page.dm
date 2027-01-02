@@ -1,3 +1,14 @@
+/// The feature lists share most of their names. Only index the JSON copy, never the species' own list.
+/proc/index_species_features(list/preferences)
+	var/list/ids = list()
+	for(var/species_id, entry in preferences["species"])
+		var/list/indices = list()
+		for(var/feature in entry["enabled_features"])
+			ids[feature] ||= length(ids) + 1
+			indices += ids[feature] - 1
+		entry["enabled_features"] = indices
+	preferences["species_feature_names"] = assoc_to_keys(ids)
+
 /// Species id -> the holiday that makes it a roundstart race, filled on first use by get_holiday_races().
 GLOBAL_LIST_EMPTY(holiday_races)
 

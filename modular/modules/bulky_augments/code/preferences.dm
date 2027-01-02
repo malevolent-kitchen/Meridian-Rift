@@ -116,19 +116,7 @@
  * than whenever preferences open: the window asks for it once, in the background, ahead of the room.
  */
 /datum/preference_middleware/augment_paint/proc/send_augment_brand_sprites(list/params, mob/user)
-	var/datum/tgui/ui = SStgui.get_open_ui(user, preferences)
-	if(isnull(ui))
-		return FALSE
-	var/datum/asset/sheet = get_asset_datum(/datum/asset/spritesheet_batched/augment_brands)
-	// Getting the sheet can wait for it to finish generating, and the window or its client can go meanwhile.
-	if(QDELETED(ui) || !user.client)
-		return FALSE
-	// The files have to arrive before the page hears of the stylesheet: once it has loaded that, it asks
-	// for the image straight away, and an image that isn't there yet stays blank.
-	if(sheet.send(user.client))
-		user.client.browse_queue_flush()
-	ui.send_asset(sheet)
-	return FALSE
+	return send_page_sheet(/datum/asset/spritesheet_batched/augment_brands, user)
 
 /**
  * Returns the skin the editor tints its preview's skin base with: the preview body's chest colour, and whether it is a mutant

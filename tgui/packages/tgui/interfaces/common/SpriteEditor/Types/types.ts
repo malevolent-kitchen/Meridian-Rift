@@ -101,8 +101,14 @@ export type BaseCopyResult = { request: number } & (
       codes: string;
     }
 );
-/** The server layer a canvas paints when it shows one of several: its index and its id. */
-export type LayerTarget = { layer: number; layerId: string };
+/**
+ * What a canvas's strokes name so one that comes too late is refused: the server layer it paints, by
+ * index, with the layer's id where it shows one of several, or how it shows the body.
+ */
+export type LayerTarget = { layer: number } & (
+  | { layerId?: string; exposure?: undefined }
+  | { exposure: number; layerId?: undefined }
+);
 /**
  * The view's other paint layers in draw order, below and above the one being painted, for a merged
  * copy. A getter, so the layers are gathered only when a copy is made and never serialized with the

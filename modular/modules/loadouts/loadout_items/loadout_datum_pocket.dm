@@ -178,16 +178,19 @@
 	name = "Ring Box - Diamond"
 	item_path = /obj/item/storage/fancy/ringbox/diamond
 	group = "Comfort"
+	stack = /obj/item/storage/fancy/ringbox
 
 /datum/loadout_item/pocket_items/ringbox_gold
 	name = "Ring Box - Gold"
 	item_path = /obj/item/storage/fancy/ringbox
 	group = "Comfort"
+	stack = /obj/item/storage/fancy/ringbox
 
 /datum/loadout_item/pocket_items/ringbox_silver
 	name = "Ring Box - Silver"
 	item_path = /obj/item/storage/fancy/ringbox/silver
 	group = "Comfort"
+	stack = /obj/item/storage/fancy/ringbox
 
 /datum/loadout_item/pocket_items/paperbin
 	name = "Paperbin - Paper"
@@ -383,16 +386,19 @@
 	name = "Hair Tie"
 	item_path = /obj/item/clothing/head/hair_tie
 	group = "Cosmetics"
+	stack = /obj/item/clothing/head/hair_tie
 
 /datum/loadout_item/pocket_items/hair_tie_scrunchie
 	name = "Hair Tie - Scrunchie"
 	item_path = /obj/item/clothing/head/hair_tie/scrunchie
 	group = "Cosmetics"
+	stack = /obj/item/clothing/head/hair_tie
 
 /datum/loadout_item/pocket_items/hair_tie_plastic_beads
 	name = "Hair Tie - Plastic"
 	item_path = /obj/item/clothing/head/hair_tie/plastic_beads
 	group = "Cosmetics"
+	stack = /obj/item/clothing/head/hair_tie
 
 /datum/loadout_item/pocket_items/hhmirror
 	name = "Handheld Mirror"
@@ -402,87 +408,104 @@
 //LIPSTICK
 /datum/loadout_item/pocket_items/lipstick
 	group = "Cosmetics"
+	stack = /obj/item/lipstick
 
 /datum/loadout_item/pocket_items/lipstick_black
 	name = "Lipstick (Black)"
 	item_path = /obj/item/lipstick/black
 	group = "Cosmetics"
+	stack = /obj/item/lipstick
 
 /datum/loadout_item/pocket_items/lipstick_blue
 	name = "Lipstick (Blue)"
 	item_path = /obj/item/lipstick/blue
 	group = "Cosmetics"
+	stack = /obj/item/lipstick
 
 /datum/loadout_item/pocket_items/lipstick_green
 	name = "Lipstick (Green)"
 	item_path = /obj/item/lipstick/green
 	group = "Cosmetics"
+	stack = /obj/item/lipstick
 
 /datum/loadout_item/pocket_items/lipstick_jade
 	name = "Lipstick (Jade)"
 	item_path = /obj/item/lipstick/jade
 	group = "Cosmetics"
+	stack = /obj/item/lipstick
 
 /datum/loadout_item/pocket_items/lipstick_purple
 	name = "Lipstick (Purple)"
 	item_path = /obj/item/lipstick/purple
 	group = "Cosmetics"
+	stack = /obj/item/lipstick
 
 /datum/loadout_item/pocket_items/lipstick_white
 	name = "Lipstick (White)"
 	item_path = /obj/item/lipstick/white
 	group = "Cosmetics"
+	stack = /obj/item/lipstick
 
 //PERFUME
 /datum/loadout_item/pocket_items/fragrance_amber
 	name = "Perfume (Amber)"
 	item_path = /obj/item/perfume/amber
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_cherry
 	name = "Perfume (Cherry)"
 	item_path = /obj/item/perfume/cherry
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_jasmine
 	name = "Perfume (Jasmine)"
 	item_path = /obj/item/perfume/jasmine
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_mint
 	name = "Perfume (Mint)"
 	item_path = /obj/item/perfume/mint
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_pear
 	name = "Perfume (Pear)"
 	item_path = /obj/item/perfume/pear
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_rose
 	name = "Perfume (Rose)"
 	item_path = /obj/item/perfume/rose
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_strawberry
 	name = "Perfume (Strawberry)"
 	item_path = /obj/item/perfume/strawberry
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_vanilla
 	name = "Perfume (Vanilla)"
 	item_path = /obj/item/perfume/vanilla
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_wood
 	name = "Perfume (Wood)"
 	item_path = /obj/item/perfume/wood
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 
 /datum/loadout_item/pocket_items/fragrance_cologne
 	name = "Perfume - Cologne"
 	item_path = /obj/item/perfume/cologne
 	group = "Cosmetics"
+	stack = /obj/item/perfume/rose
 /*
 *	FLAGS
 */
@@ -491,36 +514,43 @@
 	name = "Pride Flag - Rainbow"
 	item_path = /obj/item/sign/flag/pride/gay
 	group = "Comfort"
+	stack = /obj/item/sign/flag/pride/gay
 
 /datum/loadout_item/pocket_items/ace_pride_flag
 	name = "Pride Flag - Asexual"
 	item_path = /obj/item/sign/flag/pride/ace
 	group = "Comfort"
+	stack = /obj/item/sign/flag/pride/gay
 
 /datum/loadout_item/pocket_items/bi_pride_flag
 	name = "Pride Flag - Bisexual"
 	item_path = /obj/item/sign/flag/pride/bi
 	group = "Comfort"
+	stack = /obj/item/sign/flag/pride/gay
 
 /datum/loadout_item/pocket_items/lesbian_pride_flag
 	name = "Pride Flag - Lesbian"
 	item_path = /obj/item/sign/flag/pride/lesbian
 	group = "Comfort"
+	stack = /obj/item/sign/flag/pride/gay
 
 /datum/loadout_item/pocket_items/pan_pride_flag
 	name = "Pride Flag - Pansexual"
 	item_path = /obj/item/sign/flag/pride/pan
 	group = "Comfort"
+	stack = /obj/item/sign/flag/pride/gay
 
 /datum/loadout_item/pocket_items/trans_pride_flag
 	name = "Pride Flag - Transgender"
 	item_path = /obj/item/sign/flag/pride/trans
 	group = "Comfort"
+	stack = /obj/item/sign/flag/pride/gay
 
 /datum/loadout_item/pocket_items/nb_pride_flag
 	name = "Pride Flag - Non-binary"
 	item_path = /obj/item/sign/flag/pride/nonbinary
 	group = "Comfort"
+	stack = /obj/item/sign/flag/pride/gay
 /*
 *	JOB-LOCKED
 */

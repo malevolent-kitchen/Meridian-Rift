@@ -66,6 +66,25 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		return "hairstyle"
 	return zone ? "[LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])] tattoo" : "tattoo"
 
+/// One marking zone's live paint, as list("drawing", "hash" = that drawing's), or null without any.
+/proc/custom_sprite_zone_paint(mob/living/carbon/human/body, zone)
+	RETURN_TYPE(/list)
+	if(custom_marking_part_zone(zone))
+		var/obj/item/organ/organ = custom_sprite_zone_organ(body, zone)
+		var/datum/custom_part_paint/paint = organ?.bodypart_overlay.custom_paint?[zone]
+		return paint && list("drawing" = paint.drawing, "hash" = paint.drawing_hash)
+	var/obj/item/bodypart/limb = body.get_bodypart(custom_marking_zone_limb(zone))
+	var/datum/bodypart_overlay/custom_marking/marking = limb?.get_custom_marking(custom_marking_zone_overlay_type(zone))
+	return marking && list("drawing" = marking.drawing, "hash" = marking.drawing_hash)
+
+/// One marking zone's live native markings as ordered records, or null for a zone that takes none.
+/proc/custom_sprite_zone_markings(mob/living/carbon/human/body, zone)
+	RETURN_TYPE(/list)
+	if(!(zone in GLOB.body_markings_per_limb))
+		return null
+	var/obj/item/bodypart/limb = body.get_bodypart(custom_marking_zone_limb(zone))
+	return custom_style_marking_entries(zone == limb?.aux_zone ? limb?.aux_zone_markings : limb?.markings)
+
 /// The recipient's live style for one target. Hair includes the whitelisted base hair look.
 /proc/custom_sprite_live_package(mob/living/carbon/human/body, target, zone)
 	var/list/drawing
@@ -74,11 +93,8 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		var/obj/item/bodypart/head/head = body.get_bodypart(BODY_ZONE_HEAD)
 		drawing = head?.custom_head_drawing(target)
 	else
-		var/obj/item/bodypart/limb = body.get_bodypart(custom_marking_zone_limb(zone))
-		if(zone in GLOB.body_markings_per_limb)
-			markings = custom_style_marking_entries(zone == limb?.aux_zone ? limb?.aux_zone_markings : limb?.markings)
-		var/datum/bodypart_overlay/custom_marking/marking = limb?.get_custom_marking(custom_marking_zone_overlay_type(zone))
-		drawing = marking?.drawing
+		markings = custom_sprite_zone_markings(body, zone)
+		drawing = custom_sprite_zone_paint(body, zone)?["drawing"]
 	return custom_style_package(target, zone, custom_sprite_validate(drawing, allow_appendages = target == "hair"), custom_style_hair_target(target) ? custom_style_live_hair_context(body, target) : null, markings)
 
 /**
@@ -88,12 +104,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
  * full comparison.
  */
 /proc/custom_sprite_region_signature(mob/living/carbon/human/body, zone)
-	var/obj/item/bodypart/limb = body.get_bodypart(custom_marking_zone_limb(zone))
-	var/datum/bodypart_overlay/custom_marking/marking = limb?.get_custom_marking(custom_marking_zone_overlay_type(zone))
-	var/list/markings
-	if(zone in GLOB.body_markings_per_limb)
-		markings = custom_style_marking_entries(zone == limb?.aux_zone ? limb?.aux_zone_markings : limb?.markings)
-	return "[marking?.drawing_hash]|[json_encode(markings)]"
+	return "[custom_sprite_zone_paint(body, zone)?["hash"]]|[json_encode(custom_sprite_zone_markings(body, zone))]"
 
 /// Style keys a salon target covers: the hair target itself, or every marking zone.
 /proc/custom_sprite_salon_keys(target)
@@ -239,9 +250,13 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
  *
  * This deliberately avoids generate_dummy_lookalike(), which reapplies saved preferences and can
  * undo round changes. Only appearance data is copied: no inventory, mind, quirks or effects.
- * Replaced and missing limbs follow the source body.
+ * Replaced and missing limbs and visible organs follow the source body.
+ *
+ * Arguments:
+ * - source: The live body.
+ * - unseen: Genitals of the source to leave undrawn because of who's looking, as HIDE_DRAWN_* bits.
  */
-/proc/custom_sprite_salon_dummy(mob/living/carbon/human/source)
+/proc/custom_sprite_salon_dummy(mob/living/carbon/human/source, unseen = NONE)
 	var/mob/living/carbon/human/dummy/body = new
 	var/obj/item/bodypart/head/source_head = source.get_bodypart(BODY_ZONE_HEAD)
 	source.dna.copy_dna(body.dna, COPY_DNA_SPECIES)
@@ -261,31 +276,9 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	body.hair_masks = LAZYCOPY(source.hair_masks)
 	custom_style_apply_hair_context(body, custom_style_live_hair_context(source), update = FALSE)
 	custom_style_apply_hair_context(body, custom_style_live_hair_context(source, "facial_hair"), update = FALSE, target = "facial_hair")
-	// The live organ may differ from DNA after surgery; clone only its visual identity and pose.
-	var/obj/item/organ/taur_body/source_taur = source.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
-	var/obj/item/organ/taur_body/preview_taur = body.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
-	if(preview_taur && (!source_taur || preview_taur.type != source_taur.type))
-		preview_taur.Remove(body, special = TRUE)
-		qdel(preview_taur)
-		preview_taur = null
-	if(source_taur)
-		if(!preview_taur)
-			preview_taur = new source_taur.type
-		var/datum/bodypart_overlay/mutant/taur_body/source_overlay = source_taur.bodypart_overlay
-		var/datum/bodypart_overlay/mutant/taur_body/preview_overlay = preview_taur.bodypart_overlay
-		preview_overlay.sprite_datum = source_overlay.sprite_datum
-		preview_overlay.draw_color = deep_copy_list(source_overlay.draw_color)
-		preview_overlay.dye_color = source_overlay.dye_color
-		preview_overlay.emissive_eligibility_by_color_index = LAZYCOPY(source_overlay.emissive_eligibility_by_color_index)
-		preview_overlay.imprint_on_next_insertion = FALSE
-		preview_overlay.can_lay_down = source_overlay.can_lay_down
-		preview_overlay.laying_down = source_overlay.laying_down
-		preview_overlay.laydown_offset = source_overlay.laydown_offset
-		preview_taur.hide_self = source_taur.hide_self
-		if(!preview_taur.owner)
-			preview_taur.Insert(body, special = TRUE)
 	// Initialize the new body before copying donor appearance; never reinitialize those snapshots.
 	body.sync_custom_sprite_appearance(refresh_body = TRUE)
+	custom_sprite_copy_parts(source, body, unseen)
 	for(var/obj/item/bodypart/limb as anything in body.bodyparts.Copy())
 		if(limb.bodypart_flags & BODYPART_ABSTRACT) // comes with its chest; get_bodypart(null) would return the chest
 			continue
@@ -354,10 +347,26 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		return "You need to hold [tool]."
 	if(artist != recipient && !artist.Adjacent(recipient))
 		return "You need to be next to [recipient]."
-	return custom_sprite_salon_target_problem(recipient, target, null, artist == recipient)
+	return custom_sprite_salon_target_problem(recipient, target, null, artist)
 
-/// Why a drawing target can't be worked on. Markings without a zone mean the whole body. Addresses the recipient when they're doing the work.
-/proc/custom_sprite_salon_target_problem(mob/living/carbon/human/recipient, target, zone, self_work = FALSE)
+/**
+ * What an artist can't work on or see of a recipient in the salon's windows, as HIDE_DRAWN_* bits: every genital unless both
+ * players have adult content turned on, and otherwise the parts of characters the artist hides.
+ */
+/proc/custom_sprite_salon_unseen(mob/living/carbon/human/artist, mob/living/carbon/human/recipient)
+	var/datum/preferences/artist_preferences = GLOB.preferences_datums[artist?.ckey]
+	var/datum/preferences/recipient_preferences = GLOB.preferences_datums[recipient.ckey]
+	if(!artist_preferences?.read_preference(/datum/preference/toggle/erp) || !recipient_preferences?.read_preference(/datum/preference/toggle/erp))
+		return HIDE_DRAWN_ALL
+	return artist_preferences.hidden_character_parts()
+
+/// Whether a marking zone is a genital among some HIDE_DRAWN_* bits.
+/proc/custom_sprite_zone_unseen(zone, unseen)
+	return !!(SScharacter_visibility.part_names[drawn_part_name(custom_marking_zone_slot(zone))] & unseen)
+
+/// Why a drawing target can't be worked on. Markings without a zone mean the whole body. Addresses the recipient when they're the artist too. `unseen` is custom_sprite_salon_unseen()'s answer, when the caller has it.
+/proc/custom_sprite_salon_target_problem(mob/living/carbon/human/recipient, target, zone, mob/living/carbon/human/artist, unseen)
+	var/self_work = artist == recipient
 	var/whose = self_work ? "Your" : "[recipient]'s"
 	if(custom_style_hair_target(target))
 		var/obj/item/bodypart/head/head = recipient.get_bodypart(BODY_ZONE_HEAD)
@@ -369,8 +378,8 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		return null
 	if(!zone)
 		// A tattoo can start while any region can take one.
-		for(var/region in custom_sprite_present_regions(recipient))
-			if(!custom_sprite_salon_target_problem(recipient, target, region, self_work))
+		for(var/region in custom_sprite_present_regions(recipient, parts = TRUE))
+			if(!custom_sprite_salon_target_problem(recipient, target, region, artist))
 				return null
 		return "[self_work ? "You have" : "[recipient] has"] nowhere to tattoo right now."
 	if(zone == CUSTOM_MARKING_ZONE_TAUR)
@@ -381,11 +390,24 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		if(!taur.can_draw_on_bodypart(chest, recipient))
 			return "[whose] taur body is covered."
 		return null
+	var/label = LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])
+	if(custom_marking_part_zone(zone))
+		var/obj/item/organ/organ = custom_sprite_zone_organ(recipient, zone)
+		var/obj/item/bodypart/carrier = organ?.bodypart_owner
+		if(!carrier || carrier.is_husked)
+			return "[whose] [label] can't be tattooed."
+		var/datum/bodypart_overlay/mutant/part = organ.bodypart_overlay
+		if(isnull(unseen))
+			unseen = custom_sprite_salon_unseen(artist, recipient)
+		// Covered, in its other shape, or none of this artist's business.
+		if(part.custom_marking_zone() != zone || !part.shows_custom_paint(carrier, recipient) || custom_sprite_zone_unseen(zone, unseen))
+			return "[whose] [label] can't be seen right now."
+		return null
 	var/obj/item/bodypart/limb = recipient.get_bodypart(custom_marking_zone_limb(zone))
 	if(!limb || IS_STUMP(limb) || (limb.bodyshape & BODYSHAPE_TAUR) || limb.is_husked || ((zone in GLOB.custom_marking_hand_arms) && !limb.aux_zone))
-		return "[whose] [LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])] can't be tattooed."
+		return "[whose] [label] can't be tattooed."
 	if(custom_sprite_zone_covered(recipient, zone))
-		return "[whose] [LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])] is covered."
+		return "[whose] [label] is covered."
 	return null
 
 /**
@@ -520,7 +542,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		to_chat(artist, span_warning(problem))
 		return
 	var/list/keys
-	var/list/previous = custom_sprite_salon_previous(recipient, target)
+	var/list/previous = custom_sprite_salon_previous(recipient, target, artist = artist)
 	if(length(previous) > 1)
 		var/list/choices = custom_sprite_salon_restore_choices(previous)
 		var/choice = tgui_input_list(artist, "Restore every tattoo [recipient] had before its last change, or just one?", "Restore previous", assoc_to_keys(choices))
@@ -532,7 +554,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 /// Why an artist can't start restoring previous looks, or null. `keys` limits which looks count.
 /proc/custom_sprite_salon_restore_problem(obj/item/tool, mob/living/carbon/human/artist, mob/living/carbon/human/recipient, target, list/keys)
 	var/problem = custom_sprite_salon_start_problem(tool, artist, recipient, target)
-	if(!problem && !length(custom_sprite_salon_previous(recipient, target, keys)))
+	if(!problem && !length(custom_sprite_salon_previous(recipient, target, keys, artist)))
 		problem = "[recipient] has no previous style to restore."
 	if(!problem && GLOB.custom_sprite_salon_restorations[artist.ckey])
 		problem = "You're already restoring a style."
@@ -550,11 +572,11 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	if(problem)
 		to_chat(artist, span_warning(problem))
 		return
-	var/list/previous = custom_sprite_salon_previous(recipient, target, keys)
+	var/list/previous = custom_sprite_salon_previous(recipient, target, keys, artist)
 	var/list/available = list()
 	var/list/unavailable = list()
 	for(var/key, package in previous)
-		var/reason = custom_sprite_salon_target_problem(recipient, package["target"], package["zone"], artist == recipient)
+		var/reason = custom_sprite_salon_target_problem(recipient, package["target"], package["zone"], artist)
 		if(reason)
 			unavailable += reason
 		else
@@ -569,14 +591,17 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		to_chat(artist, span_warning(problem))
 		qdel(session)
 
-/// Style key -> a copy of the look each of a target's drawings had before its last salon change, for those that have one. `keys` limits it.
-/proc/custom_sprite_salon_previous(mob/living/carbon/human/recipient, target, list/keys)
+/// Style key -> a copy of the look each of a target's drawings had before its last salon change, for those that have one and that the artist may see. `keys` limits it.
+/proc/custom_sprite_salon_previous(mob/living/carbon/human/recipient, target, list/keys, mob/living/carbon/human/artist)
 	. = list()
+	if(!recipient?.custom_sprite_round_history)
+		return
+	var/unseen = custom_sprite_salon_unseen(artist, recipient)
 	for(var/key in custom_sprite_salon_keys(target))
 		if(keys && !(key in keys))
 			continue
-		var/list/previous = recipient?.custom_sprite_round_history?[key]
-		if(previous)
+		var/list/previous = recipient.custom_sprite_round_history[key]
+		if(previous && !custom_sprite_zone_unseen(previous["zone"], unseen))
 			.[key] = custom_style_copy_package(previous)
 
 /// What Restore previous offers for several previous looks: the whole body, then each region by name. Label -> style keys.
@@ -592,7 +617,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	if(custom_style_hair_target(target))
 		return custom_style_send(body.client, custom_sprite_live_package(body, target))
 	var/list/regions = list()
-	for(var/zone in custom_sprite_present_regions(body))
+	for(var/zone in custom_sprite_body_zones(body))
 		regions[zone] = custom_sprite_live_package(body, "markings", zone)
 	return custom_style_send_body(body.client, regions)
 
@@ -624,7 +649,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	var/tool_type
 	/// Drawing kind: hair, facial_hair or markings. Markings cover the whole body.
 	var/target
-	/// Style key -> list("package", "hash", "bodypart", "taur", "signature") for each drawing as it was when work started.
+	/// Style key -> list("package", "hash", "bodypart", "organ", "signature") for each drawing as it was when work started.
 	var/list/original
 	/// Recipient's master emissive permission captured for the draft.
 	var/recipient_emissives = FALSE
@@ -658,6 +683,8 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	COOLDOWN_DECLARE(drawing_sound_cooldown)
 	/// Steady tattoo-machine ambience, separate from the varied needle bursts.
 	var/datum/looping_sound/drawing_ambience
+	/// What the artist may not see of the recipient, as custom_sprite_salon_unseen() last answered.
+	var/unseen = NONE
 
 /datum/custom_sprite_salon/New(obj/item/tool, mob/living/carbon/human/artist, mob/living/carbon/human/recipient, target, list/restoration)
 	artist_ckey = artist.ckey
@@ -676,8 +703,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 		var/list/entry = list("package" = package, "hash" = custom_style_package_hash(package), "bodypart" = WEAKREF(recipient.get_bodypart(custom_marking_zone_limb(zone) || BODY_ZONE_HEAD)))
 		if(zone)
 			entry["signature"] = custom_sprite_region_signature(recipient, zone)
-		if(zone == CUSTOM_MARKING_ZONE_TAUR)
-			entry["taur"] = WEAKREF(recipient.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR))
+			entry["organ"] = WEAKREF(custom_sprite_zone_organ(recipient, zone))
 		original[key] = entry
 	var/datum/preferences/recipient_preferences = GLOB.preferences_datums[recipient_ckey]
 	recipient_emissives = !!recipient_preferences?.read_preference(/datum/preference/toggle/allow_emissives)
@@ -779,6 +805,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	var/mob/living/carbon/human/recipient = recipient()
 	if(!recipient || !GET_CLIENT(recipient))
 		return self_work ? "You aren't available." : "[recipient_name] isn't available."
+	update_unseen()
 	if(artist.stat != STABLE || INCAPACITATED_IGNORING(artist, INCAPABLE_GRAB))
 		return self_work ? "You can't work right now." : "The artist can't work right now."
 	if(recipient.stat != STABLE)
@@ -804,27 +831,22 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 /**
  * Why a drawing's part can't take work right now, or null.
  *
- * The part must be the one work started on: the same bodypart, and the same taur organ for the
- * taur region. It must also be reachable: not missing, covered, husked or hidden. This is cheap
- * enough to run for every region on every stroke.
+ * The part must be the one work started on: the same bodypart, and the same organ for the taur
+ * region and for body parts. It must also be reachable: not missing, covered, husked or hidden. This
+ * is cheap enough to run for every region on every stroke.
  */
 /datum/custom_sprite_salon/proc/part_problem(mob/living/carbon/human/recipient, key)
 	var/list/entry = original[key]
 	var/list/package = entry["package"]
 	var/zone = package["zone"]
-	var/whose = self_work ? "Your" : "[recipient_name]'s"
-	if(zone == CUSTOM_MARKING_ZONE_TAUR)
-		var/datum/weakref/taur_ref = entry["taur"]
-		var/obj/item/organ/taur_body/taur = recipient.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
-		// A taur body that's gone is reported as unreachable below.
-		if(taur && taur != taur_ref?.resolve())
-			return "[whose] taur body was replaced. Export the draft and start again."
 	var/datum/weakref/bodypart_ref = entry["bodypart"]
-	var/obj/item/bodypart/part = recipient.get_bodypart(custom_marking_zone_limb(zone) || BODY_ZONE_HEAD)
-	// A missing part is reported as unreachable below.
-	if(part && part != bodypart_ref?.resolve())
-		return "[whose] [zone ? LOWER_TEXT(GLOB.custom_marking_zone_labels[zone]) : "head"] was replaced. Export the draft and start again."
-	return custom_sprite_salon_target_problem(recipient, package["target"], zone, self_work)
+	var/datum/weakref/organ_ref = entry["organ"]
+	var/obj/item/bodypart/limb = recipient.get_bodypart(custom_marking_zone_limb(zone) || BODY_ZONE_HEAD)
+	var/obj/item/organ/organ = custom_sprite_zone_organ(recipient, zone)
+	// One that's missing is reported as unreachable below.
+	if((limb && limb != bodypart_ref?.resolve()) || (organ && organ != organ_ref?.resolve()))
+		return "[self_work ? "Your" : "[recipient_name]'s"] [zone ? LOWER_TEXT(GLOB.custom_marking_zone_labels[zone]) : "head"] got replaced. Export the draft and start again."
+	return custom_sprite_salon_target_problem(recipient, package["target"], zone, artist(), unseen)
 
 /// Why one drawing can't be changed: its part's problem, or a look that changed on the body since work started.
 /datum/custom_sprite_salon/proc/drawing_problem(mob/living/carbon/human/recipient, key)
@@ -849,6 +871,23 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	if(custom_sprite_region_signature(recipient, package["zone"]) == entry["signature"])
 		return part_problem(recipient, key)
 	return drawing_problem(recipient, key)
+
+/// Works out again what the artist may not see of the recipient. Either player can change that during the work, and then the window needs another body.
+/datum/custom_sprite_salon/proc/update_unseen()
+	var/mob/living/carbon/human/recipient = recipient()
+	var/current = recipient ? custom_sprite_salon_unseen(artist(), recipient) : unseen
+	if(current == unseen)
+		return
+	unseen = current
+	if(editor?.has_body())
+		editor.request_rebuild()
+
+/// Some marking zones without the genitals the artist may not see.
+/datum/custom_sprite_salon/proc/seen_zones(list/zones)
+	. = list()
+	for(var/zone in zones)
+		if(!custom_sprite_zone_unseen(zone, unseen))
+			. += zone
 
 /// Self-styling locks depend on what the artist is holding and where they stand, so follow both.
 /datum/custom_sprite_salon/proc/watch_artist(mob/living/carbon/human/artist)
@@ -921,7 +960,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 
 /// Groups a second of changes into one refresh, without postponing it while changes continue.
 /datum/custom_sprite_salon/proc/schedule_preview_refresh(body_changed = FALSE)
-	if(!editor?.resources_ready)
+	if(!editor?.has_body())
 		return
 	rebuild_preview_body ||= body_changed
 	if(!dress_timer)
@@ -932,7 +971,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	dress_timer = null
 	var/rebuild_body = rebuild_preview_body
 	rebuild_preview_body = FALSE
-	if(QDELETED(src) || !editor?.resources_ready)
+	if(QDELETED(src) || !editor?.has_body())
 		return
 	editor.request_rebuild(reuse_body = !rebuild_body)
 
@@ -1011,7 +1050,7 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 	if(custom_style_hair_target(target))
 		return custom_style_send(receiver, editor.current_package())
 	var/datum/custom_sprite_editor/markings/salon/canvas = editor
-	return canvas.export_problem(canvas.region_zones) || custom_style_send_body(receiver, canvas.body_packages())
+	return canvas.export_problem(canvas.body_zones()) || custom_style_send_body(receiver, canvas.body_packages())
 
 /// Sends the reviewed proposal as a style file: the hair drawing, or the regions a tattoo changes.
 /datum/custom_sprite_salon/proc/export_proposal(client/receiver)
@@ -1362,6 +1401,12 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
  */
 /datum/custom_sprite_editor/markings/salon
 	context = "salon"
+	/// The map the canvas shows with the recipient's body parts on it.
+	var/datum/custom_sprite_body_map/map_with_parts
+	/// The one it shows while they're hidden.
+	var/datum/custom_sprite_body_map/map_without_parts
+	/// Every zone the maps of the draft's history have.
+	var/list/mapped_zones = list()
 
 /datum/custom_sprite_editor/markings/salon/New(datum/custom_sprite_salon/session)
 	src.session = session
@@ -1381,8 +1426,27 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
 /datum/custom_sprite_editor/markings/salon/restorable_regions()
 	return list()
 
-/datum/custom_sprite_editor/markings/salon/map_follows_body()
-	return FALSE
+/// The draft keeps the maps it has, so a region that's covered or gone stays on the canvas, locked. They're made again from what shows now once the recipient shows a region they lack, or the artist may not see one they had.
+/datum/custom_sprite_editor/markings/salon/body_map(datum/sprite_editor_workspace/custom_sprite/regions/canvas)
+	var/list/shown = custom_sprite_present_regions(preview_body, parts = TRUE)
+	var/revoked = length(session.seen_zones(mapped_zones)) < length(mapped_zones)
+	if(revoked)
+		// Undoing a step shows the map it was made on, and the paint there.
+		canvas.forget_history()
+		mapped_zones = list()
+	if(revoked || !map_with_parts || length(shown - map_with_parts.zones))
+		map_with_parts = custom_sprite_body_map(preview_body, shown, canvas.width, canvas.height)
+		map_without_parts = custom_sprite_body_map(preview_body, custom_sprite_present_regions(preview_body), canvas.width, canvas.height)
+		mapped_zones |= map_with_parts.zones
+	return hide_parts ? map_without_parts : map_with_parts
+
+/// What the recipient shows, or showed when the maps were made, but for genitals the artist may not see now.
+/datum/custom_sprite_editor/markings/salon/body_zones()
+	return session.seen_zones(map_with_parts?.zones)
+
+/// Only parts that have a region can come off the canvas. The preview body also has genitals it leaves undrawn, and the button would tell of those.
+/datum/custom_sprite_editor/markings/salon/can_hide_parts()
+	return length(map_with_parts?.zones) > length(map_without_parts?.zones)
 
 /**
  * Regions the recipient can't be tattooed on right now, each with the reason.
@@ -1393,28 +1457,35 @@ GLOBAL_LIST_EMPTY(custom_sprite_salon_cooldowns)
  */
 /datum/custom_sprite_editor/markings/salon/locked_regions()
 	. = list()
-	if(!session)
+	if(!session || !map_with_parts)
 		return
 	var/mob/living/carbon/human/recipient = session.recipient()
-	for(var/zone in region_zones)
+	// The canvas can show an older history step's map, with a region these no longer have.
+	for(var/zone in map_with_parts.zones | region_zones)
 		var/problem = recipient ? session.region_problem(recipient, custom_style_key("markings", zone)) : "[session.recipient_name] isn't available."
 		if(problem)
 			.[zone] = problem
 
-/// Style key -> the would-be-applied package of every region the draft changes.
+/// The regions finishing would change: all the draft changes, but for genitals the artist may not see now.
+/datum/custom_sprite_editor/markings/salon/proc/touched_zones()
+	. = list()
+	for(var/zone, result in region_results())
+		if(result["changed"] && !custom_sprite_zone_unseen(zone, session.unseen))
+			. += zone
+
+/// Style key -> the would-be-applied package of every region finishing would change.
 /datum/custom_sprite_editor/markings/salon/proc/touched_packages()
 	. = list()
 	var/list/results = region_results()
-	for(var/zone, result in results)
-		if(result["changed"])
-			.[custom_style_key("markings", zone)] = region_package(zone, results)
+	for(var/zone in touched_zones())
+		.[custom_style_key("markings", zone)] = region_package(zone, results)
 
 /// Why a tattooed region can't be applied as drawn, or null.
 /datum/custom_sprite_editor/markings/salon/proc/finish_problem()
 	var/list/results = region_results()
-	for(var/zone, result in results)
-		if(result["changed"] && result["error"])
-			return "The [LOWER_TEXT(GLOB.custom_marking_zone_labels[zone])] [result["error"]] Remove some before finishing."
+	for(var/zone in touched_zones())
+		if(results[zone]["error"])
+			return "[results[zone]["error"]] Remove some before finishing."
 	return null
 
 #undef SALON_DRAFTING

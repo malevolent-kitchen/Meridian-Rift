@@ -317,10 +317,6 @@
   overflow-wrap: anywhere;
   line-height: 1.35;
   pointer-events: none;
-
-  &--hidden {
-    visibility: hidden;
-  }
 }
 
 // MARK: The editor

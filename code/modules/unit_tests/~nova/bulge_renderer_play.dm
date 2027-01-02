@@ -183,9 +183,9 @@
 
 /// An accessory (a skull codpiece, worn over the crotch) pinned on a jumpsuit keeps its look; on a hard revealing skirt
 /// that is damaged, the damage is cut with the skirt and the codpiece is not.
-/datum/unit_test/portal_test/bulge_renderer/cut_children
+/datum/unit_test/portal_test/bulge_renderer/cut_nested
 
-/datum/unit_test/portal_test/bulge_renderer/cut_children/check()
+/datum/unit_test/portal_test/bulge_renderer/cut_nested/check()
 	var/mob/living/carbon/human/owner = dressed_wearer(12, /obj/item/clothing/under/color/grey, null)
 	TEST_ASSERT_NOTNULL(owner, "No dressed wearer.")
 	var/obj/item/organ/genital/penis/penis = owner.get_organ_slot(ORGAN_SLOT_PENIS)
@@ -195,7 +195,7 @@
 	var/key = overlay.bulge_key
 	var/obj/item/clothing/accessory/skullcodpiece/pinned = allocate(/obj/item/clothing/accessory/skullcodpiece)
 	TEST_ASSERT(jumpsuit.attach_accessory(pinned, null, FALSE), "Could not pin the codpiece on the jumpsuit.")
-	TEST_ASSERT(codpiece_child(owner, pinned), "The jumpsuit does not draw the codpiece.")
+	TEST_ASSERT(draws_codpiece(owner, pinned), "The jumpsuit does not draw the codpiece.")
 	TEST_ASSERT_EQUAL(overlay.bulge_key, key, "Pinning an accessory changed the jumpsuit's look.")
 	TEST_ASSERT(length(look_images(owner)), "The jumpsuit with a codpiece drew no bulge.")
 	owner.dropItemToGround(jumpsuit)
@@ -212,27 +212,27 @@
 	TEST_ASSERT(cut, "The damaged-clothes overlay cannot be cut by the skirt's flap.")
 	var/found = FALSE
 	var/image/leaf = drawn_leaf(owner, UNIFORM_LAYER)
-	for(var/image/child as anything in leaf.overlays)
-		TEST_ASSERT(!(child.icon == 'icons/effects/item_damage.dmi' && child.icon_state == "damageduniform"), "The skirt's damage is drawn whole over the revealed shaft.")
-		if(child.icon == cut)
+	for(var/image/inner as anything in leaf.overlays)
+		TEST_ASSERT(!(inner.icon == 'icons/effects/item_damage.dmi' && inner.icon_state == "damageduniform"), "The skirt's damage is drawn whole over what the cut reveals.")
+		if(inner.icon == cut)
 			found = TRUE
 	TEST_ASSERT(found, "The skirt's damage is not drawn cut with it.")
-	TEST_ASSERT(codpiece_child(owner, pinned), "The codpiece on the cut skirt was cut or lost.")
+	TEST_ASSERT(draws_codpiece(owner, pinned), "The codpiece on the cut skirt was cut or lost.")
 	TEST_ASSERT(penis.apply_arousal_label("Partly aroused"), "The half-hard writer was unavailable.")
 	TEST_ASSERT(!drawn_cut(owner, UNIFORM_LAYER), "The half-hard skirt is drawn cut.")
 	var/whole = FALSE
 	leaf = drawn_leaf(owner, UNIFORM_LAYER)
-	for(var/image/child as anything in leaf.overlays)
-		if(child.icon == 'icons/effects/item_damage.dmi' && child.icon_state == "damageduniform")
+	for(var/image/inner as anything in leaf.overlays)
+		if(inner.icon == 'icons/effects/item_damage.dmi' && inner.icon_state == "damageduniform")
 			whole = TRUE
 	TEST_ASSERT(whole, "The half-hard skirt's damage is not drawn whole again.")
-	TEST_ASSERT(codpiece_child(owner, pinned), "The codpiece on the whole skirt was lost.")
+	TEST_ASSERT(draws_codpiece(owner, pinned), "The codpiece on the whole skirt was lost.")
 
-/// Whether the wearer's uniform draws an accessory, whole, as a child of its drawn sprite.
-/datum/unit_test/portal_test/bulge_renderer/cut_children/proc/codpiece_child(mob/living/carbon/human/owner, obj/item/clothing/accessory/accessory)
+/// Whether the wearer's uniform draws an accessory, whole, as an overlay of its drawn sprite.
+/datum/unit_test/portal_test/bulge_renderer/cut_nested/proc/draws_codpiece(mob/living/carbon/human/owner, obj/item/clothing/accessory/accessory)
 	var/state = accessory.icon_state_is_worn ? accessory.icon_state : accessory.worn_icon_state
-	for(var/image/child as anything in drawn_leaf(owner, UNIFORM_LAYER)?.overlays)
-		if(child.icon == accessory.worn_icon && child.icon_state == state)
+	for(var/image/inner as anything in drawn_leaf(owner, UNIFORM_LAYER)?.overlays)
+		if(inner.icon == accessory.worn_icon && inner.icon_state == state)
 			return TRUE
 	return FALSE
 

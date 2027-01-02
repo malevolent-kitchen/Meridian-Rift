@@ -189,10 +189,11 @@
 	TEST_ASSERT_EQUAL(menu.ui_status(user), UI_CLOSE, "The editor stayed active after opt-out.")
 	TEST_ASSERT_EQUAL(prefs.read_preference(/datum/preference/toggle/erp/belly), TRUE, "The master switch rewrote a viewer preference.")
 	prefs.update_preference(master, TRUE)
+	TEST_ASSERT_EQUAL(prefs.visibility_checks, 4, "Each belly master toggle should recheck visibility once.")
 	TEST_ASSERT_EQUAL(preview.rebuilds, previous_rebuilds + 2, "Opting back in should refresh the preview once.")
 	TEST_ASSERT_EQUAL(belly.lastuser, user, "Opting back in did not restore the live helper.")
 	prefs.update_preference(erp, FALSE)
-	TEST_ASSERT_EQUAL(preview.rebuilds, previous_rebuilds + 3, "The ERP master opt-out should refresh the preview once.")
+	TEST_ASSERT_EQUAL(prefs.visibility_checks, 4, "The ERP master already refreshes character visibility.")
 	TEST_ASSERT_EQUAL(menu.ui_status(user), UI_CLOSE, "A cached belly switch overrode ERP opt-out.")
 	TEST_ASSERT_NULL(belly.lastuser, "The ERP master opt-out left a live helper active.")
 

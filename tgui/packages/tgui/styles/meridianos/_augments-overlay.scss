@@ -34,6 +34,11 @@
       linear-gradient(180deg, var(--aug-panel), var(--aug-bg) 70%);
   }
 
+  // The pages that only borrow its look go without the light.
+  &.AugmentsRoom::before {
+    background: linear-gradient(180deg, var(--aug-panel), var(--aug-bg) 70%);
+  }
+
   *,
   *::before,
   *::after {
@@ -85,17 +90,10 @@
   cursor: pointer;
 }
 
-// The chamber draws its own grid and frame round the character: none of the
-// preview's own.
+// The chamber draws its own grid behind the character, and no dark over it.
 .CharacterPreview.CharacterPreview--chamber {
   .CharacterPreview__background,
-  .CharacterPreview__dark,
-  .CharacterPreview__glass,
-  .CharacterPreview__case,
-  .CharacterPreview__trim,
-  .CharacterPreview__mark,
-  .CharacterPreview__clip,
-  .CharacterPreview__rule {
+  .CharacterPreview__dark {
     display: none;
   }
 }
@@ -219,6 +217,13 @@
   animation:
     aug-fade-in 0.18s both,
     aug-halo 1.4s ease-in-out 0.2s infinite;
+
+  &--line {
+    filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff)
+      drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff);
+    opacity: 0.45;
+    animation: none;
+  }
 }
 
 .AugStage__haloZone {

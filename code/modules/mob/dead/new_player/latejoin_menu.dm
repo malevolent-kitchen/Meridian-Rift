@@ -6,6 +6,7 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 
 /// Makes a list of jobs and pushes them to a DM list selector. Just in case someone did a special kind of fucky-wucky with TGUI.
 /datum/latejoin_menu/proc/fallback_ui(mob/dead/new_player/user)
+	user.client?.prefs?.flavor_text_stops(user) // @mod ADDITION - Say why no job will take them
 	var/list/jobs = list()
 	for(var/datum/job/job as anything in SSjob.joinable_occupations)
 		jobs += job.title
@@ -23,6 +24,10 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 		user.jobs_menu_mounted = TRUE // Don't flood a user's chat if they open and close the UI.
 
 /datum/latejoin_menu/ui_interact(mob/dead/new_player/user, datum/tgui/ui)
+	// @mod ADDITION START - The menu only greys out every job
+	if(!ui && istype(user))
+		user.client?.prefs?.flavor_text_stops(user)
+	// @mod ADDITION END
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		// In case they reopen the GUI
@@ -154,10 +159,8 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 				return TRUE
 
 			// @mod ADDITION START - Flavourtext requirement
-			if(CONFIG_GET(flag/min_flavor_text))
-				if(length_char(owner.client.prefs.read_preference(/datum/preference/text/flavor_text)) < CONFIG_GET(number/flavor_text_character_requirement))
-					to_chat(owner, span_notice("You need at least [CONFIG_GET(number/flavor_text_character_requirement)] characters of flavor text to join the round. You have [length_char(owner.client.prefs.read_preference(/datum/preference/text/flavor_text))] characters."))
-					return
+			if(owner.client.prefs.flavor_text_stops(owner))
+				return
 			// @mod ADDITION END
 
 			//Determines Relevent Population Cap

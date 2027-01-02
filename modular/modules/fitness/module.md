@@ -288,8 +288,6 @@ taur paint takes the same rule from the taur body it paints, so it stretches onl
   `female_cut_over_pecs()` says; `wear_female_version()` cuts `FEMALE_UNIFORM_LOWER_ONLY` through `female_lower_cut_mask()`;
   `/mob/living/carbon/human/proc/apply_height_filter()` stretches and shrinks a human torso with `icons/height_cuts.dmi`,
   and tiles every map three wide (`wide_height_map()`)
-- `tgui/packages/tgui/interfaces/PreferencesMenu/preferences/features/character_preferences/body_type.tsx`: the body
-  type input carries the muscle inputs under it (`withMuscles()`)
 
 ### Modular Overrides:
 
@@ -341,7 +339,7 @@ taur paint takes the same rule from the taur body it paints, so it stretches onl
 - `modular/resources/icons/mob/sprite_accessory/genitals/breasts_onmob_jiggle.dmi` and the four
   `breasts_onmob_pecbounce*.dmi` sheets: the same states; `fitting/pec_flex_templates.json` is made from the pec bounce
   sheets
-- `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/Muscles.tsx` (the muscle inputs under the body type)
+- `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/Muscles.tsx` (the muscle inputs under the list of body types, see `Visuals/StyleDrawer.tsx`)
 - `tgui/packages/tgui/interfaces/PreferencesMenu/preferences/features/character_preferences/aphelion/fitness.tsx`
 - `tgui/packages/tgui/styles/interfaces/Muscles.scss`, loaded by `tgui/packages/tgui/styles/meridianos/_index.scss`
 - `code/modules/unit_tests/~nova/fitness.dm`, included from `code/modules/unit_tests/_unit_tests.dm`

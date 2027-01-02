@@ -71,9 +71,9 @@ export const random_name: Feature<RandomSetting> = {
 export const random_species: Feature<RandomSetting> = {
   name: 'Random species',
   component: (props) => {
-    const { act, data } = useBackend<PreferencesMenuData>();
+    const { act } = useBackend<PreferencesMenuData>(); // @mod WAS: const { act, data } = useBackend<PreferencesMenuData>();
 
-    const species = data.character_preferences.randomization.species;
+    const species = props.value; // @mod WAS: const species = data.character_preferences.randomization.species;
 
     return (
       <RandomizationButton

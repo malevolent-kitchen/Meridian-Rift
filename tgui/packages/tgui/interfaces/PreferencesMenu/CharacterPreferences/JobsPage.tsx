@@ -1,4 +1,4 @@
-import { type PropsWithChildren, type ReactNode, useState } from 'react';
+import { memo, type PropsWithChildren, type ReactNode, useState } from 'react'; // @mod WAS: import { type PropsWithChildren, type ReactNode, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import {
   Box,
@@ -148,7 +148,12 @@ type PriorityButtonsProps = {
   priority: JobPriority | null;
 };
 
+/* // @mod REMOVAL START
 function PriorityButtons(props: PriorityButtonsProps) {
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+const PriorityButtons = memo(function PriorityButtons(props: PriorityButtonsProps) {
+// @mod ADDITION END
   const { createSetPriority, isOverflow, priority } = props;
 
   return (
@@ -220,7 +225,7 @@ function PriorityButtons(props: PriorityButtonsProps) {
       )}
     </div> // @mod WAS - MERIDIAN_UI: </Stack>
   );
-}
+}); // @mod WAS: }
 
 type JobRowProps = {
   className?: string;

@@ -1,37 +1,14 @@
 // THIS IS AN APHELION UI FILE
 // The character preview every tab of character setup shows: the server's
-// drawing of the character, on its background, in a frame of the theme's own.
-//
-// The frame never paints the floor the player picked. Its casing sits on the
-// box's edge, built from materials the themes already ship, as the species
-// chamber's is; what it draws over the floor is small and carries a dark
-// keyline, so it reads on White as well as on Black. Each tab adds one motif:
-// a portrait's corners (Character), a fitting mirror's glass and clips
-// (Loadout), or a scanner's rule along the character's tile (Augments+).
-// Nothing in it moves, and only the lights key on Character's and Loadout's
-// frames takes the pointer. The character's arrival, which does move, is in
-// _portrait-arrival.scss.
+// drawing of the character, on its background, and its lights key. The
+// character's arrival is in _portrait-arrival.scss.
 .CharacterPreview {
-  // The theme's materials, set per theme below.
-  --preview-line: var(--console-border-strong, rgb(255 255 255 / 22%));
+  // The lights key, set per theme below: the colour of its ring, a dark
+  // keyline round it, to which the neon themes add their glow, and the warm
+  // light its bulb gives while the lights are off.
   --preview-mark: var(--console-text-secondary, #c8cfd2);
-  --preview-tick: var(--preview-mark);
-  --preview-major: var(--preview-mark);
-  --preview-clip: var(--preview-mark);
-  // A dark keyline round each mark; the neon themes add their glow to it.
   --preview-mark-filter: drop-shadow(0 0 1px rgb(0 0 0 / 85%));
-  --preview-glass: 7%;
-  --preview-glass-soft: 3.5%;
-  // The casing's band, and where the marks sit inside it.
-  --preview-bezel: 0px;
-  --preview-inset: 5px;
-  --preview-corner: 10px;
-  --preview-weight: 1px;
-  // The lights key: the warm light its bulb gives while the lights are off,
-  // and how far in from the corner it sits, 4px inside the corner mark. Its
-  // ring is the mark's colour unless a theme gives --preview-key-ring.
   --preview-key-lit: #ffd84d;
-  --preview-key-inset: calc(var(--preview-bezel) + var(--preview-inset) + 4px);
 
   position: relative;
   flex: none;
@@ -49,7 +26,7 @@
 
   // Dragged up or down: the view pans. The page moves the character and its
   // floor itself, each by its own translate, and each has a layer of its own
-  // while the pan lasts, so moving them repaints nothing. The frame stays put.
+  // while the pan lasts, so moving them repaints nothing.
   &[data-panning] {
     cursor: move;
 
@@ -69,15 +46,13 @@
   }
 
   // The lights off: the dark the page sets over the floor and under the
-  // character, which it lights itself. It stays put through a pan, as the
-  // frame does, and the frame over it stays lit.
+  // character, which it lights itself. It stays put through a pan.
   &__dark {
     position: absolute;
     inset: 0;
   }
 
-  // A newer drawing on its way, shown only once it takes a moment. The frame
-  // stays over it.
+  // A newer drawing on its way, shown only once it takes a moment.
   &__drawing {
     position: absolute;
     inset: 0;
@@ -95,141 +70,10 @@
     }
   }
 
-  // MARK: Frame
-
-  &__glass,
-  &__case,
-  &__trim,
-  &__mark,
-  &__clip,
-  &__rule {
-    position: absolute;
-    pointer-events: none;
-  }
-
-  // The mirror's glass: the species chamber's two light bands, faint enough to
-  // vanish on a light floor.
-  &__glass {
-    z-index: 2;
-    display: none;
-    inset: var(--preview-bezel);
-    background: linear-gradient(
-      118deg,
-      rgb(255 255 255 / var(--preview-glass)) 0 17%,
-      transparent 17.5% 58%,
-      rgb(255 255 255 / var(--preview-glass-soft)) 58.5% 63%,
-      transparent 63.5%
-    );
-  }
-
-  &__case {
-    z-index: 3;
-    inset: 0;
-    box-shadow: inset 0 0 0 1px var(--preview-line);
-  }
-
-  // A theme's own extra: a rule in the sill, rails, lamps, a shaped window,
-  // fasteners.
-  &__trim {
-    z-index: 3;
-    display: none;
-  }
-
-  &__mark,
-  &__clip,
-  &__rule {
-    z-index: 4;
-    filter: var(--preview-mark-filter);
-  }
-
-  &__mark {
-    width: var(--preview-corner);
-    height: var(--preview-corner);
-    border: 0 solid var(--preview-mark);
-
-    &--nw,
-    &--ne {
-      top: calc(var(--preview-bezel) + var(--preview-inset));
-      border-top-width: var(--preview-weight);
-    }
-
-    &--sw,
-    &--se {
-      bottom: calc(var(--preview-bezel) + var(--preview-inset));
-      border-bottom-width: var(--preview-weight);
-    }
-
-    &--nw,
-    &--sw {
-      left: calc(var(--preview-bezel) + var(--preview-inset));
-      border-left-width: var(--preview-weight);
-    }
-
-    &--ne,
-    &--se {
-      right: calc(var(--preview-bezel) + var(--preview-inset));
-      border-right-width: var(--preview-weight);
-    }
-  }
-
-  // The mirror's clips: two hang from the top of the glass, two hold its foot.
-  &__clip {
-    display: none;
-    width: 12px;
-    height: 4px;
-    background: var(--preview-clip);
-
-    &--nw,
-    &--ne {
-      top: var(--preview-bezel);
-      border-radius: 0 0 2px 2px;
-    }
-
-    &--sw,
-    &--se {
-      bottom: var(--preview-bezel);
-      border-radius: 2px 2px 0 0;
-    }
-
-    &--nw,
-    &--sw {
-      left: calc(22% - 6px);
-    }
-
-    &--ne,
-    &--se {
-      right: calc(22% - 6px);
-    }
-  }
-
-  // The scanner's rule, placed on the character's tile by the page: a tick
-  // every two of the drawing's pixels, a long one every eighth.
-  &__rule {
-    display: none;
-    left: calc(var(--preview-bezel) + 4px);
-    width: 7px;
-    background:
-      repeating-linear-gradient(
-          0deg,
-          var(--preview-tick) 0 1px,
-          transparent 1px calc(2 * var(--preview-pixel, 8px))
-        )
-        left bottom / 4px 100% no-repeat,
-      repeating-linear-gradient(
-          0deg,
-          var(--preview-major) 0 1px,
-          transparent 1px calc(8 * var(--preview-pixel, 8px))
-        )
-        left bottom / 7px 100% no-repeat;
-  }
-
   // MARK: Lights key
 
-  // The lights switch as a key on the frame, as a smart mirror has one: a bulb
-  // in a ring of the frame's own colour, tucked into the bottom left corner,
-  // just inside the corner mark (Character) or beside the clip (Loadout), clear
-  // of the character, who stands in the middle. While the lights are off its
-  // bulb lights up, and it stays lit with the rest of the frame.
+  // The lights switch as a key, as a smart mirror has one: a bulb in a ring of
+  // the theme's own colour. While the lights are off its bulb lights up.
   //
   // It lights and goes out as a filament does. Switched on, it reaches full
   // light within a tenth of a second, a deep orange ember ahead of the warm
@@ -242,14 +86,12 @@
   &__light {
     position: absolute;
     z-index: 5;
-    left: var(--preview-key-inset);
-    bottom: var(--preview-key-inset);
     width: 28px;
     height: 28px;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    color: var(--preview-key-ring, var(--preview-mark));
+    color: var(--preview-mark);
     background: #0007;
     filter: var(--preview-mark-filter);
     cursor: pointer;
@@ -356,103 +198,20 @@
   }
 }
 
-// MARK: Motifs
+// MARK: Lights key per theme
 
-// Character: a portrait, framed at its corners like an ID photo. The corner
-// marks show by default.
-
-// Loadout: a fitting mirror, its glass held by four clips.
-.CharacterPreview--mirror {
-  .CharacterPreview__mark {
-    display: none;
-  }
-
-  .CharacterPreview__glass,
-  .CharacterPreview__clip {
-    display: block;
-  }
-}
-
-// Augments+: a scanner bed, measuring the character's tile in its own pixels.
-.CharacterPreview--scanner {
-  .CharacterPreview__mark {
-    display: none;
-  }
-
-  .CharacterPreview__rule {
-    display: block;
-  }
-}
-
-// MARK: Frame per theme
-
-// Aphelion: the species chamber's warm casing, with the website's six-stop
-// calibration rule set into its sill.
 .theme-meridian_aphelion .CharacterPreview {
-  --preview-line: #453f36;
   --preview-mark: #a89f90;
-  --preview-major: #ece5d8;
-  --preview-clip: #a89f90;
-  --preview-bezel: 5px;
-  --preview-inset: 4px;
-
-  &__case {
-    box-shadow:
-      inset 0 0 0 1px #453f36,
-      inset 0 0 0 4px #1a1714,
-      inset 0 0 0 5px #2e2a25;
-  }
-
-  &__trim {
-    display: block;
-    left: 14%;
-    right: 14%;
-    bottom: 2px;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      #56d4dc 12%,
-      #7bc86f 28%,
-      #e5c25b 44%,
-      #e0863f 60%,
-      #d95f4c 76%,
-      #c06bb4 90%,
-      transparent
-    );
-  }
 }
 
-// Classic: stock tgui paint, no console construction.
-.theme-nanotrasen .CharacterPreview {
-  --preview-line: rgb(255 255 255 / 15%);
-
-  &__glass,
-  &__mark,
-  &__clip,
-  &__rule {
-    display: none;
-  }
-}
-
-// Electra: its strong line, the focus yellow at the corners. The lights key
-// is its smart mirror's: a teal ring, lit in the focus yellow (the default
-// light).
+// Its smart mirror's: a teal ring, lit in the focus yellow (the default light).
 .theme-meridian_electra .CharacterPreview {
-  --preview-mark: var(--console-interaction-focus);
-  --preview-tick: var(--console-interaction-accent);
-  --preview-major: var(--console-interaction-focus);
-  --preview-clip: var(--console-interaction-accent);
-  --preview-key-ring: var(--preview-clip);
+  --preview-mark: var(--console-interaction-accent);
 }
 
-// Vector: chamfered like its windows, with solid registration triangles.
+// Chamfered like its windows.
 .theme-meridian_vector .CharacterPreview {
-  --preview-line: #426b96;
   --preview-mark: #54a9ff;
-  --preview-major: #7fc0ff;
-  --preview-clip: #54a9ff;
-  --preview-corner: 6px;
 
   clip-path: polygon(
     6px 0,
@@ -464,39 +223,11 @@
     0 calc(100% - 6px),
     0 6px
   );
-
-  &__mark {
-    border: 0;
-
-    &--nw {
-      background: linear-gradient(135deg, var(--preview-mark) 50%, transparent 50%);
-    }
-
-    &--ne {
-      background: linear-gradient(225deg, var(--preview-mark) 50%, transparent 50%);
-    }
-
-    &--sw {
-      background: linear-gradient(45deg, var(--preview-mark) 50%, transparent 50%);
-    }
-
-    &--se {
-      background: linear-gradient(315deg, var(--preview-mark) 50%, transparent 50%);
-    }
-  }
 }
 
-// Synapse: one deep asymmetric cut edged in cyan, which stands for the top
-// right corner mark, and a clearer glass.
+// One deep asymmetric cut.
 .theme-meridian_synapse .CharacterPreview {
-  --preview-line: #885094;
   --preview-mark: #38d6cf;
-  --preview-major: #c9bcff;
-  --preview-clip: #38d6cf;
-  --preview-glass: 11%;
-  --preview-glass-soft: 5%;
-  // Its bottom left mark sits 9px in; the lights key sits inside it.
-  --preview-key-inset: 13px;
 
   clip-path: polygon(
     0 0,
@@ -506,93 +237,48 @@
     10px 100%,
     0 calc(100% - 10px)
   );
-
-  &__trim {
-    display: block;
-    top: 0;
-    right: 0;
-    width: 20px;
-    height: 100%;
-    opacity: 0.8;
-    background:
-      linear-gradient(
-          to top right,
-          transparent calc(50% - 1.5px),
-          #38d6cf calc(50% - 1.5px) 50%,
-          transparent 50%
-        )
-        right top / 20px 20px no-repeat,
-      linear-gradient(#38d6cf, #38d6cf) right bottom / 2px calc(100% - 20px)
-        no-repeat;
-  }
-
-  &__mark--ne {
-    display: none;
-  }
-
-  &__mark--sw {
-    bottom: 9px;
-    left: 9px;
-  }
 }
 
-// Highline: accessibility first. A flat plate edge, and nothing drawn over
-// the floor but the lights key, which is solid, larger and plainly marked: a
-// raised plate with the control edge, turned to the text colour when pressed.
-.theme-meridian_highline .CharacterPreview {
-  &__case {
-    box-shadow: inset 0 0 0 2px var(--console-border-control);
-  }
+// Accessibility first: a key that is solid, larger and plainly marked, a raised
+// plate with the control edge, turned to the text colour when pressed. It turns
+// over in a plain fade, with no glow layers.
+.theme-meridian_highline .CharacterPreview__light {
+  width: 32px;
+  height: 32px;
+  color: var(--console-text-primary);
+  background: var(--console-surface-raised);
+  box-shadow: inset 0 0 0 2px var(--console-border-control);
+  filter: none;
+  transition:
+    color 120ms,
+    background-color 120ms;
 
-  &__glass,
-  &__mark,
-  &__clip,
-  &__rule {
+  &::before,
+  &::after,
+  circle,
+  g + g {
     display: none;
   }
 
-  // Its plate turns over in a plain fade, with no glow layers.
-  &__light {
-    width: 32px;
-    height: 32px;
-    color: var(--console-text-primary);
-    background: var(--console-surface-raised);
-    box-shadow: inset 0 0 0 2px var(--console-border-control);
-    filter: none;
-    transition:
-      color 120ms,
-      background-color 120ms;
+  &:hover {
+    box-shadow: inset 0 0 0 2px;
+  }
 
-    &::before,
-    &::after,
-    circle,
-    g + g {
-      display: none;
-    }
+  &[aria-pressed='true'] {
+    color: var(--console-surface-base);
+    background: var(--console-text-primary);
+    box-shadow: none;
 
-    &:hover {
-      box-shadow: inset 0 0 0 2px;
-    }
-
-    &[aria-pressed='true'] {
-      color: var(--console-surface-base);
-      background: var(--console-text-primary);
-      box-shadow: none;
-
-      g:first-child {
-        opacity: 1;
-      }
+    g:first-child {
+      opacity: 1;
     }
   }
 }
 
-// Hephaestus: its own window frame, corner screws and all, drawn thin. The box
-// is cut to the frame's chamfered corners, so no floor shows past them. Its
-// lights key is brass, so the bulb lights a warm white, apart from the brass
-// round it.
+// The box is cut to its window frame's chamfered corners. Its key is brass, so
+// the bulb lights a warm white, apart from the brass round it.
 .theme-meridian_hephaestus .CharacterPreview {
-  --preview-bezel: 8px;
-  --preview-inset: 3px;
+  --preview-mark: #dcad62;
   --preview-key-lit: #fff1c6;
 
   clip-path: polygon(
@@ -605,236 +291,57 @@
     0 calc(100% - 3px),
     0 3px
   );
-
-  &__case {
-    box-shadow: none;
-    border-width: 8px;
-    border-style: solid;
-    border-color: transparent;
-    border-image-source: var(--forge-frame);
-    border-image-slice: 32;
-    border-image-width: 1;
-    border-image-outset: 0;
-    border-image-repeat: stretch;
-  }
-
-  &__mark {
-    display: none;
-  }
 }
 
-.theme-meridian_hephaestus .CharacterPreview {
-  --preview-mark: #dcad62;
-  --preview-tick: #b4c6a3;
-  --preview-major: #f3d39a;
-  --preview-clip: #c2ad82;
-}
-
-// Foundry: the forge markings room's mirror rim, a band of worn steel with its
-// warm edge and a rivet in each corner. Its lights key is iron round a bulb that
-// lights warm.
+// Iron round a bulb that lights warm.
 .theme-meridian_foundry .CharacterPreview {
-  --preview-bezel: 8px;
-  --preview-inset: 3px;
-  --preview-key-lit: #fff1c6;
   --preview-mark: #ffa244;
-  --preview-major: #ffda94;
-  --preview-clip: #d9c29a;
-  --preview-line: rgb(10 6 4 / 80%);
-
-  &__case {
-    border: 8px solid #2f2924;
-    border-image: linear-gradient(180deg, #4d443d, #2f2924 38%, #211c18) 1;
-    box-shadow:
-      inset 0 0 0 1px rgb(10 6 4 / 80%),
-      inset 0 0 0 2px rgb(255 190 120 / 14%);
-    outline: 1px solid rgb(255 190 120 / 25%);
-    outline-offset: -1px;
-  }
-
-  // A rivet in each corner of the band.
-  &__trim {
-    display: block;
-    inset: 0;
-    background:
-      radial-gradient(circle at 4px 4px, #b8a490 0 1px, #4a3a2c 1.5px 2.5px, #16100c 3px, transparent 3.4px) 0 0 / 8px 8px no-repeat,
-      radial-gradient(circle at 4px 4px, #b8a490 0 1px, #4a3a2c 1.5px 2.5px, #16100c 3px, transparent 3.4px) 100% 0 / 8px 8px no-repeat,
-      radial-gradient(circle at 4px 4px, #b8a490 0 1px, #4a3a2c 1.5px 2.5px, #16100c 3px, transparent 3.4px) 0 100% / 8px 8px no-repeat,
-      radial-gradient(circle at 4px 4px, #b8a490 0 1px, #4a3a2c 1.5px 2.5px, #16100c 3px, transparent 3.4px) 100% 100% / 8px 8px no-repeat;
-  }
-
-  &__mark {
-    display: none;
-  }
+  --preview-key-lit: #fff1c6;
 }
 
-// Diagnostic: the loader's acquisition reticle, heavier and green.
 .theme-meridian_diagnostic .CharacterPreview {
-  --preview-line: #3f7354;
   --preview-mark: #88d8ab;
-  --preview-major: #b1ffd8;
-  --preview-clip: #88d8ab;
-  --preview-corner: 12px;
-  --preview-weight: 2px;
 }
 
-// Augmentation: the red casing line, cyan telemetry that glows.
+// Cyan telemetry that glows.
 .theme-meridian_augmentation .CharacterPreview {
-  --preview-line: #c0152a;
   --preview-mark: #00e5d4;
-  --preview-major: #70fff5;
-  --preview-clip: #00e5d4;
   --preview-mark-filter: drop-shadow(0 0 1px rgb(0 0 0 / 85%))
     drop-shadow(0 0 3px rgb(0 229 212 / 55%));
 }
 
-// Hotline: a neon pink tube round the glass, and marks that glow with it.
 .theme-meridian_hotline .CharacterPreview {
   --preview-mark: #ff74de;
-  --preview-major: #edc6ff;
-  --preview-clip: #ff74de;
   --preview-mark-filter: drop-shadow(0 0 1px rgb(0 0 0 / 85%))
     drop-shadow(0 0 3px rgb(255 87 213 / 70%));
-
-  &__case {
-    box-shadow:
-      inset 0 0 0 1px #ff57d5,
-      inset 0 0 10px rgb(255 87 213 / 28%);
-  }
 }
 
-// Cyberpunk: broken red rails top and bottom, glowing cyan registration.
 .theme-meridian_cyberpunk .CharacterPreview {
   --preview-mark: #00e5d4;
-  --preview-major: #74fff5;
-  --preview-clip: #ff5267;
-  --preview-corner: 14px;
   --preview-mark-filter: drop-shadow(0 0 1px rgb(0 0 0 / 85%))
     drop-shadow(0 0 3px rgb(0 229 212 / 80%));
-
-  &__case {
-    box-shadow: none;
-    background:
-      linear-gradient(90deg, #c0152a 0 38%, transparent 38% 46%, #c0152a 46% 100%) top / 100% 2px
-        no-repeat,
-      linear-gradient(90deg, #c0152a 0 64%, transparent 64% 70%, #c0152a 70% 100%) bottom / 100% 2px
-        no-repeat;
-  }
 }
 
-// Scavenger: a rust plate casing riveted at the corners, round a lined window.
-// Its corner marks are the rivets, on every tab. Its brass lights key lights a
-// warm white, as Hephaestus's does.
+// Brass, and a warm white, as Hephaestus's.
 .theme-meridian_scavenger .CharacterPreview {
-  --preview-bezel: 6px;
-  --preview-inset: -6px;
-  --preview-corner: 6px;
   --preview-mark: #d5a84c;
-  --preview-major: #ffe6a3;
-  --preview-clip: #89775b;
   --preview-key-lit: #fff1c6;
-  // Its marks are rivets in the casing, so the key sits by the window's edge.
-  --preview-key-inset: 10px;
-
-  &__case {
-    box-shadow: none;
-    border-width: 6px;
-    border-style: solid;
-    border-color: transparent;
-    border-image-source: var(--scavenger-texture);
-    border-image-slice: 16;
-    border-image-width: 1;
-    border-image-outset: 0;
-    border-image-repeat: repeat;
-  }
-
-  &__trim {
-    display: block;
-    inset: 6px;
-    box-shadow:
-      inset 0 0 0 1px #7c6e50,
-      inset 0 2px 5px rgb(0 0 0 / 45%);
-  }
-
-  &__mark {
-    display: block;
-    border: 0;
-    background: var(--scavenger-fastener);
-    filter: none;
-  }
 }
 
-// Wastelander: a curved phosphor tube sunk into olive casing.
 .theme-meridian_wastelander .CharacterPreview {
-  --preview-bezel: 6px;
   --preview-mark: #a4ba78;
-  --preview-major: #d3be7e;
-  --preview-clip: #657653;
-
-  &__case {
-    z-index: 4;
-    box-shadow:
-      inset 0 0 0 1px #657653,
-      inset 0 -3px 0 #090d08;
-  }
-
-  &__trim {
-    display: block;
-    inset: 6px;
-    border-radius: 12px / 10px;
-    box-shadow:
-      0 0 0 2px #090d08,
-      0 0 0 40px #22291b;
-  }
-
-  &__mark {
-    display: none;
-  }
 }
 
-// Shadowbroker: an equipment bay, amber lamp blocks over a hazard sill. The
-// mirror's clips stay grey, so they don't read as more lamps. Its lights key
-// lights in the lamps' amber.
+// It lights in the lamps' amber.
 .theme-meridian_shadowbroker .CharacterPreview {
-  --preview-line: #747e7a;
-  --preview-bezel: 5px;
   --preview-mark: #bcb7a8;
-  --preview-major: #f4a62a;
-  --preview-clip: #bcb7a8;
   --preview-key-lit: #f4a62a;
-
-  &__case {
-    background: repeating-linear-gradient(-45deg, #f4a62a 0 5px, #080a0b 5px 10px) left bottom / 100% 5px
-      no-repeat;
-  }
-
-  &__trim {
-    display: block;
-    top: 5px;
-    left: 6px;
-    right: 6px;
-    height: 4px;
-    background: linear-gradient(
-      90deg,
-      #f4a62a 0 18px,
-      transparent 18px calc(100% - 18px),
-      #f4a62a calc(100% - 18px)
-    );
-  }
 }
 
 // MARK: Forced colours
 
 @media (forced-colors: active) {
   .CharacterPreview {
-    &__glass,
-    &__trim,
-    &__mark,
-    &__clip,
-    &__rule {
-      display: none;
-    }
-
     // The lights key keeps the button colours the system gives it, solid and
     // edged, and is pressed in the highlight's, with no glow.
     &__light {

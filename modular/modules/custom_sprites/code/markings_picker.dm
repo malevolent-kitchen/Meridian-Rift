@@ -1,4 +1,14 @@
-/// Immutable per-zone marking classes, shared by character setup and tattoo editors.
+/// Marking name -> the number its picker classes end in, whichever zone they're for: see custom_sprite_marking_icons(). Never changes.
+/proc/custom_sprite_marking_icon_ids()
+	var/static/list/ids
+	if(!length(ids))
+		ids = list()
+		for(var/_zone, choices in GLOB.body_markings_per_limb)
+			for(var/name in choices)
+				ids[name] ||= length(ids) + 1
+	return ids
+
+/// Character setup's picker class for each marking of each zone. Never changes.
 /proc/custom_sprite_marking_icons()
 	var/static/list/icons_by_zone
 	if(icons_by_zone)
@@ -6,10 +16,11 @@
 	if(!length(GLOB.body_markings_per_limb))
 		return list()
 	icons_by_zone = list()
+	var/list/ids = custom_sprite_marking_icon_ids()
 	for(var/zone, choices in GLOB.body_markings_per_limb)
 		var/list/icons = list()
 		for(var/name in choices)
-			icons[name] = "body_marking___[zone]___[md5(name)]"
+			icons[name] = "body_marking___[zone]___[ids[name]]"
 		icons_by_zone[zone] = icons
 	return icons_by_zone
 

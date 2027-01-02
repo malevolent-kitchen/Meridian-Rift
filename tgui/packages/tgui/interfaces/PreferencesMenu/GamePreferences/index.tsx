@@ -1,9 +1,20 @@
+/* // @mod REMOVAL START
 import { useState } from 'react';
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+import { useMemo, useState } from 'react';
+import { useBackend } from 'tgui/backend';
+// @mod ADDITION END
 import { Stack } from 'tgui-core/components';
 import { exhaustiveCheck } from 'tgui-core/exhaustive';
 
 import { PageButton } from '../components/PageButton';
+/* // @mod REMOVAL START
 import { GamePreferencesSelectedPage } from '../types';
+*/ // @mod REMOVAL END
+// @mod ADDITION START
+import { GamePreferencesSelectedPage, type PreferencesMenuData } from '../types';
+// @mod ADDITION END
 import { GamePreferencesPage } from './GamePreferencesPage';
 import { KeybindingsPage } from './KeybindingsPage';
 
@@ -16,14 +27,25 @@ export function GamePreferenceWindow(props: Props) {
     props.startingPage ?? GamePreferencesSelectedPage.Settings,
   );
 
+  // @mod ADDITION START
+  // useBackend reads a snapshot. Refresh each page when its inputs change,
+  // including the slot used by predicted values and access to ghost options.
+  const { data } = useBackend<PreferencesMenuData>();
+  const bindings = useMemo(() => <KeybindingsPage />, [data.keybindings]);
+  const settings = useMemo(
+    () => <GamePreferencesPage />,
+    [data.character_preferences, data.active_slot, data.content_unlocked],
+  );
+
+  // @mod ADDITION END
   let pageContents;
 
   switch (currentPage) {
     case GamePreferencesSelectedPage.Keybindings:
-      pageContents = <KeybindingsPage />;
+      pageContents = bindings; // @mod WAS: pageContents = <KeybindingsPage />;
       break;
     case GamePreferencesSelectedPage.Settings:
-      pageContents = <GamePreferencesPage />;
+      pageContents = settings; // @mod WAS: pageContents = <GamePreferencesPage />;
       break;
     default:
       exhaustiveCheck(currentPage);

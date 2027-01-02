@@ -38,17 +38,9 @@ Augments+ and the species page's chamber) shows that one drawing.
   never leaves the box; the pan is kept in the drawing's pixels, so a zoom keeps what is at the middle there. A
   double-click fits it again, unpanned. A turn renders once per quarter and a zoom once per
   step; a pan renders nothing, moving the character and its floor by their own inline `translate`, the floor by
-  the pan less whole tiles. The frame, the scanner's rule included, stays put through all of it. The species
-  page's chamber has its own turntable and neither zooms nor pans.
-- **Framed by the theme.** Each theme cases the preview on the box's edge in materials it already ships, as
-  the species chamber's casing is built: Aphelion's bezel and calibration rule, the forge themes' own window
-  frames, Scavenger's riveted rust plate, Wastelander's tube, and so on; Classic and Highline keep a plain
-  edge. Each tab adds one motif: a portrait's corners (Character), a fitting mirror's glass and clips
-  (Loadout), or a scanner's rule along the character's tile, ticked in the drawing's pixels (Augments+).
-  The floor is never painted over: what the frame draws on it is small and keylined, so it reads on every
-  background. The frame never draws again once shown, nothing in it moves, and it takes no pointer.
+  the pan less whole tiles. The species page's chamber has its own turntable and neither zooms nor pans.
 - **A room of its own.** The club themes' Augments+ Markings frames the preview itself, as a club's mirror (see the
-  markings_room module): its `club` motif draws no floor and no frame, `maxScale` lets the fit pass a tile filling
+  markings_room module): its `club` motif draws no floor, `maxScale` lets the fit pass a tile filling
   the box, `overlay` draws layers lined up with the character in its arrival (each marked `data-preview-pan` pans
   with it, beside its canvas so a layer can blend with it), and `onTap` reports a press let go before it dragged.
 - **Lights off, to see what glows.** A lightbulb beside each tab's turn buttons turns the preview's lights off, on
@@ -56,13 +48,21 @@ Augments+ and the species page's chamber) shows that one drawing.
   unlit room: every pixel, the floor's included, is multiplied by its light, which is the 10% the game's dark leaves
   plus the bloom's light falling on it, the colours of what blooms grown and blurred as the game's bloom filter
   spreads them at the player's own bloom setting; and a pixel that glows keeps its own colour, through anything worn
-  over it that blocks the glow, as the game's emissive plane has it. The frame stays lit. The page works from each facing's glow, drawn beside
+  over it that blocks the glow, as the game's emissive plane has it. The page works from each facing's glow, drawn beside
   it in the same strip: the look's emissive overlays alone, flattened as the emissive plane holds them, red where
   something glows and blooms, green where it glows without, black where a blocker hides it (`glow.dm`). The server
   draws it only while a window has its lights off, and only for a look with something that glows; a lights-on window,
   or a look with nothing glowing, draws exactly what it drew before. Turning them off draws the look once more with
   its glow, unless the drawing already has it; turning them on again draws nothing. A window opens with its lights
   on. The custom hair and markings editors' previews have the same switch; see that module.
+- **Knows its parts.** The Character page can be clicked on the character itself. Once the pointer comes over it, the page
+  asks which part each pixel belongs to (`character_preview_parts`), and gets the same body drawn again, each part in a
+  colour of its own. Hats, masks, glasses and what's on the ears are part of the head, other clothes aren't drawn. A new
+  colour leaves the parts where they were, so the page keeps the map it has then.
+  The line from a part's label ends on that part's own pixels, so for a selected tail, or anything else that can be on
+  any side, the page also asks once after it got a new style. With the Body tab open, the head and all that's on it is
+  one place, which leads to the Head tab, and from there the body leads back. It gets brackets and its name, like a
+  region in the hair editor.
 - **What animates, animates.** A look with something animated, like a halo's bob, an IPC screen's blink, fairy wings'
   flutter or a galaxy suit's twinkle, plays it in the preview, as the game does. iconforge draws a look's first frame
   only, so the drawing carries, beside its facings, patches: the look at each later step of its animation, cropped to
@@ -103,8 +103,8 @@ Augments+ and the species page's chamber) shows that one drawing.
   it holds, so it is sent one only if that is another. iconforge keeps every image it makes until it is told
   to let them go, 80 to 330 KB a look, and a look is hardly ever drawn twice, so every 100 drawings it is told
   to, once none is under way (one under way would come out empty) and no spritesheet is being made. New
-  drawings wait for that, a tick or two. The custom sprite editors' pictures, which iconforge keeps too, about
-  28 KB each, count toward it a tenth each. tg's asset loader tells iconforge to let go too, on every fire once
+  drawings wait for that, a tick or two. The custom sprite editors' pictures, which iconforge keeps too, count
+  toward it by the length of their recipes. tg's asset loader tells iconforge to let go too, on every fire once
   its queue has first emptied, every two seconds; it skips that while a preview is being drawn.
 
 Measured live in the lab client, over 29 changes: the preview mob's rebuild, unchanged, takes about 13 ms;
@@ -174,20 +174,20 @@ Nova's modular files are edited directly.
 | `code/__HELPERS/icons.dm` | `getFlatIcon()` takes the same `grow`, with `grown_origin` to say where the grown canvas starts, and `get_flat_human_icon()` passes `grow` on. |
 | `code/modules/admin/outfit_editor.dm`, `code/modules/admin/verbs/selectequipment.dm` | Their outfit previews pass `grow = TRUE`, so wings, tails and big hats show whole. |
 | `code/modules/client/preferences/age.dm`, `names.dm`, `paraplegic.dm`, `playtime_reward_cloak.dm`, `random.dm`, `trans_prosthetic.dm` | Preferences the preview doesn't show set `should_update_preview = FALSE` (three in `random.dm`), so changing them doesn't rebuild the preview mob. |
-| `modular/modules/character_preview_background/code/character_preview_background.dm` | `/datum/preference/choiced/background_state` no longer rebuilds the preview mob (`should_update_preview = FALSE`), and the map's `/atom/movable/screen/map_view/char_preview/setDir()` override is removed. |
+| `modular/modules/character_preview_background/code/character_preview_background.dm` | `/datum/preference/choiced/background_state` no longer rebuilds the preview mob (`should_update_preview = FALSE`) and offers only the plain backgrounds, "Dark" at first, while the custom sprite editors keep the floor tiles too; the map's `/atom/movable/screen/map_view/char_preview/setDir()` override is removed. |
 | Nova preference and quirk files under `modular/` | Set `should_update_preview = FALSE` on the preferences the preview doesn't show: text, sounds, opt-ins, quirk options and the like. |
 | `tgui/packages/tgui/interfaces/PreferencesMenu/index.tsx` | `PreferencesMenu` turns the character back to face south, with its lights on, as the window opens. |
 | `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/index.tsx` | `CharacterPreferenceWindow` asks for the drawing when it mounts. |
 | `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/MainPage.tsx` | `MainPage` shows the drawn preview, `handleRotate` turns it, and `CharacterControls` has its lights switch. |
-| `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/loadout/index.tsx` | `LoadoutPreviewSection` shows the drawn preview, framed as a mirror, its arrows turn it, and its lights switch sits beside them. |
-| `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/LimbsPage.tsx` | `RotateCharacterButtons` turn the drawn preview and switch its lights, and `PreviewSection` shows it, framed as a scanner. |
+| `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/LimbsPage.tsx` | `RotateCharacterButtons` turn the drawn preview and switch its lights, and `PreviewSection` shows it. |
 | `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/QuirksPage.tsx` | `QuirkPage` no longer keeps a hidden map preview alive for appearance quirks. |
 | `tgui/packages/tgui/interfaces/PreferencesMenu/types.ts` | Adds `CharacterPreviewDrawing` (with each facing's `glow_frames`, and its `CharacterPreviewAnimation`), `PreferencesMenuData`'s `character_preview` and `character_preview_pending`, and `ServerData`'s `background_state.tiles`; `character_preview_view` is commented out. |
 
 ### Modular Overrides:
 
 - `code/drawing.dm`: `/datum/preference_middleware/character_preview`, which answers the window and draws the
-  preview, with its glow while the window's lights are off (`set_lights()`, the `character_preview_lights` action);
+  preview, with its glow while the window's lights are off (`set_lights()`, the `character_preview_lights` action), and
+  sends how far the player set things to bloom (`emissive_bloom`);
   `/datum/preferences/var/preview_drawing` with `character_preview_changed()` and `character_preview_open()`;
   `character_preview_walk()`, `character_preview_flatten()`, `character_preview_flat_box()` and
   `character_preview_turns_itself()`, which make the recipes; and `/proc/iconforge_drawn()` with the globals it keeps: the drawings under way and how many looks' worth
@@ -195,7 +195,8 @@ Nova's modular files are edited directly.
   each; `/proc/character_preview_drawing_under_way()`. `/datum/preference_middleware/proc/add_preview_answer()`, which
   `start_answer()` asks of every middleware: each may add to an answer what it reads from the preview mob, which has just
   been rebuilt for the changes the answer covers, while the window's own data may have read the mob before that. The
-  recolourable augments' editor sends its skin this way (`/datum/preference_middleware/augment_paint`).
+  recolourable augments' editor sends its skin this way (`/datum/preference_middleware/augment_paint`), and the Markings
+  room the body's mutant colours.
 - `code/animation.dm`: what animates. `SScharacter_preview`'s `animation_of()` gives what animating an icon state
   takes, once `read_animations()` has read it, a frame at a time in the subsystem's spare time (`readings`), and tells
   the drawings that waited for it (`reading_waiters`); `/datum/preview_animation_reading` reads one, with
@@ -209,13 +210,17 @@ Nova's modular files are edited directly.
   flattens a look's glow onto its drawing's canvas. The custom sprite editors use them for their previews' glows.
 - `code/effects.dm`: `character_preview_effects()`, what the page draws over the drawing: the body's transform, and
   the rows tg's height filters move, which `character_preview_rows()` reads from their displacement maps
-  (`character_preview_map_rows()`, `character_preview_height_map()`). The species page moves its renders' rows with
+  (`character_preview_map_rows()`, `character_preview_height_map()`). For a body whose drawing has them moved already, a
+  taur's, they go along as `drawn_rows`, for what the page lines up with its limbs. The species page moves its renders' rows with
   it too. `character_preview_flat_height()` and `character_preview_height_plan()` draw an image's own height filters
   into its flat icon, for a body that stretches each image.
+- `code/parts.dm`: `send_parts()`, the `character_preview_parts` action, with `character_preview_part_images()` and
+  `character_preview_fill_part()`, which draw each part in its colour, and
+  `/obj/item/bodypart/head/proc/get_facial_hair_overlays()`, the facial hair on its own.
 - `code/backgrounds.dm`: `/datum/preference/choiced/background_state/compile_constant_data()` also sends each
   background's tile, taken from the custom sprite editors' `custom_sprite_background_tiles()`.
-- `code/rebuilds.dm`: `SScharacter_preview`, the queue of preview mobs waiting to be rebuilt, which reads animated
-  icon states in its spare time, and
+- `code/rebuilds.dm`: `SScharacter_preview`, the queue of preview mobs waiting to be rebuilt, which draws styles
+  being tried on (the style lists module) and reads animated icon states in its spare time, and
   `/atom/movable/screen/map_view/char_preview`'s `body_stale`, `turns` and `defer_rebuild()`.
 
 ### Defines:
@@ -232,8 +237,8 @@ Nova's modular files are edited directly.
 
 - `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/CharacterPreview/`: the preview, its drawing and
   fit and its animation (`drawing.tsx`), the turn every tab shares (`turn.ts`), the lights switch every tab shares
-  (`lights.tsx`), its drag and wheel gestures (`gestures.ts`) and pan (`pan.ts`), and tests for the fit and the
-  animation's steps.
+  (`lights.tsx`), its drag and wheel gestures (`gestures.ts`) and pan (`pan.ts`), the map of the parts (`parts.tsx`), styles
+  tried on (`tryOn.ts`), and tests.
 - `tgui/packages/tgui/interfaces/common/LightsOff.tsx`, `LightsOff.test.ts`: a picture lit with its lights off from its
   glow, the light it keeps and its bloom, and the lights switch, shared with the custom sprite editors; and their tests.
 - `code/modules/unit_tests/~nova/character_preview_glow.dm`, included from `code/modules/unit_tests/_unit_tests.dm`: a
@@ -241,12 +246,15 @@ Nova's modular files are edited directly.
   and that a jumpsuit over a glowing marking hides its glow.
 - `tgui/packages/tgui/interfaces/PreferencesMenu/CharacterPreferences/SpeciesRegistry/`: the species chamber shows the same drawing (`SpeciesSprite.tsx`, `SpecimenViewer.tsx`, `index.tsx`, `model.ts`).
 - `tgui/packages/tgui/styles/meridianos/_character_preview.scss`, loaded by `_preferences.scss`: the preview and
-  its frame in every theme.
+  its lights key in every theme.
 - `modular/modules/custom_sprites/code/images.dm`: `custom_sprite_background_tiles()`, the background tiles;
   its pictures count toward `iconforge_drawn()`.
 - `code/modules/unit_tests/~nova/character_preview_height.dm`, included from `code/modules/unit_tests/_unit_tests.dm`: a
   DM unit test that a pixel height stretches and one it lifts by an offset, like hair, land where the game draws them,
   on a plain body, a Big Legs taur and a feline taur.
+- `code/modules/unit_tests/~nova/character_preview_parts.dm`, included from `code/modules/unit_tests/_unit_tests.dm`: a
+  DM unit test that the map has every part the body shows, in the colour of its number, and nothing else, and that what
+  the head wears is part of it.
 - `code/modules/unit_tests/~nova/character_preview_rebuilds.dm`, included from `code/modules/unit_tests/_unit_tests.dm`:
   a DM unit test that, with setup open, changes wait for their turn and one rebuild takes them all in.
 - `tgstation.dme`

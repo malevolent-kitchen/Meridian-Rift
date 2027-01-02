@@ -55,14 +55,16 @@
 	savefile_identifier = PREFERENCE_CHARACTER
 	category = PREFERENCE_CATEGORY_FEATURES
 	main_feature_name = "Facial hair"
-	should_generate_icons = TRUE
+	// should_generate_icons = TRUE // @mod REMOVAL - STYLE_LISTS
 	relevant_head_flag = HEAD_FACIAL_HAIR
 
 /datum/preference/choiced/facial_hairstyle/init_possible_values()
 	return assoc_to_keys_features(SSaccessories.facial_hairstyles_list)
 
+/* // @mod REMOVAL START - STYLE_LISTS
 /datum/preference/choiced/facial_hairstyle/icon_for(value)
 	return generate_icon_with_head_accessory(SSaccessories.facial_hairstyles_list[value])
+*/ // @mod REMOVAL END
 
 /datum/preference/choiced/facial_hairstyle/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	target.set_facial_hairstyle(value, update = FALSE)
@@ -158,7 +160,7 @@
 	savefile_identifier = PREFERENCE_CHARACTER
 	category = PREFERENCE_CATEGORY_FEATURES
 	main_feature_name = "Hairstyle"
-	should_generate_icons = TRUE
+	// should_generate_icons = TRUE // @mod REMOVAL - STYLE_LISTS
 	relevant_head_flag = HEAD_HAIR
 
 /datum/preference/choiced/hairstyle/has_relevant_feature(datum/preferences/preferences)
@@ -167,9 +169,11 @@
 /datum/preference/choiced/hairstyle/init_possible_values()
 	return assoc_to_keys_features(SSaccessories.hairstyles_list)
 
+/* // @mod REMOVAL START - STYLE_LISTS
 /datum/preference/choiced/hairstyle/icon_for(value)
 	var/datum/sprite_accessory/hair/hairstyle = SSaccessories.hairstyles_list[value]
 	return generate_icon_with_head_accessory(hairstyle, hairstyle?.y_offset)
+*/ // @mod REMOVAL END
 
 /datum/preference/choiced/hairstyle/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	target.set_hairstyle(value, update = FALSE)

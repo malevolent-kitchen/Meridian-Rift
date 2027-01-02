@@ -284,16 +284,18 @@ type LightsButtonProps = {
   /** Whether the lights are off. */
   off: boolean;
   onToggle: () => void;
+  color?: string;
   fontSize?: string;
   tooltipPosition?: 'top' | 'bottom';
 };
 
 /** Turns a preview's lights off, to see what glows, or on again. Lit while they're off. */
 export function LightsButton(props: LightsButtonProps) {
-  const { off, onToggle, fontSize, tooltipPosition = 'bottom' } = props;
-  const label = off ? 'Lights on' : 'Lights off: see what glows';
+  const { off, onToggle, color, fontSize, tooltipPosition = 'bottom' } = props;
+  const label = off ? 'Lights on' : 'Lights off';
   return (
     <Button
+      color={color}
       fontSize={fontSize}
       icon="lightbulb"
       selected={off}

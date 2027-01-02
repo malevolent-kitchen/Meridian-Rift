@@ -95,6 +95,16 @@
 		/datum/preference/text/ooc_notes_silicon/nsfw,
 	)
 
+/// A stock chassis of each model a player can pick, for the Silicon page to show.
+/datum/preference_middleware/cyborg_character/get_constant_data()
+	var/list/chassis = list()
+	var/list/selectable = cyborg_selectable_models()
+	for(var/id, descriptor in cyborg_model_catalog())
+		var/department = descriptor["department"]
+		if(selectable[department] && !chassis[department])
+			chassis[department] = list("icon" = "[descriptor["icon"]]", "icon_state" = descriptor["icon_state"])
+	return list("chassis" = chassis)
+
 /// Character setup's action - opens the editor's window, or brings it to the front.
 /datum/preference_middleware/cyborg_character/proc/open_editor(list/params, mob/user)
 	if(user?.client != preferences.parent)

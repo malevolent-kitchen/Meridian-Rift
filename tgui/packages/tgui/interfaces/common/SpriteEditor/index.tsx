@@ -426,7 +426,7 @@ export namespace SpriteEditor {
     // @mod ADDITION START
     const [selectionBounds, setSelectionBounds] = useAtom(selectionBoundsAtom);
     const [selectionMask, setSelectionMask] = useAtom(selectionMaskAtom);
-    const spriteKey = JSON.stringify(data);
+    const spriteKey = useMemo(() => JSON.stringify(data), [data]);
     const renderedData = useMemo(() => {
       // These editors normally have one layer; no pixel compositing is needed.
       if (
@@ -485,6 +485,7 @@ export namespace SpriteEditor {
         selectedDir,
         selectedLayer,
         data.layerTarget?.layerId,
+        data.layerTarget?.exposure,
         width,
         height,
         JSON.stringify(props.drawBounds),

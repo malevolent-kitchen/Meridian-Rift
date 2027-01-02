@@ -1,0 +1,289 @@
+// THIS IS AN APHELION UI FILE
+// The panel over the right of the chamber: a list of styles or settings, or the settings the bar has no room for.
+@use './room' as *;
+
+.AugStage .Visuals {
+  // Against the window's edge its top right corner is square. In the middle of a page it's cut, as other panels are.
+  &__stage > .Visuals__drawer .fly-in,
+  &__stage > .Visuals__drawer .fly-in::before {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      var(--aug-cut) 100%,
+      0 calc(100% - var(--aug-cut))
+    );
+  }
+
+  &__drawer {
+    --oy: 72px;
+
+    left: 638px;
+    width: 246px;
+    // Under a filter, rows scrolled out of the list still take clicks.
+    filter: none;
+    box-shadow: 0 10px 18px #000a;
+
+    .fly-hd {
+      padding: 11px 12px;
+    }
+
+    .fly-k,
+    .fly-t {
+      max-width: 184px;
+      text-transform: uppercase;
+    }
+
+    .fly-k {
+      font-size: 12px;
+    }
+
+    .fly-t {
+      font-size: 15px;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  &__back {
+    padding: 8px 12px;
+    color: var(--aug-muted);
+    border-bottom: 1px solid var(--aug-line-dim);
+
+    &:hover {
+      color: var(--aug-hot);
+    }
+  }
+
+  &__rows {
+    flex: 1;
+    margin-top: 6px;
+    padding: 0 6px;
+
+    @include scrolls;
+  }
+
+  &__block {
+    content-visibility: auto;
+  }
+
+  // The heights of tiles and rows are also in StyleDrawer.tsx.
+  &__tiles {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 76px;
+
+    // Taurs.
+    &.is-wide {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  &__tile {
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin: 0 4px 4px 0;
+    overflow: hidden;
+    color: var(--aug-muted);
+    // Light enough for dark characters.
+    background: rgb(var(--aug-line-rgb) / 0.35);
+    border: 1px solid var(--aug-line-dim);
+
+    // A style with no picture.
+    > small {
+      padding: 2px;
+      font-size: 11px;
+      line-height: 13px;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .fa-ban {
+      font-size: 22px;
+    }
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--aug-hot);
+    }
+
+    &[aria-selected='true'] {
+      border-color: var(--aug-hot);
+      box-shadow: inset 0 0 0 1px var(--aug-hot);
+    }
+
+    // The tick in its corner, over the picture.
+    .fa-check {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 14px;
+      height: 14px;
+      font-size: 8px;
+      line-height: 1;
+      color: var(--aug-bg);
+      background: var(--aug-hot);
+    }
+  }
+
+  // Pictures laid over the tiles, in the same grid. The filters are in StylePictures.tsx.
+  &__pictures {
+    position: absolute;
+    // Half the tiles' margin, for the middle of a picture to be its tile's.
+    inset: -2px 2px 2px -2px;
+    display: grid;
+    grid-template-columns: inherit;
+    grid-auto-rows: inherit;
+    place-items: center;
+    pointer-events: none;
+    image-rendering: pixelated;
+
+    &.is-body {
+      filter: url('#style-body');
+    }
+
+    &.is-tinted {
+      filter: url('#style-part');
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+
+    &:hover,
+    &:focus-visible,
+    &[aria-selected='true'] {
+      color: var(--aug-hot);
+      background: linear-gradient(
+        90deg,
+        rgb(var(--aug-hot-rgb) / 0.16),
+        transparent
+      );
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    // A skin tone.
+    > i:not(.Icon) {
+      width: 18px;
+      height: 18px;
+      border: 1px solid #fff3;
+    }
+
+    .fa-check {
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    small {
+      font: 11px/14px var(--vcr);
+      color: var(--aug-muted);
+    }
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  &__tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--aug-line);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // What the list is on, between the keys to the ones beside it.
+  &__current {
+    display: flex;
+    border-top: 1px solid var(--aug-line);
+
+    > span {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      font-weight: bold;
+      line-height: 22px;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    > button {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      color: var(--aug-muted);
+
+      &:first-child {
+        border-right: 1px solid var(--aug-line);
+      }
+
+      &:last-child {
+        border-left: 1px solid var(--aug-line);
+      }
+
+      &:hover {
+        color: var(--aug-bg);
+        background: var(--aug-hot);
+      }
+    }
+  }
+
+  &__tools .Muscles {
+    width: 100%;
+  }
+
+  // A name and what it's set to, alike whether that opens a list or is an input.
+  &__setting {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 36px;
+    padding: 4px 2px;
+    text-align: left;
+    border-bottom: 1px solid var(--aug-line-dim);
+
+    > span {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      line-height: 15px;
+    }
+
+    > strong {
+      max-width: 50%;
+
+      @include one-line;
+    }
+
+    > .Icon {
+      font-size: 9px;
+      color: var(--aug-link);
+    }
+  }
+
+  button.Visuals__setting:hover {
+    color: var(--aug-hot);
+  }
+}

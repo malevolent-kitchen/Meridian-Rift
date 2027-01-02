@@ -6,9 +6,9 @@ import re
 import yaml
 
 if __package__:
-    from .tag_common import _BOUNDARY, _LEGACY, _Part, _WAS, _indent, _original, tag_source
+    from .tag_common import _BOUNDARY, _LEGACY, _Part, _WAS, _indent, _original, tag_mismatch, tag_source
 else:
-    from tag_common import _BOUNDARY, _LEGACY, _Part, _WAS, _indent, _original, tag_source
+    from tag_common import _BOUNDARY, _LEGACY, _Part, _WAS, _indent, _original, tag_mismatch, tag_source
 
 _MARK = re.compile(r"(?<!\S)#\s*@mod\b", re.I)
 _LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
@@ -163,7 +163,7 @@ def _tag(old, new, number):
             raise ValueError(f"line {number}: preserve the existing @mod explanation")
         return active
     if any(p.kind for p in new) or (len(old) > 1 and any(p.kind for p in old)):
-        raise ValueError(f"line {number}: changed a saved original or crossed @mod boundaries, tag manually")
+        raise tag_mismatch(old, new, number)
 
     if len(active) == 1 and active[0].strip() and not (prior and (len(prior.text) > 1 or prior.kind == "REMOVAL")):
         if not original:

@@ -36,14 +36,16 @@
 	if(!(operation in list("activate", "arousal", "viewer")))
 		return FALSE
 	if(operation == "viewer")
+		if(!preferences.read_preference(/datum/preference/toggle/master_erp_preferences))
+			cyborg_customization_message = "You can't see genitals on cyborgs while ERP preferences are off."
+			return TRUE
+		cyborg_customization_message = null
 		var/datum/preference/preference = GLOB.preference_entries[/datum/preference/toggle/see_cyborg_genitalia]
 		var/value = params["value"] == TRUE
 		if(preferences.read_preference(preference.type) == value)
 			return TRUE
-		preferences.write_preference(preference, value)
+		preferences.update_preference(preference, value)
 		preferences.save_preferences()
-		for(var/obj/effect/client_image_holder/cyborg_customization/holder as anything in GLOB.cyborg_customization_holders)
-			holder.refresh_viewer(src)
 		return TRUE
 	cyborg_customization_sync_permissions(preferences)
 	if(!cyborg_appearance_allowed)

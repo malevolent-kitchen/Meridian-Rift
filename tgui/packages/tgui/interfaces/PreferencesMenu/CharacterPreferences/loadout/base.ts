@@ -37,16 +37,12 @@ export type LoadoutItem = {
   icon: DmIconFile | null;
   icon_state: DmIconState | null;
   buttons: LoadoutButton[];
-  reskins: ReskinOption[] | null;
-  information: LoadoutTooltip[];
+  reskins?: ReskinOption[]; // @mod WAS: reskins: ReskinOption[] | null;
+  information?: LoadoutTooltip[]; // @mod WAS: information: LoadoutTooltip[];
   // @mod ADDITION START - Expanded loadout framework
-  ckey_whitelist: string[] | null;
-  restricted_roles: string[] | null;
-  blacklisted_roles: string[] | null;
-  restricted_species: string[] | null;
-  donator_only: BooleanLike;
-  nova_stars_only: BooleanLike;
-  erp_item: BooleanLike;
+  ckey_whitelist?: string[];
+  donator_only?: BooleanLike;
+  nova_stars_only?: BooleanLike;
   // @mod ADDITION END
 };
 

@@ -30,7 +30,7 @@ export function PresetControls({
       ? `${item.department} / ${item.skin}`
       : id
         ? 'Saved chassis'
-        : 'Unbound legacy preset';
+        : 'No chassis saved';
   };
   const assigned = model ? store.model_presets?.[model] : undefined;
   const hasDefault = !!model && !!modelDefaultAvailable;
@@ -38,16 +38,13 @@ export function PresetControls({
     <div className="CyborgEditor__presets">
       <div
         className="CyborgEditor__presetHeading"
-        title="A preset saves its chassis, selected parts, placement, colors, and overrides. Loading edits your setup; Use on spawn assigns it to a chassis."
+        title="A preset keeps your whole setup: chassis, parts, colors and placement."
       >
         <Box bold mb={1}>
           Saved setups
         </Box>
       </div>
-      <div
-        className="CyborgEditor__presetGroup"
-        title="Load restores the preset and its saved chassis. Update saves your edits. Use on spawn chooses what that chassis starts with."
-      >
+      <div>
         <Box color="label" mb={0.5}>
           Saved presets
         </Box>
@@ -67,20 +64,18 @@ export function PresetControls({
           {modelLabel(presetModel)}
         </Box>
       )}
-      <div title="Enter a name for the saved preset.">
-        <Input
-          fluid
-          mt={1}
-          value={name}
-          maxLength={24}
-          placeholder="Preset name"
-          aria-label="Preset name"
-          onChange={setName}
-        />
-      </div>
+      <Input
+        fluid
+        mt={1}
+        value={name}
+        maxLength={24}
+        placeholder="Preset name"
+        aria-label="Preset name"
+        onChange={setName}
+      />
       <Box mt={1} className="CyborgEditor__presetActions">
         <Button
-          tooltip="Save the selected parts and current layout as a new named preset."
+          tooltip="Saves your setup as a new preset."
           disabled={
             disabled ||
             !trimmedName ||
@@ -93,7 +88,7 @@ export function PresetControls({
         </Button>
         <Button.Confirm
           key={`overwrite-${trimmedName}`}
-          tooltip="Replace the selected preset with the selected parts and current layout."
+          tooltip="Overwrites this preset with your setup."
           disabled={disabled || !exists}
           onClick={() =>
             onAction({
@@ -107,7 +102,7 @@ export function PresetControls({
         </Button.Confirm>
         <Button.Confirm
           key={`load-${trimmedName}`}
-          tooltip="Load the selected parts and layout, and switch to its saved chassis. This replaces the working appearance."
+          tooltip="Replaces your setup with this preset, chassis included."
           disabled={disabled || !exists}
           onClick={() => onAction({ operation: 'load', name: trimmedName })}
         >
@@ -115,7 +110,7 @@ export function PresetControls({
         </Button.Confirm>
         <Button.Confirm
           key={`delete-${trimmedName}`}
-          tooltip="Delete the selected saved preset."
+          tooltip="Deletes this preset."
           disabled={disabled || !exists}
           color="bad"
           onClick={() => onAction({ operation: 'delete', name: trimmedName })}
@@ -127,8 +122,8 @@ export function PresetControls({
         {Object.keys(store.presets).length}/10 presets
       </Box>
       <div
-        className="CyborgEditor__presetGroup CyborgEditor__modelDefaults"
-        title="This assignment is used when a new body selects this chassis. Loading a preset alone does not change it. Updating the assigned preset updates its spawn appearance."
+        className="CyborgEditor__modelDefaults"
+        title="What you look like when you pick this chassis in a round."
       >
         <Box bold mb={0.5}>
           Spawn appearance
@@ -138,8 +133,7 @@ export function PresetControls({
         </Box>
         <Box mb={0.75}>
           On spawn:{' '}
-          {assigned ||
-            (hasDefault ? 'Legacy saved appearance' : 'Character setup')}
+          {assigned || (hasDefault ? 'Legacy saved appearance' : 'Your setup')}
         </Box>
         <Box className="CyborgEditor__presetActions">
           <Button.Confirm
@@ -150,7 +144,7 @@ export function PresetControls({
               !exists ||
               (!!presetModel && presetModel !== model)
             }
-            tooltip="Assign the selected saved preset to this chassis. Save your edits with Update preset first."
+            tooltip="You'll spawn with this preset on this chassis. If you changed something, press Update preset first."
             onClick={() =>
               onAction({ operation: 'assign_default', name: trimmedName })
             }
@@ -161,7 +155,7 @@ export function PresetControls({
             key={`clear-${model}-${assigned}`}
             color="bad"
             disabled={disabled || !hasDefault}
-            tooltip="Remove this chassis assignment; future bodies will use character setup. The named preset is kept."
+            tooltip="You'll spawn with your setup again. The preset is kept."
             onClick={() => onAction({ operation: 'delete_default' })}
           >
             Clear assignment
@@ -170,7 +164,7 @@ export function PresetControls({
             <Button.Confirm
               key={`load-default-${model}`}
               disabled={disabled}
-              tooltip="Load this chassis's saved spawn appearance into the editor."
+              tooltip="Replaces your setup with what you spawn with."
               onClick={() => onAction({ operation: 'load_default' })}
             >
               Load spawn appearance

@@ -39,7 +39,7 @@ The optional second silicon portrait uses `silicon_headshot_nsfw`; the existing 
 
 ## Placement and preview contracts
 
-Placement has North, South, and East/West groups for position and rotation. Unedited groups inherit legacy base values; ordinary controls edit the current group, while scale remains shared. `mirror_sides` mirrors side X and rotation westward. `reuse_south` can reuse south-facing art for north while retaining north placement and layer settings. Layer order compares accessory parts with one another and keeps them beneath authored body masks.
+Placement has North, South, and East/West groups for position and rotation. Unedited groups inherit legacy base values; ordinary controls edit the current group, while scale remains shared. Part size, colors and `reuse_south` belong to the part, so the editor shows them whatever placement is picked. `mirror_sides` mirrors side X and rotation westward. `reuse_south` can reuse south-facing art for north while retaining north placement and layer settings. Layer order compares accessory parts with one another and keeps them beneath authored body masks.
 
 Fit recalculates preview bounds; Center moves the camera; 1:1 is intended to match the live DreamSeeker map zoom, against the fixed 32-pixel mannequin reference. Ordinary edits and rotation preserve framing. Preview zoom is independent of the saved body size. Requested base sizes are 0.75, 1, 1.6, 2, and 2.5; small chassis cannot shrink below 1, wide/tall chassis cap the base at 1.6, and unsupported special chassis use 1. Hardware scale remains a separate transform factor.
 

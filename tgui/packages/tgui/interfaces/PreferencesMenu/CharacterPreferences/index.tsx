@@ -1,21 +1,28 @@
-import { useEffect, useMemo, useState } from 'react'; // @mod WAS - Nova previously imported useState and useMemo: import { useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'; // @mod WAS - Nova previously imported useState and useMemo: import { useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { Dropdown, Stack } from 'tgui-core/components'; // @mod WAS: import { Button, Stack } from 'tgui-core/components';
 import { exhaustiveCheck } from 'tgui-core/exhaustive';
+import { shallowDiffers } from 'tgui-core/react'; // @mod ADDITION - Character page
 
 import { PageButton } from '../components/PageButton';
 import type { PreferencesMenuData } from '../types';
 import { AntagsPage } from './AntagsPage';
+import { CharacterPage } from './CharacterPage'; // @mod ADDITION - Character page
 import { JobsPage } from './JobsPage';
 // @mod ADDITION START
 import { LanguagesPage } from './LanguagesMenu';
-import { AugmentsTab, LimbsPage } from './LimbsPage';
+import { LimbsPage } from './LimbsPage';
 // @mod ADDITION END
-import { LoadoutPage } from './loadout';
-import { MainPage } from './MainPage';
+import { LoadoutPage } from './LoadoutRoom'; // @mod WAS: import { LoadoutPage } from './loadout';
+// import { MainPage } from './MainPage'; // @mod REMOVAL - Character page
 import { BRAND_SPRITES_INTENT } from './MarkingsRoom/augments/brands'; // @mod ADDITION - Recolourable augments
-import { QuirkPersonalityPage } from './QuirksPage';
+import { QuirkPersonalityPage } from './QuirksPersonality'; // @mod WAS: import { QuirkPersonalityPage } from './QuirksPage';
+import type { SectionName } from './sections'; // @mod ADDITION - Character page
 import { SpeciesPage } from './SpeciesRegistry'; // @mod WAS: import { SpeciesPage } from './SpeciesPage';
+// @mod ADDITION START - Character page
+import { CharacterStrip } from './Visuals/CharacterStrip';
+import { FIND } from './Visuals/settings';
+// @mod ADDITION END
 
 enum Page {
   Antags,
@@ -87,38 +94,36 @@ function CharacterProfiles(props: ProfileProps) {
   */ // @mod REMOVAL END
   // @mod ADDITION START
   return (
-    <Stack align="center" justify="center">
-      <Stack.Item width="25%">
-        <Dropdown
-          width="100%"
-          selected={activeSlot as unknown as string}
-          displayText={profiles[activeSlot]}
-          options={dropdownOptions}
-          searchInput
-          styledInput
-          onSelected={(slot) => {
-            onClick(slot);
-          }}
-        />
-      </Stack.Item>
-    </Stack>
+    <Dropdown
+      width="100%"
+      selected={activeSlot as unknown as string}
+      displayText={profiles[activeSlot]}
+      options={dropdownOptions}
+      searchInput
+      styledInput
+      onSelected={(slot) => {
+        onClick(slot);
+      }}
+    />
   );
 }
+
+// The names come as a new list with every update, whatever it changed.
+const ProfilePicker = memo(
+  CharacterProfiles,
+  (last, next) =>
+    last.activeSlot === next.activeSlot &&
+    !shallowDiffers(last.profiles, next.profiles),
+);
 // @mod ADDITION END
 
-/* // @mod REMOVAL START
 export function CharacterPreferenceWindow(props) {
   const { act, data } = useBackend<PreferencesMenuData>();
 
-  const [currentPage, setCurrentPage] = useState(Page.Main);
-*/ // @mod REMOVAL END
-// @mod ADDITION START
-export function CharacterPreferenceWindow(props: {
-  onAugmentsTabChange?: (tab: import('./LimbsPage').AugmentsTab | null) => void;
-  onSpeciesPageShown?: (shown: boolean) => void;
-}) {
-  const { act, data } = useBackend<PreferencesMenuData>();
-  // MERIDIAN_UI moved the local augmentsTab state out of this window.
+  // const [currentPage, setCurrentPage] = useState(Page.Main); // @mod REMOVAL
+  // @mod ADDITION START
+  const [section, setSection] = useState<SectionName>('Visuals');
+  const [opened, setOpened] = useState<string | null>(null);
   const [currentPage, setCurrentPageRaw] = useState(Page.Main);
   // The character preview every tab shows: asked for once the window opens, then sent
   // whenever the character changes, unless the window already holds it.
@@ -126,12 +131,22 @@ export function CharacterPreferenceWindow(props: {
   useEffect(() => {
     act('character_preview', { have: heldPreview });
   }, []);
-  const setCurrentPage = (page: Page) => {
-    if (page !== Page.Limbs) props.onAugmentsTabChange?.(null);
-    else props.onAugmentsTabChange?.(AugmentsTab.Markings);
+  const setCurrentPage = useCallback((page: Page) => {
+    setOpened(null);
+    setSection('Visuals');
     document.querySelector('[style*="overflow"]')?.scrollTo(0, 0);
     setCurrentPageRaw(page);
-  };
+  }, []);
+  const closeSpecies = useCallback(
+    () => setCurrentPage(Page.Main),
+    [setCurrentPage],
+  );
+  // A link in chat goes to a setting, which the Character page then shows.
+  useEffect(() => {
+    if (data.show_setting && currentPage !== Page.Main) {
+      setCurrentPage(Page.Main);
+    }
+  }, [data.show_setting]);
   // @mod ADDITION END
 
   let pageContents;
@@ -145,21 +160,23 @@ export function CharacterPreferenceWindow(props: {
       break;
     case Page.Main:
       pageContents = (
+        /* // @mod REMOVAL START
         <MainPage openSpecies={() => setCurrentPage(Page.Species)} />
+        */ // @mod REMOVAL END
+        // @mod ADDITION START - Character page
+        <CharacterPage
+          section={section}
+          setSection={setSection}
+          opened={opened}
+          setOpened={setOpened}
+        />
+        // @mod ADDITION END
       );
 
       break;
     case Page.Species:
       pageContents = (
-        /* // @mod REMOVAL START
-        <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} />
-        */ // @mod REMOVAL END
-        // @mod ADDITION START
-        <SpeciesPage
-          closeSpecies={() => setCurrentPage(Page.Main)}
-          onShown={props.onSpeciesPageShown}
-        />
-        // @mod ADDITION END
+        <SpeciesPage closeSpecies={closeSpecies} /> // @mod WAS: <SpeciesPage closeSpecies={() => setCurrentPage(Page.Main)} />
       );
 
       break;
@@ -172,14 +189,7 @@ export function CharacterPreferenceWindow(props: {
       break;
     // @mod ADDITION START
     case Page.Limbs:
-      pageContents = (
-        <LimbsPage
-          onTabChange={(tab) => {
-            props.onAugmentsTabChange?.(tab);
-            // MERIDIAN_UI replaced the local setAugmentsTab(tab) call.
-          }}
-        />
-      );
+      pageContents = <LimbsPage />;
       break;
     case Page.Languages:
       pageContents = <LanguagesPage />;
@@ -190,9 +200,21 @@ export function CharacterPreferenceWindow(props: {
       exhaustiveCheck(currentPage);
   }
 
+  // @mod ADDITION START - Character page
+  function find() {
+    const finding = currentPage === Page.Main && opened === FIND;
+    setCurrentPage(Page.Main);
+    setOpened(finding ? null : FIND);
+  }
+  // Whatever a click opens has already taken the place of what was open.
+  function clickOutside() {
+    setOpened((now) => (now === opened ? null : now));
+  }
+  // @mod ADDITION END
   return (
-    <Stack vertical fill>
+    <Stack vertical fill onClick={clickOutside}>{/* @mod WAS: <Stack vertical fill> */}
       <Stack.Item>
+        {/* @mod REMOVAL START - Character page
         <CharacterProfiles
           activeSlot={data.active_slot - 1}
           onClick={(slot) => {
@@ -202,15 +224,34 @@ export function CharacterPreferenceWindow(props: {
           }}
           profiles={data.character_profiles}
         />
+        @mod REMOVAL END */}
+        {/* @mod ADDITION START - Character page */}
+        <CharacterStrip
+          onFind={find}
+          openSpecies={() => setCurrentPage(Page.Species)}
+        >
+          <ProfilePicker
+            activeSlot={data.active_slot - 1}
+            onClick={(slot) => {
+              act('change_slot', {
+                slot: slot + 1,
+              });
+            }}
+            profiles={data.character_profiles}
+          />
+        </CharacterStrip>
+        {/* @mod ADDITION END */}
       </Stack.Item>
+      {/* @mod REMOVAL START - Character page
       {!data.content_unlocked && (
         <Stack.Item align="center">
           Buy BYOND premium for more slots!
         </Stack.Item>
       )}
       <Stack.Divider />
+      @mod REMOVAL END */}
       <Stack.Item>
-        <Stack fill>
+        <Stack fill className="VisualsTabs">{/* @mod WAS: <Stack fill> */}
           <Stack.Item grow>
             <PageButton
               currentPage={currentPage}

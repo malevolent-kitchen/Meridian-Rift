@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 
+import { previewDisplayScale } from '../../../common/CyborgCustomization/mapPreviewZoom';
 import {
   bloomReach,
   DEFAULT_BLOOM,
@@ -15,15 +16,13 @@ import {
   pixelsOf,
   tiledFloor,
 } from '../../../common/LightsOff';
-import type { CharacterPreviewDrawing } from '../../types';
+import type { CharacterPreviewDrawing, PreviewFrames } from '../../types';
 import { SPRITE_DIRS, type SpriteDir } from '../SpeciesRegistry/constants';
 
 /** A mob's own tile, in pixels. */
 export const TILE = 32;
 
-const IDENTITY: NonNullable<CharacterPreviewDrawing['transform']> = [
-  1, 0, 0, 0, 1, 0,
-];
+const IDENTITY: NonNullable<PreviewFrames['transform']> = [1, 0, 0, 0, 1, 0];
 
 /** What drawing a facing needs of a canvas. */
 type FacingCanvas = Pick<
@@ -43,7 +42,7 @@ type FacingCanvas = Pick<
 export function drawPreviewFacing(
   context: FacingCanvas,
   image: CanvasImageSource,
-  preview: CharacterPreviewDrawing,
+  preview: PreviewFrames,
   dir: SpriteDir,
   left = preview.frames[dir],
 ) {
@@ -68,6 +67,10 @@ export function drawPreviewFacing(
     }
   }
 }
+
+/** The runs of rows that height moves the body's limbs by, drawn in already or not. */
+export const limbRows = ({ rows, drawn_rows }: PreviewFrames) =>
+  rows ?? drawn_rows ?? [];
 
 /** How far past an edge between two pixels a sample sitting on it is taken to be. */
 const EDGE = 1e-6;
@@ -188,59 +191,103 @@ export function sizedFacingPixels(
 }
 
 /**
- * Where a row of the drawing shows once height has moved its rows, as
- * drawPreviewFacing() moves them: `frameY` (from the frame's top, its fraction
- * kept) moved with the run that shows its row, or where it was if none does.
+ * Where height has moved a row of the body, whether the page or the drawing
+ * moved it: `frameY` (from the frame's top, its fraction kept) moved with the
+ * run that shows its row, or where it was if none moves it. A row that height
+ * cuts out goes to the edge where the ones around it meet.
  */
 export function previewMovedY(
   preview: CharacterPreviewDrawing,
   frameY: number,
 ) {
   const row = Math.floor(frameY);
-  for (const [first, count, source] of preview.rows ?? []) {
+  let moved = frameY;
+  for (const [first, count, source] of limbRows(preview)) {
     if (source >= 0 && row >= source && row < source + count) {
       return frameY + first - source;
     }
+    // Another row is in its place, so unless a later run shows it, it's cut.
+    if (row >= first && row < first + count) {
+      moved = row < source ? first : first + count;
+    }
   }
-  return frameY;
+  return moved;
 }
 
 /** Where a drawing has pixels: [left, top, right, bottom) in frame pixels, rows from the top. */
 export type DrawnBounds = [number, number, number, number];
 
-/**
- * Where a drawing has pixels in any facing, with height's rows moved. A frame
- * can carry empty rows, like the headroom a tall character's keeps for rows
- * lifted above its tile, which a fit shouldn't make room for.
- */
-function drawnBounds(
+/** Read each facing after the height adjustment, reusing one canvas. */
+export function readFacings(
   image: HTMLImageElement,
-  preview: CharacterPreviewDrawing,
-): DrawnBounds | undefined {
+  preview: PreviewFrames,
+  scan: (dir: SpriteDir, pixels: Uint8ClampedArray) => void,
+) {
   const { width, height } = preview;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) {
-    return undefined;
+    return;
   }
-  let [left, top, right, bottom] = [width, height, 0, 0];
   for (const dir of SPRITE_DIRS) {
     drawPreviewFacing(context, image, preview, dir);
-    const { data } = context.getImageData(0, 0, width, height);
-    for (let row = 0; row < height; row++) {
-      for (let column = 0; column < width; column++) {
-        if (data[(row * width + column) * 4 + 3]) {
-          left = Math.min(left, column);
-          right = Math.max(right, column + 1);
-          top = Math.min(top, row);
-          bottom = Math.max(bottom, row + 1);
-        }
+    scan(dir, context.getImageData(0, 0, width, height).data);
+  }
+}
+
+function extendBounds(
+  data: Uint8ClampedArray,
+  width: number,
+  first: number,
+  end: number,
+  bounds?: DrawnBounds,
+): DrawnBounds | undefined {
+  let [left, top, right, bottom] = bounds ?? [width, end, 0, 0];
+  for (let row = first; row < end; row++) {
+    for (let column = 0; column < width; column++) {
+      if (data[(row * width + column) * 4 + 3]) {
+        left = Math.min(left, column);
+        right = Math.max(right, column + 1);
+        top = Math.min(top, row);
+        bottom = Math.max(bottom, row + 1);
       }
     }
   }
   return right > left ? [left, top, right, bottom] : undefined;
+}
+
+/** A shared fit for previews that keep their scale while turning. */
+function drawnBounds(
+  image: HTMLImageElement,
+  preview: CharacterPreviewDrawing,
+) {
+  let bounds: DrawnBounds | undefined;
+  readFacings(image, preview, (_, data) => {
+    bounds = extendBounds(data, preview.width, 0, preview.height, bounds);
+  });
+  return bounds;
+}
+
+/** The portrait ends above the shoulders. Continue its scan for the full figure. */
+export function facingBounds(
+  image: HTMLImageElement,
+  preview: CharacterPreviewDrawing,
+  portraitEnd: number,
+) {
+  const { width, height } = preview;
+  const split = Math.max(0, Math.min(height, portraitEnd));
+  const facings = new Map<
+    SpriteDir,
+    { head?: DrawnBounds; body?: DrawnBounds }
+  >();
+  readFacings(image, preview, (dir, data) => {
+    const head = extendBounds(data, width, 0, split);
+    const body = extendBounds(data, width, split, height, head);
+    facings.set(dir, { head, body });
+  });
+  return facings;
 }
 
 /**
@@ -286,6 +333,24 @@ const fits = (space: number, length: number) =>
   Math.floor(space / length + 1e-6);
 
 /**
+ * How many screen pixels each pixel of a sprite gets at a zoom, rounded down,
+ * and how big a screen pixel is on the page. Display scaling can turn a zoom of
+ * 2 into 2.5. The browser then draws some of a sprite's pixels wider than
+ * others, and clothes don't always get the same ones as the body under them.
+ */
+export function wholePixels(
+  zoom: number,
+  displayScale = previewDisplayScale(
+    window.devicePixelRatio,
+    document.body.style.zoom,
+  ),
+) {
+  // With UI scaling off, the page's zoom doesn't undo the display's exactly.
+  const count = Math.max(1, Math.floor(zoom * displayScale + 1e-3));
+  return { count, pixel: 1 / displayScale };
+}
+
+/**
  * The largest whole-number scale, up to a species sprite's, at which what a
  * preview draws fits a square box once transformed, stood on the box's floor
  * with its tile's centre on the box's centre. Only what hangs below its feet
@@ -318,14 +383,54 @@ export type PanBounds = {
 };
 
 /**
+ * Stands what reaches this far in a box, at the largest whole-number scale its
+ * height fits at, up to `maxScale` or a tile filling the box's shorter side.
+ * `across` is the scale its width fits at. Without it, the sides may run out
+ * of the box.
+ */
+function standIn(
+  width: number,
+  height: number,
+  extent: ReturnType<typeof previewExtent>,
+  zoom: number,
+  maxScale = fits(Math.min(width, height), TILE),
+  across = Number.POSITIVE_INFINITY,
+) {
+  const top = Math.max(0, extent.top);
+  const bottom = Math.min(0, extent.bottom);
+  const fitScale = Math.max(
+    1,
+    Math.min(maxScale, across, fits(height, top - bottom)),
+  );
+  const scale = zoomedScale(fitScale, zoom);
+  // The row in the middle of the box is the middle of the tile, so a hat
+  // doesn't move the body, unless something would be cut off there.
+  const half = height / 2 / fitScale;
+  const middle = Math.min(Math.max(TILE / 2, top - half), bottom + half);
+  const panBounds: PanBounds = {
+    minX: -extent.right,
+    maxX: -extent.left,
+    minY: extent.bottom - middle,
+    maxY: extent.top - middle,
+  };
+  return {
+    scale,
+    fitScale,
+    x: width / 2,
+    y: Math.round(height / 2 + middle * scale),
+    panBounds,
+  };
+}
+
+/**
  * Where a preview stands in a box that everything it draws fills as far as a
  * whole-number scale allows, capped at a tile filling the box's shorter side,
- * or at `maxScale` when given: its tile's centre across the middle, and all it
- * draws in any facing centred up and down. `x` and `y` are the tile's centre
- * and floor in box pixels.
+ * or at `maxScale` when given: its tile's centre in the middle, or as near it
+ * as keeps all it draws in the box. `x` and `y` are the tile's centre and floor
+ * in box pixels.
  *
  * `zoom` adds whole steps to that fitted scale, from 1x up to twice the fit,
- * still centred on what the preview draws; `fitScale` is the scale before it.
+ * still about the same point; `fitScale` is the scale before it.
  *
  * `panBounds` is how far a pan may move it: as far as brings any part of what
  * it draws to the box's middle, at any zoom.
@@ -342,27 +447,8 @@ export function previewFit(
     ? previewExtent(preview, bounds)
     : { left: -TILE / 2, right: TILE / 2, top: TILE, bottom: 0 };
   const reach = Math.max(0, -extent.left, extent.right);
-  const top = Math.max(0, extent.top);
-  const bottom = Math.min(0, extent.bottom);
-  const fitScale = Math.max(
-    1,
-    Math.min(
-      maxScale ?? fits(Math.min(width, height), TILE),
-      fits(width, 2 * reach),
-      fits(height, top - bottom),
-    ),
-  );
-  const scale = zoomedScale(fitScale, zoom);
-  const y = Math.round(height / 2 + ((top + bottom) * scale) / 2);
-  // How high above its floor the drawing is at the box's middle, unpanned.
-  const middle = (y - height / 2) / scale;
-  const panBounds: PanBounds = {
-    minX: -extent.right,
-    maxX: -extent.left,
-    minY: extent.bottom - middle,
-    maxY: extent.top - middle,
-  };
-  return { scale, fitScale, x: width / 2, y, panBounds };
+  const across = fits(width, 2 * reach);
+  return standIn(width, height, extent, zoom, maxScale, across);
 }
 
 /** A fitted scale with zoom steps added, from 1x up to twice the fit. */
@@ -372,11 +458,10 @@ export const zoomedScale = (fitScale: number, zoom: number) =>
 /**
  * Where a preview stands as `previewFit` stands it, except a drawing larger than
  * its tile (a taur's lower body, a large icon): that one fits by its tile alone,
- * at `maxScale` (or a tile filling the box's shorter side), the tile's centre
- * across the middle and what it draws inside the tile centred up and down. Its
- * body then stands the size and in the place any other body does, and what it
- * draws past the tile runs out of the box. A drawing no larger than its tile
- * fits exactly as `previewFit` fits it.
+ * at `maxScale` (or a tile filling the box's shorter side). Its body then stands
+ * the size and in the place any other body does, and what it draws past the tile
+ * runs out of the box. A drawing no larger than its tile fits exactly as
+ * `previewFit` fits it.
  */
 export function previewBodyFit(
   preview: CharacterPreviewDrawing | undefined,
@@ -404,25 +489,7 @@ export function previewBodyFit(
       ? inside
       : [tileLeft, tileTop, tileLeft + TILE, tileTop + TILE],
   );
-  const top = Math.max(0, extent.top);
-  const bottom = Math.min(0, extent.bottom);
-  const fitScale = Math.max(
-    1,
-    Math.min(
-      maxScale ?? fits(Math.min(width, height), TILE),
-      fits(height, top - bottom),
-    ),
-  );
-  const scale = zoomedScale(fitScale, zoom);
-  const y = Math.round(height / 2 + ((top + bottom) * scale) / 2);
-  const middle = (y - height / 2) / scale;
-  const panBounds: PanBounds = {
-    minX: -extent.right,
-    maxX: -extent.left,
-    minY: extent.bottom - middle,
-    maxY: extent.top - middle,
-  };
-  return { scale, fitScale, x: width / 2, y, panBounds };
+  return standIn(width, height, extent, zoom, maxScale);
 }
 
 export type ShownPreview = {
@@ -435,7 +502,7 @@ export type ShownPreview = {
 };
 
 /** An image once it has loaded, or undefined if it couldn't. */
-function loadImage(source: string) {
+export function loadImage(source: string) {
   return new Promise<HTMLImageElement | undefined>((resolve) => {
     const image = new Image();
     image.onload = () => resolve(image);
@@ -445,41 +512,55 @@ function loadImage(source: string) {
 }
 
 /**
- * The preview to show, with its image and where it has pixels once that has
- * loaded. A newer preview takes over only when its own image has, so a view
- * goes straight from one drawing to the next, never empty or cutting the old
- * image by the new frames. Its animation's patches load with it; a drawing
- * whose patches don't load shows still.
+ * A drawing once its image has loaded, or undefined if it couldn't. The
+ * animation patches load with it, and it holds still if they don't.
  */
-export function useShownPreview(
-  preview: CharacterPreviewDrawing,
-): ShownPreview {
-  const [loaded, setLoaded] = useState<{
-    preview: CharacterPreviewDrawing;
-    image: HTMLImageElement;
-    moving?: HTMLImageElement;
-  }>();
+export async function loadPreview(preview: CharacterPreviewDrawing) {
+  const patches = preview.animation?.image;
+  const [image, moving] = await Promise.all([
+    loadImage(preview.image),
+    patches ? loadImage(patches) : undefined,
+  ]);
+  return (
+    image && {
+      preview,
+      image,
+      moving: preview.animation ? (patches ? moving : image) : undefined,
+    }
+  );
+}
+
+/**
+ * The one image for all facings. Wait for its replacement to load so a
+ * view never cuts the old image by the new frames.
+ */
+export function usePreviewImage(preview?: CharacterPreviewDrawing) {
+  const [loaded, setLoaded] =
+    useState<Awaited<ReturnType<typeof loadPreview>>>();
 
   useEffect(() => {
+    if (!preview) {
+      return;
+    }
     let current = true;
-    const patches = preview.animation?.image;
-    Promise.all([
-      loadImage(preview.image),
-      patches ? loadImage(patches) : undefined,
-    ]).then(([image, moving]) => {
-      if (current && image) {
-        setLoaded({
-          preview,
-          image,
-          moving: preview.animation ? (patches ? moving : image) : undefined,
-        });
+    loadPreview(preview).then((next) => {
+      if (current && next) {
+        setLoaded(next);
       }
     });
     return () => {
       current = false;
     };
-  }, [preview.id, preview.image]);
+  }, [preview?.id, preview?.image]);
 
+  return preview && loaded;
+}
+
+/** The drawing with the bounds of all four facings, once loaded. */
+export function useShownPreview(
+  preview: CharacterPreviewDrawing,
+): ShownPreview {
+  const loaded = usePreviewImage(preview);
   const bounds = useMemo(
     () => (loaded ? drawnBounds(loaded.image, loaded.preview) : undefined),
     [loaded],
@@ -509,7 +590,7 @@ export type PreviewView = {
  * frame's own, and body size transforms it about its tile's centre.
  */
 export function previewFrameStyle(
-  preview: CharacterPreviewDrawing,
+  preview: PreviewFrames,
   scale: number,
   x: number,
   y: number,
@@ -536,7 +617,7 @@ export function previewFrameStyle(
  * in the view's box, with body size's transform applied.
  */
 export function previewFramePoint(
-  preview: CharacterPreviewDrawing,
+  preview: PreviewFrames,
   scale: number,
   x: number,
   y: number,

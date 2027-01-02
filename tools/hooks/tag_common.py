@@ -47,6 +47,25 @@ def _original(parts):
     return tuple(line for part in parts for line in part.original)
 
 
+def tag_mismatch(old, new, number):
+    """Say what to fix when an edit's tags don't cover all of it."""
+    originals = _original(old)
+    untagged = [part for part in new if not part.kind]
+    if untagged and _original(part for part in new if part.kind) == originals:
+        code = [part for part in untagged if "".join(part.text).strip()]
+        lines = ", ".join(str(part.line) for part in code or untagged)
+        if code:
+            return ValueError(f"line {lines}: new code outside the @mod tag. "
+                              "Move it inside the tag next to it, or give it a tag of its own")
+        return ValueError(f"line {lines}: new blank line outside the @mod tag. Delete it")
+    for part in new:
+        if part.kind and not set(part.original) <= set(originals):
+            return ValueError(f"line {part.line}: the saved original in this @mod tag isn't what upstream has. "
+                              "Put the upstream code back in the tag exactly as it was")
+    return ValueError(f"line {number}: upstream code was changed or removed here, but no @mod tag saves it. "
+                      "Keep the upstream code in a WAS comment or a REMOVAL block")
+
+
 def _split(data):
     if b"\x00" in data:
         raise ValueError("line 1: binary input, expected UTF-8 source")

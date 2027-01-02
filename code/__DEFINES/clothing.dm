@@ -79,6 +79,8 @@
 #define UDCPACK "U.D.C"
 /// Backpack type: Large Gun Case
 #define GUNCASE "Guncase"
+/// Backpack type: Saddlebags, for taurs that can carry a saddle
+#define SADDLEBAGS "Saddlebags"
 // @mod ADDITION END
 
 //Defines for space suits. The respective define is also an icon.

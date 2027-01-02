@@ -292,6 +292,10 @@ SUBSYSTEM_DEF(custom_sprite_work)
 		body_requests++
 	request_work(CUSTOM_SPRITE_WORK_REBUILD | (reuse_body ? NONE : CUSTOM_SPRITE_WORK_NEW_BODY))
 
+/// Whether there's a preview body, in use or waiting for its pictures, that a change leaves out of date. A closed window has none: it makes one when it opens.
+/datum/custom_sprite_editor/proc/has_body()
+	return preview_body || pending_body
+
 /// Throws a body built for an older request away.
 /datum/custom_sprite_editor/proc/drop_pending_body()
 	QDEL_NULL(pending_body)
@@ -365,8 +369,11 @@ SUBSYSTEM_DEF(custom_sprite_work)
 		pending_work = NONE
 		return TRUE
 	var/datum/custom_sprite_pace/pace = pace()
-	if((pending_work & CUSTOM_SPRITE_WORK_REBUILD) && !pending_body_ready && !pace.due())
-		return FALSE
+	if(pending_work & CUSTOM_SPRITE_WORK_REBUILD)
+		// Asks for another body if this one shows what a salon artist may not see any more.
+		session?.update_unseen()
+		if(!pending_body_ready && !pace.due())
+			return FALSE
 	var/work = pending_work
 	pending_work = NONE
 	if(!work)
@@ -393,6 +400,8 @@ SUBSYSTEM_DEF(custom_sprite_work)
 			pending_body_ready = FALSE
 		else
 			pace.start()
+		// Views that waited until now are out of date, and the rebuild asks for its own.
+		work &= ~CUSTOM_SPRITE_WORK_OTHER_VIEWS
 		if(rebuild_resources(reuse_body = TRUE))
 			refresh_preview(push = FALSE)
 	else if(work & CUSTOM_SPRITE_WORK_REFRESH)

@@ -300,10 +300,15 @@
 			TEST_ASSERT(!(!workspace.is_point_allowed(x, y, "2") && frame[y + 1][x + 1] != "#00000000"), "Fill must never paint outside the limb silhouette.")
 	TEST_ASSERT(!workspace.new_transaction(list("type" = "pencil", "layer" = 1, "dir" = "1", "color" = "#ff0000ff", "points" = list(list(0, 0)))), "An absent direction mask must reject paint.")
 
-/// A region workspace over two regions on the first row: "1" at x 0-3, "2" at x 4-7.
+/// A map with these regions rather than a body's.
+/datum/custom_sprite_body_map/test/New(list/zones, list/regions)
+	src.zones = zones
+	src.regions = regions
+
+/// A region workspace over two regions on the first row: the torso at x 0-3, the head at x 4-7.
 /proc/custom_sprite_test_region_workspace()
 	var/datum/sprite_editor_workspace/custom_sprite/regions/workspace = new(null, list("#ffffff", "#123456"), null, null, 32)
-	workspace.region_map = custom_sprite_test_region_rows("11112222")
+	workspace.show_map(new /datum/custom_sprite_body_map/test(list(BODY_ZONE_CHEST, BODY_ZONE_HEAD), custom_sprite_test_region_rows("11112222")), list())
 	workspace.draw_mask = custom_sprite_region_mask(workspace.region_map)
 	workspace.draw_bounds = custom_sprite_mask_bounds(workspace.draw_mask, 32)
 	return workspace
@@ -317,7 +322,7 @@
 	TEST_ASSERT(!(row[4] != "#ffffffff" || row[5] != "#00000000"), "Fill must stop at the region edge.")
 	workspace.new_transaction(list("type" = "pencil", "layer" = 1, "dir" = "2", "color" = "#123456ff", "points" = list(list(5, 0))))
 	TEST_ASSERT(!workspace.new_transaction(list("type" = "eraser", "layer" = 1, "dir" = "2", "points" = list(list(20, 0)))), "The eraser can't reach outside the regions either.")
-	TEST_ASSERT(workspace.clear_region("2", "1"), "Clearing a painted region must succeed.")
+	TEST_ASSERT(workspace.clear_region("2", BODY_ZONE_CHEST), "Clearing a painted region must succeed.")
 	TEST_ASSERT(!(row[1] != "#00000000" || row[6] != "#123456ff"), "Clear must erase only the chosen region.")
 	workspace.undo()
 	TEST_ASSERT(row[1] == "#ffffffff", "Undo must restore a cleared region.")
@@ -328,16 +333,17 @@
 	var/datum/sprite_editor_workspace/custom_sprite/regions/workspace = custom_sprite_test_region_workspace()
 	workspace.markings_context = list(BODY_ZONE_L_ARM = list())
 	workspace.emissive = list(BODY_ZONE_L_ARM = custom_sprite_emissive_settings(FALSE))
-	var/list/frames = deep_copy_list(workspace.layers[1]["data"])
-	frames["2"][1][2] = "#ffffffff"
+	var/list/pixels = list(BODY_ZONE_CHEST = custom_sprite_drawing_pixels(custom_sprite_test_front_drawing(list(1, 0), "#abcdef")))
 	var/list/markings = list(BODY_ZONE_L_ARM = list(list("name" = "Stripe", "color" = "#112233", "emissive" = FALSE)))
 	var/list/emissive = list(BODY_ZONE_L_ARM = custom_sprite_emissive_settings(TRUE))
-	TEST_ASSERT(workspace.replace_frames(frames, "Import style", markings, emissive), "Replacing the canvas must succeed.")
-	TEST_ASSERT(!(workspace.layers[1]["data"]["2"][1][2] != "#ffffffff" || json_encode(workspace.markings_context) != json_encode(markings) || json_encode(workspace.emissive) != json_encode(emissive)), "Replacement must apply pixels, base markings and emission together.")
+	TEST_ASSERT(workspace.replace_zones(pixels, "Import style", markings, emissive), "Replacing a region must succeed.")
+	TEST_ASSERT(!(workspace.layers[1]["data"]["2"][1][2] != "#abcdefff" || json_encode(workspace.markings_context) != json_encode(markings) || json_encode(workspace.emissive) != json_encode(emissive)), "Replacement must apply pixels, base markings and emission together.")
 	workspace.undo()
 	TEST_ASSERT(!(workspace.layers[1]["data"]["2"][1][2] != "#00000000" || length(workspace.markings_context[BODY_ZONE_L_ARM]) || workspace.emissive[BODY_ZONE_L_ARM]["2"]), "Undo must restore all three.")
-	workspace.load_frames(frames)
-	TEST_ASSERT(!(!workspace.edited_directions["2"] || !("#ffffff" in workspace.palette)), "Loading frames must mark edited views and admit their colors.")
+	workspace.redo_stack.Cut()
+	workspace.draw_zones(pixels)
+	workspace.update_palette()
+	TEST_ASSERT(!(!workspace.edited_directions["2"] || !("#abcdef" in workspace.palette)), "Drawing regions must mark edited views and admit their colors.")
 	qdel(workspace)
 
 /**

@@ -695,6 +695,8 @@ GLOBAL_LIST_INIT(portal_visual_signals, list(
 	cut_overlays()
 	var/rendered = portal_mode == GLORYHOLE ? penis_only() : lower_body_only()
 	refreshing_visuals = FALSE
+	if(rendered)
+		AddComponent(/datum/component/character_visibility, owner)
 	return rendered
 
 /obj/effect/lewd_portal_relay/proc/penis_only()

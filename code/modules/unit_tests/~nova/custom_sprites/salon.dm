@@ -823,6 +823,118 @@
 	locked = canvas.locked_regions()
 	TEST_ASSERT(!(!locked[BODY_ZONE_R_ARM] || !locked[BODY_ZONE_PRECISE_R_HAND]), "A husked arm must lock its region and its hand's: [json_encode(locked)]")
 
+/// Whether anything the artist's pictures are drawn from holds a body part.
+/datum/unit_test/custom_sprite_salon/proc/window_draws(datum/custom_sprite_editor/markings/canvas, slot)
+	canvas.view_slice_recipes()
+	for(var/mutable_appearance/drawn as anything in drawn_appearances(list(canvas.guide_appearance, canvas.paintless_look)))
+		if(drawn.name == drawn_part_name(slot))
+			return TRUE
+	return FALSE
+
+/// A part is tattooed and restored like a limb. A genital also needs both players' ERP preference, and without it no window or list of the artist's shows it.
+/datum/unit_test/custom_sprite_salon/parts/Run()
+	setup_players()
+	var/list/datum/preferences/both = list()
+	for(var/mob/living/carbon/human/player as anything in list(artist, recipient))
+		var/datum/preferences/own = allocate(/datum/preferences/preferences_import_test, player.mock_client)
+		GLOB.preferences_datums[player.ckey] = own
+		both += own
+	var/color = "#12ab34"
+	recipient.dna.features["breasts_size"] = 5
+	recipient.dna.custom_limb_markings = list(ORGAN_SLOT_BREASTS = custom_sprite_test_solid_drawing(ORGAN_SLOT_BREASTS, color))
+	recipient.sync_custom_sprite_appearance()
+	custom_sprite_test_parts(recipient, list(FEATURE_SNOUT = /datum/sprite_accessory/snouts/mammal/bigbeak::name, FEATURE_BREASTS = /datum/sprite_accessory/genital/breasts/pair::name))
+	var/obj/item/organ/genital/breasts/breasts = recipient.get_organ_slot(ORGAN_SLOT_BREASTS)
+	TEST_ASSERT(breasts, "The fixture needs real breasts.")
+	recipient.underwear = "Nude"
+	recipient.undershirt = "Nude"
+	recipient.bra = "Nude"
+	breasts.visibility_preference = GENITAL_HIDDEN_BY_CLOTHES
+	recipient.update_body()
+	TEST_ASSERT(custom_sprite_test_color_shown(recipient, color), "The recipient must show painted breasts.")
+
+	var/datum/custom_sprite_salon/test/session = new(machine, artist, recipient, "markings")
+	var/datum/custom_sprite_editor/markings/canvas = session.editor
+	TEST_ASSERT(ORGAN_SLOT_EXTERNAL_SNOUT in canvas.region_zones, "The snout must have a region.")
+	TEST_ASSERT(!(ORGAN_SLOT_BREASTS in canvas.region_zones), "Breasts must have no region without both players' ERP preference.")
+	TEST_ASSERT(!window_draws(canvas, ORGAN_SLOT_BREASTS), "The artist's window must not draw what they may not see.")
+	TEST_ASSERT(!findtext(canvas.composed_recipe("2"), color), "The artist's window must not draw its paint either.")
+	qdel(session)
+	GLOB.custom_sprite_salon_cooldowns.Cut()
+
+	for(var/datum/preferences/own as anything in both)
+		own.write_preference(GLOB.preference_entries[/datum/preference/toggle/master_erp_preferences], TRUE)
+		own.write_preference(GLOB.preference_entries[/datum/preference/toggle/erp], TRUE)
+	session = new(machine, artist, recipient, "markings")
+	canvas = session.editor
+	TEST_ASSERT(ORGAN_SLOT_BREASTS in canvas.region_zones, "With both players' ERP preference, bare breasts must have a region.")
+	TEST_ASSERT(window_draws(canvas, ORGAN_SLOT_BREASTS) && findtext(canvas.composed_recipe("2"), color), "The artist's window must draw them then, with their paint.")
+	TEST_ASSERT(paint_region(session, ORGAN_SLOT_BREASTS) && paint_region(session, ORGAN_SLOT_EXTERNAL_SNOUT), "Both parts must take paint.")
+	var/list/keys = list(custom_style_key("markings", ORGAN_SLOT_EXTERNAL_SNOUT), custom_style_key("markings", ORGAN_SLOT_BREASTS))
+
+	// Either player can turn ERP off during the work.
+	for(var/datum/preferences/own as anything in both)
+		own.write_preference(GLOB.preference_entries[/datum/preference/toggle/erp], FALSE)
+		TEST_ASSERT(canvas.ui_data(artist)["lockedRegions"][ORGAN_SLOT_BREASTS], "Turning ERP off must lock the breasts at once.")
+		TEST_ASSERT(!(ORGAN_SLOT_BREASTS in canvas.body_zones()), "Exports must leave them out at once.")
+		canvas.rebuild_resources()
+		canvas.workspace.undo(10)
+		TEST_ASSERT(!(ORGAN_SLOT_BREASTS in canvas.region_zones) && !window_draws(canvas, ORGAN_SLOT_BREASTS) && !findtext(canvas.composed_recipe("2"), color), "They must leave the artist's window, and undo must not bring them back.")
+		TEST_ASSERT_EQUAL(json_encode(assoc_to_keys(session.proposed_packages())), json_encode(list(keys[1])), "The rest of the work must stay possible to finish.")
+		own.write_preference(GLOB.preference_entries[/datum/preference/toggle/erp], TRUE)
+		canvas.ui_data(artist)
+		canvas.rebuild_resources()
+		TEST_ASSERT_EQUAL(json_encode(sort_list(assoc_to_keys(session.proposed_packages()))), json_encode(sort_list(keys)), "With ERP on again, the breasts must come back with their drafted paint.")
+
+	// A window opened again soon has its new body one fire before its pictures, and ERP can go off between the two.
+	TEST_ASSERT(custom_sprite_test_finish_work(canvas), "The salon editor did not finish its deferred work.")
+	canvas.ui_close(artist)
+	canvas.request_rebuild()
+	COOLDOWN_RESET(canvas.preferences.custom_sprite_pace, spacing)
+	canvas.run_deferred_work()
+	TEST_ASSERT(canvas.pending_body && !canvas.resources_ready, "The body must be made before the pictures.")
+	both[1].write_preference(GLOB.preference_entries[/datum/preference/toggle/erp], FALSE)
+	canvas.run_deferred_work()
+	TEST_ASSERT(!canvas.resources_ready || !window_draws(canvas, ORGAN_SLOT_BREASTS), "A waiting body with what the artist may no longer see must not be drawn.")
+	TEST_ASSERT(custom_sprite_test_finish_work(canvas), "The salon editor did not finish its deferred work.")
+	TEST_ASSERT(canvas.resources_ready && !window_draws(canvas, ORGAN_SLOT_BREASTS), "The window must open without what the artist may no longer see.")
+	both[1].write_preference(GLOB.preference_entries[/datum/preference/toggle/erp], TRUE)
+	canvas.ui_data(artist)
+	TEST_ASSERT(custom_sprite_test_finish_work(canvas), "The salon editor did not finish its deferred work.")
+
+	var/obj/item/clothing/under/uniform = allocate(/obj/item/clothing/under/color/grey)
+	recipient.equip_to_slot_if_possible(uniform, ITEM_SLOT_ICLOTHING)
+	TEST_ASSERT(canvas.locked_regions()[ORGAN_SLOT_BREASTS], "Clothes over the breasts must lock them.")
+	TEST_ASSERT(session.propose(artist), "A touched part that's covered must block finishing.")
+	recipient.dropItemToGround(uniform)
+	var/list/before = custom_sprite_live_packages(recipient, "markings")
+	var/error = session.propose(artist)
+	TEST_ASSERT(!error, "Bare again, the work must open the mirror: [error]")
+	var/token = session.proposal["token"]
+	TEST_ASSERT(session.accept(recipient, token) && session.complete_application(token), "The tattoo must apply.")
+	var/list/after = custom_sprite_live_packages(recipient, "markings")
+	for(var/key in keys)
+		TEST_ASSERT(custom_style_package_hash(after[key]) != custom_style_package_hash(before[key]), "[key] must wear the new paint.")
+	TEST_ASSERT_EQUAL(json_encode(assoc_to_keys(custom_sprite_salon_previous(recipient, "markings", null, artist))), json_encode(keys), "Both parts must have a previous look to restore.")
+	for(var/toggle in list(/datum/preference/toggle/erp, /datum/preference/toggle/character_overlay/breasts))
+		both[1].write_preference(GLOB.preference_entries[toggle], FALSE)
+		TEST_ASSERT_EQUAL(json_encode(assoc_to_keys(custom_sprite_salon_previous(recipient, "markings", null, artist))), json_encode(list(keys[1])), "An artist who may not see the breasts must not be offered their previous look: [toggle].")
+		both[1].write_preference(GLOB.preference_entries[toggle], TRUE)
+
+/// Genitals the artist may not see give the window no Parts button either.
+/datum/unit_test/custom_sprite_salon/unseen_parts_button/Run()
+	setup_players()
+	recipient.dna.features["breasts_size"] = 5
+	custom_sprite_test_parts(recipient, list(FEATURE_BREASTS = /datum/sprite_accessory/genital/breasts/pair::name))
+	TEST_ASSERT(recipient.get_organ_slot(ORGAN_SLOT_BREASTS), "The fixture needs real breasts.")
+	var/datum/custom_sprite_salon/test/session = new(machine, artist, recipient, "markings")
+	TEST_ASSERT(!session.editor.can_hide_parts(), "The button must not tell of breasts the artist may not see.")
+	qdel(session)
+	GLOB.custom_sprite_salon_cooldowns.Cut()
+	custom_sprite_test_parts(recipient, list(FEATURE_SNOUT = /datum/sprite_accessory/snouts/mammal/bigbeak::name))
+	session = new(machine, artist, recipient, "markings")
+	TEST_ASSERT(session.editor.can_hide_parts(), "A part that shows must give the window its button.")
+
 /// Restoring the whole body leaves out regions that can't be worked on right now, and restores the rest.
 /datum/unit_test/custom_sprite_salon/restore_covered/Run()
 	setup_players()

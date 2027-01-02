@@ -182,41 +182,44 @@
 	belly.base_size_cosmetic = 20
 	belly.belly_process(0)
 	TEST_ASSERT_EQUAL(belly.last_size, 1, "A radius of about 0.88 rounds to sprite one.")
-	var/datum/atom_hud/alternate_appearance/erp/belly/previous = host.alternate_appearances?["erp_belly_south-1"]
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, BELLY_CHOICE(16), list())
+	viewer.set_eye(host)
+	var/previous = shown_sprite(viewer, host)
 	belly.belly_process(1)
-	TEST_ASSERT_EQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "An unchanged tick replaced the overlay.")
+	var/datum/component/character_visibility/character = host.GetComponent(/datum/component/character_visibility)
+	TEST_ASSERT(!character.queued, "An unchanged tick asked for the sprite to be drawn again.")
 	belly.color = "#123456"
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Changing the color left the same sprite.")
+	TEST_ASSERT_NOTEQUAL(previous, shown_sprite(viewer, host), "Changing the color left the same sprite.")
 	TEST_ASSERT_EQUAL(belly.draw_color, "#123456", "The base color was ignored.")
-	previous = host.alternate_appearances?["erp_belly_south-1"]
+	previous = shown_sprite(viewer, host)
 	belly.layer_mode = "Beneath Undersuit"
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Changing layers left the same sprite.")
-	previous = host.alternate_appearances?["erp_belly_south-1"]
+	TEST_ASSERT_NOTEQUAL(previous, shown_sprite(viewer, host), "Changing layers left the same sprite.")
+	previous = shown_sprite(viewer, host)
 	belly.use_skintone = TRUE
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Switching sprite sheets left the same sprite.")
+	TEST_ASSERT_NOTEQUAL(previous, shown_sprite(viewer, host), "Switching sprite sheets left the same sprite.")
 	var/obj/item/clothing/under/uniform = allocate(/obj/item/clothing/under/color/grey)
 	TEST_ASSERT(host.equip_to_slot_if_possible(uniform, ITEM_SLOT_ICLOTHING), "Could not equip the test uniform.")
 	belly.color_with_uniform = TRUE
 	belly.belly_process(1)
 	TEST_ASSERT_EQUAL(belly.draw_color, uniform.greyscale_colors, "The uniform color was ignored.")
-	previous = host.alternate_appearances?["erp_belly_south-1"]
+	previous = shown_sprite(viewer, host)
 	uniform.set_greyscale("#2255aa")
 	belly.belly_process(1)
-	TEST_ASSERT_NOTEQUAL(previous, host.alternate_appearances?["erp_belly_south-1"], "Changing the uniform color left the same sprite.")
+	TEST_ASSERT_NOTEQUAL(previous, shown_sprite(viewer, host), "Changing the uniform color left the same sprite.")
 	TEST_ASSERT_EQUAL(belly.draw_color, "#2255aa", "The previous garment color persisted.")
 	belly.hide_with_uniform = TRUE
 	belly.belly_process(1)
-	TEST_ASSERT_NULL(host.alternate_appearances?["erp_belly_south-1"], "A chest-covering uniform left the sprite visible.")
+	TEST_ASSERT_NULL(shown_sprite(viewer, host), "A chest-covering uniform left the sprite visible.")
 	belly.hide_with_uniform = FALSE
 	belly.belly_process(1)
-	TEST_ASSERT_NOTNULL(host.alternate_appearances?["erp_belly_south-1"], "The sprite did not reappear after unhiding.")
+	TEST_ASSERT_NOTNULL(shown_sprite(viewer, host), "The sprite did not reappear after unhiding.")
 	belly.sizemod = 0
 	belly.belly_process(1)
 	TEST_ASSERT_EQUAL(belly.last_size, 0, "A zero multiplier must clear the sprite.")
-	TEST_ASSERT_NULL(host.alternate_appearances?["erp_belly_south-1"], "The previous sprite remained visible.")
+	TEST_ASSERT_NULL(shown_sprite(viewer, host), "The previous sprite remained visible.")
 	belly.remove_from_user(host)
 
 	// A garment can reuse the same generated icon after changing its pixels.
@@ -237,6 +240,13 @@
 	uniform.worn_icon = canvas
 	TEST_ASSERT_EQUAL(belly.uniform_color(uniform), canvas.GetPixel(1, 1), "A generated uniform reused a stale pixel.")
 
+/// Returns the front sprite this player is shown, without what's drawn over it. Null for none.
+/datum/unit_test/tums_sprite_inputs/proc/shown_sprite(datum/character_viewer/viewer, mob/living/carbon/human/host)
+	var/list/shown = viewer.belly_on(host)
+	if(!length(shown))
+		return null
+	var/image/front = shown[1]
+	return front.overlays[length(front.overlays)]
 
 /// Replace only the interactive alert. Exercise the gameplay checks on both sides of the prompt.
 /obj/item/belly_function/tums_query_test
@@ -289,8 +299,10 @@
 	quirk.add_to_holder(host, client_source = host.mock_client)
 	var/obj/item/belly_function/belly = quirk.the_bwelly
 	belly.update_belly_sprite(host, 1)
-	var/datum/atom_hud/alternate_appearance/erp/belly/front = host.alternate_appearances["erp_belly_south-1"]
-	TEST_ASSERT_EQUAL(front.image.layer, -BODY_ADJ_LAYER, "The saved layer did not reach the first sprite.")
+	var/datum/character_viewer/viewer = allocate(/datum/character_viewer, BELLY_CHOICE(1), list())
+	viewer.set_eye(host)
+	var/image/front = viewer.belly_on(host)[1]
+	TEST_ASSERT_EQUAL(front.layer, -BODY_ADJ_LAYER, "The saved layer did not reach the first sprite.")
 	guest_prefs.write_preference(GLOB.preference_entries[/datum/preference/choiced/erp_vore_prey_pref], "Never")
 	belly.try_nom(guest, host)
 	TEST_ASSERT_EQUAL(guest.loc, host.loc, "Never must refuse the interaction.")

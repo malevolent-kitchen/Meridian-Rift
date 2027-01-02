@@ -32,35 +32,42 @@
 /datum/loadout_item/head/white_beanie
 	name = "Beanie  (Colorable)"
 	item_path = /obj/item/clothing/head/beanie
+	stack = /obj/item/clothing/head/beanie
 
 /datum/loadout_item/head/black_beanie
 	name = "Beanie (Black)"
 	item_path = /obj/item/clothing/head/beanie/black
+	stack = /obj/item/clothing/head/beanie
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/head/dark_blue_beanie
 	name = "Beanie (Dark Blue)"
 	item_path = /obj/item/clothing/head/beanie/darkblue
+	stack = /obj/item/clothing/head/beanie
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/head/orange_beanie
 	name = "Beanie (Orange)"
 	item_path = /obj/item/clothing/head/beanie/orange
+	stack = /obj/item/clothing/head/beanie
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/head/red_beanie
 	name = "Beanie (Red)"
 	item_path = /obj/item/clothing/head/beanie/red
+	stack = /obj/item/clothing/head/beanie
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/head/yellow_beanie
 	name = "Beanie (Yellow)"
 	item_path = /obj/item/clothing/head/beanie/yellow
+	stack = /obj/item/clothing/head/beanie
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/head/christmas_beanie
 	name = "Beanie - Christmas"
 	item_path = /obj/item/clothing/head/beanie/christmas
+	stack = /obj/item/clothing/head/beanie
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /*
@@ -79,51 +86,61 @@
 	name = "Beret - Atmospherics"
 	item_path = /obj/item/clothing/head/beret/atmos
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/beret_chem
 	name = "Beret - Chemist"
 	item_path = /obj/item/clothing/head/beret/medical/chemist
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/engi_beret
 	name = "Beret - Engineering"
 	item_path = /obj/item/clothing/head/beret/engi
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/beret_med
 	name = "Beret - Medical"
 	item_path = /obj/item/clothing/head/beret/medical
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/beret_paramedic
 	name = "Beret - Paramedic"
 	item_path = /obj/item/clothing/head/beret/medical/paramedic
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/beret_robo
 	name = "Beret - Roboticist"
 	item_path = /obj/item/clothing/head/beret/science/fancy/robo
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/beret_sci
 	name = "Beret - Scientist"
 	item_path = /obj/item/clothing/head/beret/science
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/cargo_beret
 	name = "Beret - Supply"
 	item_path = /obj/item/clothing/head/beret/cargo
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/beret_viro
 	name = "Beret - Virologist"
 	item_path = /obj/item/clothing/head/beret/medical/virologist
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /datum/loadout_item/head/beret_clown
 	name = "Beret - Clown"
 	item_path = /obj/item/clothing/head/beret/clown
 	group = "Jobs"
+	stack = /obj/item/clothing/head/beret/engi
 
 /*
 *	CAPS
@@ -179,13 +196,18 @@
 *	FEDORAS
 */
 
+/datum/loadout_item/head/fedora
+	stack = /obj/item/clothing/head/fedora
+
 /datum/loadout_item/head/greyscale_fedora
 	name = "Fedora  (Colorable)"
 	item_path = /obj/item/clothing/head/fedora/greyscale
+	stack = /obj/item/clothing/head/fedora
 
 /datum/loadout_item/head/brown_fedora
 	name = "Fedora (Brown)"
 	item_path = /obj/item/clothing/head/fedora/brown
+	stack = /obj/item/clothing/head/fedora
 
 /*
 *	HARDHATS
@@ -194,22 +216,27 @@
 /datum/loadout_item/head/dark_blue_hardhat
 	name = "Hardhat (Dark Blue)"
 	item_path = /obj/item/clothing/head/utility/hardhat/dblue
+	stack = /obj/item/clothing/head/utility/hardhat
 
 /datum/loadout_item/head/orange_hardhat
 	name = "Hardhat (Orange)"
 	item_path = /obj/item/clothing/head/utility/hardhat/orange
+	stack = /obj/item/clothing/head/utility/hardhat
 
 /datum/loadout_item/head/red_hardhat
 	name = "Hardhat (Red)"
 	item_path = /obj/item/clothing/head/utility/hardhat/red
+	stack = /obj/item/clothing/head/utility/hardhat
 
 /datum/loadout_item/head/white_hardhat
 	name = "Hardhat (White)"
 	item_path = /obj/item/clothing/head/utility/hardhat/white
+	stack = /obj/item/clothing/head/utility/hardhat
 
 /datum/loadout_item/head/yellow_hardhat
 	name = "Hardhat (Yellow)"
 	item_path = /obj/item/clothing/head/utility/hardhat
+	stack = /obj/item/clothing/head/utility/hardhat
 
 /*
 *	MISCELLANEOUS
@@ -251,26 +278,32 @@
 /datum/loadout_item/head/geranium
 	name = "Flower - Geranium"
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/harebell
 	name = "Flower - Harebell"
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/lily
 	name = "Flower - Lily"
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/poppy
 	name = "Flower - Poppy"
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/rose
 	name = "Flower - Rose"
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/sunflower
 	name = "Flower - Sunflower"
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/floral_garland
 	name = "Floral Garland"
@@ -281,16 +314,19 @@
 	name = "Floral Crown - Lily"
 	item_path = /obj/item/clothing/head/costume/garland/lily
 	group = "Miscellaneous"
+	stack = /obj/item/clothing/head/costume/garland/sunflower
 
 /datum/loadout_item/head/poppy_crown
 	name = "Floral Crown - Poppy"
 	item_path = /obj/item/clothing/head/costume/garland/poppy
 	group = "Miscellaneous"
+	stack = /obj/item/clothing/head/costume/garland/sunflower
 
 /datum/loadout_item/head/sunflower_crown
 	name = "Floral Crown - Sunflower"
 	item_path = /obj/item/clothing/head/costume/garland/sunflower
 	group = "Miscellaneous"
+	stack = /obj/item/clothing/head/costume/garland/sunflower
 
 /datum/loadout_item/head/flowerpin
 	name = "Flower Pin"
@@ -439,67 +475,80 @@
 /datum/loadout_item/head/bear_pelt
 	name = "Pelt - Bear (Space)"
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt
 
 /datum/loadout_item/head/bearpeltblack
 	name = "Pelt - Bear (Black)"
 	item_path = /obj/item/clothing/head/pelt/black
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt
 
 /datum/loadout_item/head/bearpelt
 	name = "Pelt - Bear (Brown)"
 	item_path = /obj/item/clothing/head/pelt
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt
 
 /datum/loadout_item/head/bearpeltwhite
 	name = "Pelt - Bear (White)"
 	item_path = /obj/item/clothing/head/pelt/white
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt
 
 /datum/loadout_item/head/tigerpelt
 	name = "Pelt - Tiger"
 	item_path = /obj/item/clothing/head/pelt/tiger
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt/tiger
 
 /datum/loadout_item/head/tigerpeltpink
 	name = "Pelt - Tiger (Pink)"
 	item_path = /obj/item/clothing/head/pelt/pink_tiger
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt/tiger
 
 /datum/loadout_item/head/tigerpeltsnow
 	name = "Pelt - Tiger (Snow)"
 	item_path = /obj/item/clothing/head/pelt/snow_tiger
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt/tiger
 
 /datum/loadout_item/head/wolfpeltblack
 	name = "Pelt - Wolf (Black)"
 	item_path = /obj/item/clothing/head/pelt/wolf/black
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt/wolf
 
 /datum/loadout_item/head/wolfpelt
 	name = "Pelt - Wolf (Brown)"
 	item_path = /obj/item/clothing/head/pelt/wolf
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt/wolf
 
 /datum/loadout_item/head/wolfpeltwhite
 	name = "Pelt - Wolf (White)"
 	item_path = /obj/item/clothing/head/pelt/wolf/white
 	group = "Costumes"
+	stack = /obj/item/clothing/head/pelt/wolf
 
 //Maid
 /datum/loadout_item/head/maid_headband
 	name = "Maid Headband (Colorable)"
 	item_path = /obj/item/clothing/head/maid_headband
 	group = "Costumes"
+	stack = /obj/item/clothing/head/maid_headband
 
 /datum/loadout_item/head/maidhead
 	name = "Maid Headband - Simple"
 	item_path = /obj/item/clothing/head/costume/nova/maid
 	group = "Costumes"
+	stack = /obj/item/clothing/head/maid_headband
 
 /datum/loadout_item/head/tactical_headband
 	name = "Maid Headband - Tactical"
 	item_path = /obj/item/clothing/head/costume/maid_headband/syndicate/loadout_headband
 	group = "Costumes"
+	stack = /obj/item/clothing/head/maid_headband
 
 /datum/loadout_item/head/maidhead/get_item_information()
 	. = ..()
@@ -509,6 +558,7 @@
 	name = "Maid Headband - Frilly"
 	item_path = /obj/item/clothing/head/costume/maid_headband
 	group = "Costumes"
+	stack = /obj/item/clothing/head/maid_headband
 
 /datum/loadout_item/head/maidhead2/get_item_information()
 	. = ..()
@@ -587,22 +637,27 @@
 /datum/loadout_item/head/cowboyhat_flat
 	name = "Flat-Brimmed Hat"
 	item_path = /obj/item/clothing/head/cowboy/nova/flat
+	stack = /obj/item/clothing/head/cowboy/nova/flat
 
 /datum/loadout_item/head/cowboyhat_flat_cowl
 	name = "Flat-Brimmed Hat with Cowl"
 	item_path = /obj/item/clothing/head/cowboy/nova/flat/cowl
+	stack = /obj/item/clothing/head/cowboy/nova/flat
 
 /datum/loadout_item/head/cowboyhat_winter
 	name = "Flat-Brimmed Hat with Cowl - Winter"
 	item_path = /obj/item/clothing/head/cowboy/nova/flat/cowl/sheriff
+	stack = /obj/item/clothing/head/cowboy/nova/flat
 
 /datum/loadout_item/head/cowboyhat_sheriff
 	name = "Flat-Brimmed Hat - Sherrif"
 	item_path = /obj/item/clothing/head/cowboy/nova/flat/sheriff
+	stack = /obj/item/clothing/head/cowboy/nova/flat
 
 /datum/loadout_item/head/cowboyhat_deputy
 	name = "Flat-Brimmed Hat - Deputy"
 	item_path = /obj/item/clothing/head/cowboy/nova/flat/deputy
+	stack = /obj/item/clothing/head/cowboy/nova/flat
 
 // Legacy unpaintable cowboy hat because it fits a character better
 /datum/loadout_item/head/cowboyhat_legacy
@@ -617,26 +672,31 @@
 	name = "Officer's Cap (White)"
 	item_path = /obj/item/clothing/head/hats/caphat/parade/fedcap
 	group = "Jobs"
+	stack = /obj/item/clothing/head/hats/caphat/parade/fedcap/black
 
 /datum/loadout_item/head/trekcapcap
 	name = "Officer's Cap (Black)"
 	item_path = /obj/item/clothing/head/hats/caphat/parade/fedcap/black
 	group = "Jobs"
+	stack = /obj/item/clothing/head/hats/caphat/parade/fedcap/black
 
 /datum/loadout_item/head/trekcapmedisci
 	name = "Officer's Cap - MedSci (Blue)"
 	item_path = /obj/item/clothing/head/hats/caphat/parade/fedcap/medsci
 	group = "Jobs"
+	stack = /obj/item/clothing/head/hats/caphat/parade/fedcap/black
 
 /datum/loadout_item/head/trekcapeng
 	name = "Officer's Cap - Eng (Yellow)"
 	item_path = /obj/item/clothing/head/hats/caphat/parade/fedcap/eng
 	group = "Jobs"
+	stack = /obj/item/clothing/head/hats/caphat/parade/fedcap/black
 
 /datum/loadout_item/head/trekcapsec
 	name = "Officer's Cap - OpSec (Red)"
 	item_path = /obj/item/clothing/head/hats/caphat/parade/fedcap/sec
 	group = "Jobs"
+	stack = /obj/item/clothing/head/hats/caphat/parade/fedcap/black
 
 /datum/loadout_item/head/trekcapcustom
 	name = "Officer's Cap (Colorable)"
@@ -761,85 +821,101 @@
 	name = "Bunny Ears (Playbunny)"
 	item_path = /obj/item/clothing/head/playbunnyears
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunny
 	name = "Bunny Ears (CentCom)"
 	item_path = /obj/item/clothing/head/playbunnyears/centcom
 	restricted_roles = list(ALL_JOBS_CC)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyusa
 	name = "Bunny Ears (American)"
 	item_path = /obj/item/clothing/head/playbunnyears/usa
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyussr
 	name = "Bunny Ears (Soviet)"
 	item_path = /obj/item/clothing/head/playbunnyears/communist
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnybrit
 	name = "Bunny Ears (British)"
 	item_path = /obj/item/clothing/head/playbunnyears/british
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnycap
 	name = "Bunny Ears (Captain)"
 	item_path = /obj/item/clothing/head/hats/caphat/bunnyears_captain
 	restricted_roles = list(JOB_CAPTAIN)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyqm
 	name = "Bunny Ears (Quartermaster)"
 	item_path = /obj/item/clothing/head/playbunnyears/quartermaster
 	restricted_roles = list(JOB_QUARTERMASTER)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnycargo
 	name = "Bunny Ears (Cargo)"
 	item_path = /obj/item/clothing/head/playbunnyears/cargo
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnymail
 	name = "Bunny Ears (Courier)"
 	item_path = /obj/item/clothing/head/playbunnyears/mailman
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnybitrun
 	name = "Bunny Ears (Gamer)"
 	item_path = /obj/item/clothing/head/playbunnyears/bitrunner
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyengi
 	name = "Bunny Ears (Engineer)"
 	item_path = /obj/item/clothing/head/playbunnyears/engineer
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyengiatmos
 	name = "Bunny Ears (Atmos Tech)"
 	item_path = /obj/item/clothing/head/playbunnyears/atmos_tech
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyengice
 	name = "Bunny Ears (Chief Engineer)"
 	item_path = /obj/item/clothing/head/playbunnyears/ce
 	restricted_roles = list(JOB_CHIEF_ENGINEER)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnymed
 	name = "Bunny Ears (Medical)"
 	item_path = /obj/item/clothing/head/playbunnyears/doctor
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnymedpara
 	name = "Bunny Ears (Paramedical)"
 	item_path = /obj/item/clothing/head/playbunnyears/paramedic
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnymedchem
 	name = "Bunny Ears (Chemical)"
 	item_path = /obj/item/clothing/head/playbunnyears/chemist
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbit/playbunnymedviro
 	name = "Bunny Ears (Pathological)"
@@ -861,150 +937,178 @@
 	name = "Bunny Ears (Research)"
 	item_path = /obj/item/clothing/head/playbunnyears/scientist
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyrndrobo
 	name = "Bunny Ears (Robotic)"
 	item_path = /obj/item/clothing/head/playbunnyears/roboticist
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyrndgene
 	name = "Bunny Ears (Genetic)"
 	item_path = /obj/item/clothing/head/playbunnyears/geneticist
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyrndrd
 	name = "Bunny Ears (Director)"
 	item_path = /obj/item/clothing/head/playbunnyears/rd
 	restricted_roles = list(JOB_RESEARCH_DIRECTOR)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnysecdept
 	name = "Bunny Ears (Less Secure)"
 	item_path = /obj/item/clothing/head/playbunnyears/security/assistant
 	restricted_roles = list(ALL_JOBS_SEC)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnysec
 	name = "Bunny Ears (Secure)"
 	item_path = /obj/item/clothing/head/playbunnyears/security
 	restricted_roles = list(ALL_JOBS_SEC)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnysecwarden
 	name = "Bunny Ears (Secure Silver)"
 	item_path = /obj/item/clothing/head/playbunnyears/warden
 	restricted_roles = list(JOB_WARDEN)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnysechos
 	name = "Bunny Ears (Secure Gold)"
 	item_path = /obj/item/clothing/head/playbunnyears/hos
 	restricted_roles = list(JOB_HEAD_OF_SECURITY)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnysecmed
 	name = "Bunny Ears (Secure Medical)"
 	item_path = /obj/item/clothing/head/playbunnyears/brig_phys
 	restricted_roles = list(ALL_JOBS_SEC)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnysecdet
 	name = "Bunny Ears (Curious)"
 	item_path = /obj/item/clothing/head/playbunnyears/detective
 	restricted_roles = list(JOB_DETECTIVE)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnysecdetnoir
 	name = "Bunny Ears (Curious Noir)"
 	item_path = /obj/item/clothing/head/playbunnyears/detective/noir
 	restricted_roles = list(JOB_DETECTIVE)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyprisoner
 	name = "Bunny Ears (Locked Up)"
 	item_path = /obj/item/clothing/head/playbunnyears/prisoner
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyhop
 	name = "Bunny Ears (Hopping)"
 	item_path = /obj/item/clothing/head/playbunnyears/hop
 	restricted_roles = list(JOB_HEAD_OF_PERSONNEL)
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnybar
 	name = "Bunny Ears (Drunk)"
 	item_path = /obj/item/clothing/head/playbunnyears/bartender
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyjani
 	name = "Bunny Ears (Clean)"
 	item_path = /obj/item/clothing/head/playbunnyears/janitor
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnychef
 	name = "Bunny Ears (Hungry)"
 	item_path = /obj/item/clothing/head/playbunnyears/cook
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyhydro
 	name = "Bunny Ears (Botanical)"
 	item_path = /obj/item/clothing/head/playbunnyears/botanist
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnyclown
 	name = "Bunny Ears (Funny)"
 	item_path = /obj/item/clothing/head/playbunnyears/clown
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnymime
 	name = "Bunny Ears (Quiet)"
 	item_path = /obj/item/clothing/head/playbunnyears/mime
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnychaplain
 	name = "Bunny Ears (Holy)"
 	item_path = /obj/item/clothing/head/playbunnyears/chaplain
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnycuratorred
 	name = "Bunny Ears (Nerdy Red)"
 	item_path = /obj/item/clothing/head/playbunnyears/curator_red
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnycuratorgreen
 	name = "Bunny Ears (Nerdy Green)"
 	item_path = /obj/item/clothing/head/playbunnyears/curator_green
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnycuratorteal
 	name = "Bunny Ears (Nerdy Teal)"
 	item_path = /obj/item/clothing/head/playbunnyears/curator_teal
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnylawyerblack
 	name = "Bunny Ears (Lawful Black)"
 	item_path = /obj/item/clothing/head/playbunnyears/lawyer_black
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnylawyerblue
 	name = "Bunny Ears (Lawful Blue)"
 	item_path = /obj/item/clothing/head/playbunnyears/lawyer_blue
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnylawyerred
 	name = "Bunny Ears (Lawful Red)"
 	item_path = /obj/item/clothing/head/playbunnyears/lawyer_red
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnylawyergood
 	name = "Bunny Ears (Lawful Good)"
 	item_path = /obj/item/clothing/head/playbunnyears/lawyer_good
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /datum/loadout_item/head/rabbitplaybunnypsych
 	name = "Bunny Ears (Shrink)"
 	item_path = /obj/item/clothing/head/playbunnyears/psychologist
 	group = "Playbunny Ears"
+	stack = /obj/item/clothing/head/playbunnyears
 
 /*
 *	erp_item
@@ -1027,16 +1131,19 @@
 	name = "Flower - Carbon Rose"
 	item_path = /obj/item/grown/carbon_rose
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/donator/fraxinella
 	name = "Flower - Fraxinella"
 	item_path = /obj/item/food/grown/flower/poppy/geranium/fraxinella
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/donator/rainbow_bunch
 	name = "Flower - Rainbow Bunch"
 	item_path = /obj/item/food/grown/flower/rainbow_flower
 	group = "Miscellaneous"
+	stack = /obj/item/food/grown/flower/rose
 
 /datum/loadout_item/head/donator/rainbow_bunch/get_item_information()
 	. = ..()

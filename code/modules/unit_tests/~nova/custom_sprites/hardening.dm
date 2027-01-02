@@ -313,11 +313,10 @@
 /datum/unit_test/custom_sprite_hardening/rebuild_two_fires/Run()
 	var/list/opened = whole_body_editor()
 	var/datum/custom_sprite_editor/markings/hardening_test/editor = opened[1]
-	var/datum/tgui/ui = opened[2]
 	// A twin on the same character, rebuilt in one go, is the reference.
 	var/datum/custom_sprite_editor/markings/hardening_test/twin = allocate(/datum/custom_sprite_editor/markings/hardening_test, editor.preferences, BODY_ZONE_CHEST)
-	TEST_ASSERT(editor.ui_act("toggleParts", list(), ui, null), "Toggling parts must update the window.")
-	twin.hide_parts = editor.hide_parts
+	editor.hide_parts = twin.hide_parts = TRUE
+	editor.request_rebuild()
 	twin.rebuild_resources()
 	var/old_body = REF(editor.preview_body)
 	COOLDOWN_RESET(editor.preferences.custom_sprite_pace, spacing)

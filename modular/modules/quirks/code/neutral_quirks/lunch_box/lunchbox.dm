@@ -412,6 +412,11 @@ GLOBAL_LIST_INIT(possible_player_lunchbox_snack_choice, list(
 		var/obj/item/food/selected_type = GLOB.possible_player_lunchbox_snack_choice[value]
 		return uni_icon(selected_type::icon, selected_type::icon_state)
 
+/// Shares the first snack's pictures, so the menu's sheet has them once.
+/datum/preference/choiced/lunchbox_second_snack_choice/get_spritesheet_key(value)
+	var/datum/preference/first_snack = GLOB.preference_entries[/datum/preference/choiced/lunchbox_first_snack_choice]
+	return first_snack.get_spritesheet_key(value)
+
 /datum/preference/choiced/lunchbox_second_snack_choice/init_possible_values()
 	return list("Random") + assoc_to_keys(GLOB.possible_player_lunchbox_snack_choice)
 

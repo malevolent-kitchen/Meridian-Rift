@@ -27,6 +27,8 @@
 
 /atom/movable/screen/map_view/examine_panel_screen
 	name = "examine panel screen"
+	/// The holder before the panel resets its direction, transform and offsets.
+	var/source_appearance
 
 /datum/examine_panel/ui_interact(mob/user, datum/tgui/ui)
 	if(QDELETED(src) || QDELETED(holder))
@@ -38,6 +40,17 @@
 		examine_panel_screen.del_on_map_removal = FALSE
 		examine_panel_screen.screen_loc = "[examine_panel_screen.assigned_map]:1,1"
 
+	examine_panel_screen.draw_holder(holder)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ExaminePanel")
+		ui.open()
+		examine_panel_screen.display_to(user, ui.window)
+
+/// All viewers share this screen. Keep its stain masks while the picture stays the same.
+/atom/movable/screen/map_view/examine_panel_screen/proc/draw_holder(mob/living/carbon/holder)
+	if(length(overlays) && source_appearance == holder.appearance)
+		return
 	// Awful snowflake fix for holosynth previews - scanlines mess them up
 	var/mutable_appearance/current_mob_appearance
 	if(isholosynth(holder))
@@ -55,14 +68,10 @@
 	current_mob_appearance.pixel_x = 0
 	current_mob_appearance.pixel_y = 0
 
-	examine_panel_screen.cut_overlays()
-	examine_panel_screen.add_overlay(current_mob_appearance)
-
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "ExaminePanel")
-		ui.open()
-		examine_panel_screen.display_to(user, ui.window)
+	source_appearance = holder.appearance
+	cut_overlays()
+	add_overlay(current_mob_appearance)
+	AddComponent(/datum/component/character_visibility, holder)
 
 /datum/examine_panel/ui_data(mob/user)
 

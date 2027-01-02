@@ -1,0 +1,195 @@
+// THIS IS AN APHELION UI FILE
+// Reuse the Augments console, panel edges and scrolling list.
+.Visuals .VisualsProfile {
+  &__panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__brief {
+    flex: 1;
+    min-height: 0;
+    padding-right: 257px;
+  }
+
+  &__directions {
+    position: absolute;
+    right: 10px;
+    top: 12px;
+    width: 252px;
+    height: 96px;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 12px/18px var(--vcr);
+    letter-spacing: 0.05em;
+
+    > :not(:first-child) {
+      flex: none;
+    }
+  }
+
+  &__meta,
+  &__flavor {
+    color: var(--aug-muted);
+  }
+
+  &__name {
+    font: 20px/26px var(--vcr);
+    letter-spacing: 0.04em;
+    color: var(--aug-hot);
+  }
+
+  &__flavor {
+    margin-top: 4px;
+    font: 11px/17px var(--vcr);
+    letter-spacing: 0.1em;
+  }
+
+  &__meta,
+  &__name,
+  &__flavor {
+    text-transform: uppercase;
+  }
+
+  &__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__link {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: 5px;
+    vertical-align: top;
+    text-transform: inherit;
+    letter-spacing: inherit;
+
+    .Icon {
+      font-size: 9px;
+      flex: none;
+      color: var(--aug-link);
+    }
+
+    &:hover {
+      color: var(--aug-text);
+
+      .Icon {
+        color: var(--aug-hot);
+      }
+    }
+  }
+
+  &__excerpt {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font:
+      12px/16px Verdana,
+      sans-serif;
+    color: var(--aug-text);
+  }
+
+  &__switches {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .Visuals__switch {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line-dim);
+
+    &:hover {
+      border-color: var(--aug-hot);
+    }
+  }
+}
+
+.Visuals .VisualsPalette {
+  &.inst {
+    padding-block: 10px;
+  }
+
+  .inst-list {
+    gap: 0;
+    margin: 4px 0 0;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 8px;
+    flex: none;
+    height: 16px;
+
+    button {
+      height: 100%;
+      color: var(--aug-text);
+
+      &:hover {
+        color: var(--aug-hot);
+      }
+    }
+
+    .inst-v {
+      font:
+        11px Verdana,
+        sans-serif;
+    }
+
+    .Visuals__copy {
+      gap: 8px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+
+      .Icon {
+        margin-left: auto;
+      }
+
+      &:not(:hover, :focus-visible, .is-done) .Icon {
+        visibility: hidden;
+      }
+    }
+  }
+}
+
+// A text to click for a copy of it.
+.AugStage .Visuals__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--vcr);
+  letter-spacing: inherit;
+
+  .Icon {
+    font-size: 9px;
+    color: var(--aug-link);
+  }
+
+  .Visuals__swatch {
+    width: 22px;
+    height: 12px;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.16),
+      0 0 0 1px rgb(0 0 0 / 0.55);
+  }
+
+  &:hover,
+  &:hover .Icon,
+  &.is-done,
+  &.is-done .Icon {
+    color: var(--aug-hot);
+  }
+}

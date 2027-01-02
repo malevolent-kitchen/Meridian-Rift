@@ -32,6 +32,8 @@ type Props = {
   /** A custom drawing's pixels, on a canvas `width` wide centred on the tile. */
   painted?: { pixels: PaintedPixel[]; width: number };
   className?: string;
+  /** In the picker, use the same loaded sprite for the back-only label. */
+  showBackOnly?: boolean;
 };
 
 /** Where a sprite's top left goes in a tile, centring `centre` at a zoom. */
@@ -114,7 +116,7 @@ export const Thumb = memo(function Thumb(props: Props) {
     painted?.width,
   ]);
 
-  return (
+  const picture = (
     <canvas
       ref={canvas}
       className={className}
@@ -122,6 +124,18 @@ export const Thumb = memo(function Thumb(props: Props) {
       height={size}
       aria-hidden="true"
     />
+  );
+  if (!props.showBackOnly) {
+    return picture;
+  }
+  const front = markingSprites[0];
+  return (
+    <>
+      {picture}
+      {front && isBlankSprite(front) && (
+        <span className="MarkingsRoom__back">BACK ONLY</span>
+      )}
+    </>
   );
 }, samePicture);
 
@@ -134,6 +148,7 @@ function samePicture(previous: Props, next: Props) {
     previous.centre[1] !== next.centre[1] ||
     previous.body !== next.body ||
     previous.className !== next.className ||
+    previous.showBackOnly !== next.showBackOnly ||
     previous.painted?.width !== next.painted?.width ||
     previous.painted?.pixels !== next.painted?.pixels
   ) {

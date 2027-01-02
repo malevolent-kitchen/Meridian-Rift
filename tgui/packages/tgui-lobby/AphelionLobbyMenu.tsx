@@ -26,6 +26,7 @@ import { BootTerminal } from './components/BootTerminal';
 import { ForgePlaque } from './components/ForgePlaque';
 import { NavMenu } from './components/NavMenu';
 import { NoticeBanner } from './components/NoticeBanner';
+import { NsfwNotice } from './components/NsfwNotice';
 import { WhitelistGate } from './components/WhitelistGate';
 import type { ServerState } from './LobbyMenu';
 import { getLobbyMenuTheme } from './menuTheme';
@@ -45,9 +46,11 @@ export type MeridianLobbyState = {
 
 export function AphelionLobbyMenu({
   onMeridianThemeChange,
+  onNsfwNoticeLeave,
   serverState,
 }: {
   onMeridianThemeChange: (theme: MeridianBaseThemeId) => void;
+  onNsfwNoticeLeave: () => void;
   serverState: ServerState;
 }) {
   const meridianTheme = normalizeMeridianBaseTheme(serverState.meridianTheme);
@@ -178,7 +181,14 @@ export function AphelionLobbyMenu({
       ) : (
         <>
           {!!serverState.notice && <NoticeBanner text={serverState.notice} />}
-          <NavMenu serverState={serverState} assetMap={assetMap} />
+          {serverState.nsfwNotice ? (
+            <NsfwNotice
+              notice={serverState.nsfwNotice}
+              onLeave={onNsfwNoticeLeave}
+            />
+          ) : (
+            <NavMenu serverState={serverState} assetMap={assetMap} />
+          )}
           {meridianTheme === 'meridian_foundry' && <ForgePlaque />}
         </>
       )}

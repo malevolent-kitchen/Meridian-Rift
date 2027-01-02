@@ -401,6 +401,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		savefile.set_entry("default_slot", original_default_slot)
 		return FALSE
 
+	update_unread_character_nova(save_data) // @mod ADDITION
 	// Read everything into cache
 	// Uses priority order as some values may rely on others for creating default values
 	for (var/datum/preference/preference as anything in get_preferences_in_priority_order())

@@ -10,6 +10,7 @@ import {
 import { CharacterPreview } from '../CharacterPreview';
 import {
   drawPreviewFacing,
+  limbRows,
   type PreviewView,
   previewFramePoint,
   previewFrameStyle,
@@ -33,9 +34,9 @@ import {
   type FrameRegions,
   frameRegionsOf,
   type MarkingRegions,
-  regionAt,
   regionBounds,
   regionMask,
+  regionUnder,
 } from './regions';
 import { drawSprite, type Sprite, tintedSprite, useSprites } from './sprites';
 import type { ThumbMarking } from './Thumb';
@@ -142,22 +143,8 @@ export function Mirror(props: Props) {
   }, [taurLegs]);
 
   const zoneAt = (clientX: number, clientY: number) => {
-    const { frame, view, regions: map } = anchor.current;
-    if (!frame || !view || !map) {
-      return null;
-    }
-    const box = frame.getBoundingClientRect();
-    if (!box.width || !box.height) {
-      return null;
-    }
-    const { width, height } = view.shown.preview;
-    return (
-      regionAt(
-        map,
-        ((clientX - box.left) / box.width) * width,
-        ((clientY - box.top) / box.height) * height,
-      ) ?? null
-    );
+    const { frame, regions: map } = anchor.current;
+    return regionUnder(map, frame, clientX, clientY) ?? null;
   };
 
   return (
@@ -432,6 +419,7 @@ function CardLitLayer(props: {
             );
           }}
           paintKey={custom}
+          onTaur={custom.width > TILE}
         />
       )}
     </>
@@ -508,11 +496,15 @@ function FrameCanvas(props: {
   paint: (context: CanvasRenderingContext2D, left: number, top: number) => void;
   paintKey: unknown;
   className: string;
+  /** Whether it's on a taur's lower body. */
+  onTaur?: boolean;
 }) {
-  const { view, paint, paintKey, className } = props;
+  const { view, paint, paintKey, className, onTaur } = props;
   const { shown, dir, scale, x, y } = view;
   const { preview } = shown;
   const canvas = useRef<HTMLCanvasElement>(null);
+  // A tall taur's drawing has its limbs moved already. Its lower body stays put.
+  const limbs = onTaur ? preview : { ...preview, rows: limbRows(preview) };
 
   useLayoutEffect(() => {
     const context = canvas.current?.getContext('2d');
@@ -528,7 +520,7 @@ function FrameCanvas(props: {
     }
     sourceContext.imageSmoothingEnabled = false;
     paint(sourceContext, preview.x, preview.height - preview.y - TILE);
-    drawPreviewFacing(context, source, preview, dir, 0);
+    drawPreviewFacing(context, source, limbs, dir, 0);
   }, [preview, dir, paintKey]);
 
   return (

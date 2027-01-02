@@ -95,6 +95,8 @@
 	var/list/sent_views
 	/// Each change of codes gets a fresh serial so the window can detect skipped updates.
 	var/view_serial = 0
+	/// Key in the data -> the preview picture or glow the window last got under it. Empty on a fresh window or a resync.
+	var/list/sent_pictures = list()
 	/// Private dummy used to build guides and previews; released on close.
 	var/mob/living/carbon/human/dummy/preview_body
 	/// Drawing kind: hair, facial_hair or markings. Also this editor's key in the preferences editor registry.
@@ -157,14 +159,18 @@
 	var/show_gradient = TRUE
 	/// Drawing bounds as the body allows them, before any views are locked.
 	var/list/unlocked_bounds
-	/// Whether hair and parts that hang over the drawing are left out of the guide. Previews always show them.
-	var/hide_parts = TRUE
+	/// Whether the body parts that take paint are off a markings canvas, so what is behind them can be painted. Previews always show them.
+	var/hide_parts = FALSE
 	/// Whether underwear is left out of guides and previews.
 	var/hide_underwear = FALSE
 	/// Whether a previous saved style differs from the draft, as of the last preview refresh or save.
 	var/can_restore_previous = FALSE
 	/// Guides, the draw mask or the region map changed since the window last received static data.
 	var/static_dirty = FALSE
+	/// Part of the static data -> the key it had when the window was last sent it, see needs_static().
+	var/list/static_sent = list()
+	/// TRUE only while ui_interact() sends static data to an open window, which still has what it was sent before. One that opens or loads again needs all of it.
+	var/updates_window = FALSE
 	/// The view the window shows.
 	var/visible_direction = "2"
 	/// The guide's look as the last rebuild captured it.
@@ -207,8 +213,6 @@
 	picture_name = "editor[++editors_made]"
 	src.preferences = preferences
 	src.target = target
-	if(custom_style_hair_target(target))
-		hide_parts = FALSE
 	// Start the way character setup is already previewing the character.
 	if(can_hide_underwear() && (preferences.preview_pref in list(PREVIEW_PREF_NAKED, PREVIEW_PREF_NAKED_AROUSED)))
 		hide_underwear = TRUE
@@ -253,10 +257,17 @@
 /datum/custom_sprite_editor/proc/create_preview_body()
 	if(context == "salon")
 		var/mob/living/carbon/human/recipient = session?.recipient_ref?.resolve()
-		return QDELETED(recipient) ? null : custom_sprite_salon_dummy(recipient)
-	var/mob/living/carbon/human/dummy/body = new
+		if(QDELETED(recipient))
+			return null
+		session.update_unseen()
+		return custom_sprite_salon_dummy(recipient, session.unseen)
+	var/mob/living/carbon/human/dummy/drawing/body = new
 	preferences.apply_prefs_to(body, TRUE, visuals_only = TRUE)
 	return body
+
+/// The body a drawing editor shows, at average height whatever its own. Its pictures leave out the filters that stretch limbs, so parts that moved for a height would leave the pixels they're painted on.
+/mob/living/carbon/human/dummy/drawing/stretches_each_image()
+	return FALSE
 
 /// Context hook: whether this destination may use emissive paint.
 /datum/custom_sprite_editor/proc/emissives_allowed()
@@ -266,11 +277,12 @@
  * Applies the context's current view locks to the drawing bounds.
  *
  * Locks can change while the window is open, so this runs on every update and before every action
- * rather than only when the preview body is rebuilt.
+ * rather than only when the preview body is rebuilt. So can what a salon artist may see, which has that body made again.
  *
  * Returns TRUE when the locks changed.
  */
 /datum/custom_sprite_editor/proc/sync_locked_views(push = TRUE)
+	session?.update_unseen()
 	if(!length(unlocked_bounds) || !islist(workspace.draw_bounds))
 		return FALSE
 	var/list/locked = locked_directions()
@@ -306,39 +318,45 @@
 /datum/custom_sprite_editor/proc/hair_context_problem(list/hair)
 	return preferences.custom_style_hair_problem(hair, target)
 
-/// Context hook: the appearance guides and previews render, and any extra overlays to add.
+/// Context hook: the appearance guides render. A markings guide leaves out the hair, which takes no markings and hides what does.
 /datum/custom_sprite_editor/proc/render_appearance(mob/living/carbon/human/body)
-	if(custom_style_hair_target(target) || !hide_parts)
-		return body
-	return custom_sprite_limb_appearance(body)
+	return custom_style_hair_target(target) ? body : custom_sprite_limb_appearance(body)
 
-/// Markings can hide parts that cover the body; hair editors always keep the full look visible.
+/// Context hook: whether body parts can be taken off the canvas, to paint the body behind them.
 /datum/custom_sprite_editor/proc/can_hide_parts()
-	return !custom_style_hair_target(target)
+	return FALSE
 
 /// Context hook: whether underwear can be left out of guides and previews.
 /datum/custom_sprite_editor/proc/can_hide_underwear()
 	return context != "salon" && target == "markings"
 
 /**
- * Takes wings, tails and other parts that hang over the limb off the preview body while the guide is drawn.
+ * Takes tails and other parts that hang over the canvas's paint off the preview body while the guide is drawn. Parts the
+ * canvas shows stay.
  *
  * Only the guide leaves them out: rebuild_resources() puts them back once the guides are rendered,
  * so previews still show the whole look. A taur body carries its own drawing, so it always stays.
  *
- * Returns the removed overlays, each mapped to the limb it came off, or null when nothing was removed.
+ * Returns the removed overlays, each mapped to the limb it came off, or null when nothing was removed. The caller
+ * redraws the body.
  */
 /datum/custom_sprite_editor/proc/hide_obstructing_parts()
 	var/list/hidden
 	for(var/obj/item/bodypart/limb as anything in preview_body.bodyparts)
 		for(var/datum/bodypart_overlay/part in LAZYCOPY(limb.bodypart_overlays))
-			if(!custom_sprite_obstructing_overlay(part))
+			if(!custom_sprite_obstructing_overlay(part, limb, preview_body, !hide_parts))
 				continue
 			limb.remove_bodypart_overlay(part, FALSE)
 			LAZYSET(hidden, part, limb)
-	if(hidden)
-		preview_body.update_body_parts()
 	return hidden
+
+/// Takes the paint off the preview body's parts while the guide is drawn. Returns each painted part mapped to its paint.
+/datum/custom_sprite_editor/proc/take_part_paint()
+	. = list()
+	for(var/datum/bodypart_overlay/mutant/part as anything in custom_sprite_body_parts(preview_body))
+		if(part.custom_paint)
+			.[part] = part.custom_paint
+			part.custom_paint = null
 
 /// Context hook: worn overlays to add to guides and previews. Character setup adds none.
 /datum/custom_sprite_editor/proc/render_overlays()
@@ -445,20 +463,12 @@
 		stale_guides[direction] = TRUE
 		stale_previews[direction] = TRUE
 	apply_draft_base_markings()
-	// Captured before parts are taken off for the guide: paint under them is covered whether or not the guide shows them.
 	cover_looks = null
 	cover_key = null
-	if(target == "markings")
-		var/list/key = list()
-		cover_looks = custom_sprite_cover_looks(preview_body, key, context == "salon" ? session?.recipient() : null)
-		cover_key = json_encode(key)
 	cover_rows = list()
-	// Everything taken off the body for the guides, mapped to its limb, to put back afterwards.
+	// Taken off the body while the guides are drawn and put back afterwards: whole overlays, mapped to their limb, and the paint parts wear.
 	var/list/hidden_overlays
-	if(can_hide_parts() && hide_parts)
-		hidden_overlays = hide_obstructing_parts()
-	if(can_hide_underwear() && hide_underwear)
-		preview_body.set_all_underwear_visibility(TRUE)
+	var/list/part_paint
 	if(custom_style_hair_target(target) && workspace.hair_context)
 		// Hiding the gradient leaves the saved look alone; only this preview body drops it.
 		var/list/context = workspace.hair_context
@@ -477,17 +487,18 @@
 		head?.set_custom_head_drawing(target, null)
 		preview_body.update_hair()
 	else
+		part_paint = take_part_paint()
+		capture_covers()
 		update_draw_area()
 		palette = sample_marking_palette()
-		var/hid_paint = FALSE
+		hidden_overlays = hide_obstructing_parts()
 		for(var/obj/item/bodypart/limb as anything in preview_body.bodyparts)
 			// Hide paint only while rendering guides, retaining every donor layer's exact snapshot.
 			for(var/datum/bodypart_overlay/custom_marking/marking in LAZYCOPY(limb.bodypart_overlays))
 				LAZYSET(hidden_overlays, marking, limb)
 				limb.remove_bodypart_overlay(marking, FALSE)
-				hid_paint = TRUE
-		// The limbs the body already drew still carry that paint until they're composed again.
-		if(hid_paint)
+		// The limbs the body already drew still carry all that until they're composed again.
+		if(hidden_overlays || length(part_paint))
 			preview_body.update_body_parts()
 	unlocked_bounds = deep_copy_list(workspace.draw_bounds)
 	// Temporary view locks restrict edits, never the pixels retained by the draft.
@@ -499,13 +510,19 @@
 	for(var/datum/bodypart_overlay/overlay as anything in hidden_overlays)
 		var/obj/item/bodypart/limb = hidden_overlays[overlay]
 		limb.add_bodypart_overlay(overlay, FALSE)
-	if(hidden_overlays)
+	for(var/datum/bodypart_overlay/mutant/part, paint in part_paint)
+		part.custom_paint = paint
+	if(hidden_overlays || length(part_paint))
 		preview_body.update_body_parts()
 	resources_ready = TRUE
 	return TRUE
 
-/// Context hook: puts the draft's native base markings on the preview body. Only the markings editor has any.
+/// Context hook: puts the draft's native base markings on the preview body and redraws it. Only the markings editor has any.
 /datum/custom_sprite_editor/proc/apply_draft_base_markings()
+	return
+
+/// Context hook: finds what can hide a markings draft's paint, for cover_looks and cover_key.
+/datum/custom_sprite_editor/proc/capture_covers()
 	return
 
 /// Context hook: sets a markings draft's drawing bounds and mask from the preview body.
@@ -592,7 +609,7 @@
 
 /// Context hook: one view's cover rows, read inside the view's own box before any lock so an unlocked view is right at once.
 /datum/custom_sprite_editor/proc/cover_rows_for(direction)
-	return custom_sprite_cover_rows(cover_looks, direction, workspace.width, -BODYPARTS_LAYER, cover_key, unlocked_bounds ? unlocked_bounds[direction] : null)
+	return
 
 /**
  * Draws one view of the preview captured for preview_hash, walking the look once for every view. The others it
@@ -609,11 +626,15 @@
 		request_other_views()
 	return TRUE
 
-/// Draws these views of the preview from its walk, and their glows with the lights off.
+/// One view of the preview as an iconforge recipe, from render_preview()'s walk.
+/datum/custom_sprite_editor/proc/preview_recipe(view)
+	return preview_recipes[view]
+
+/// Draws these views of the preview, and their glows with the lights off.
 /datum/custom_sprite_editor/proc/draw_previews(list/views)
 	var/list/recipes = list()
 	for(var/view in views)
-		recipes[view] = preview_recipes[view]
+		recipes[view] = preview_recipe(view)
 	for(var/view, url in custom_sprite_draw_recipes(recipes, CALLBACK(src, PROC_REF(publish_picture)), "[picture_name]_preview"))
 		preview_urls[view] = url
 		stale_previews -= view
@@ -745,7 +766,9 @@
 			if(ui.status <= UI_CLOSE)
 				ui.close()
 				return
+			updates_window = TRUE
 			ui.send_full_update(always_instant = TRUE)
+			updates_window = FALSE
 			if(opening)
 				bring_to_front(user, ui)
 			return
@@ -756,39 +779,59 @@
 		return
 	var/static/list/interfaces = list("hair" = "CustomHairEditor", "facial_hair" = "CustomFacialHairEditor")
 	sent_views = null
+	sent_pictures = list()
 	ui = new(user, src, interfaces[target] || "CustomMarkingsEditor", window_title())
 	ui.set_autoupdate(FALSE)
 	static_dirty = FALSE
 	ui.open()
 
 /datum/custom_sprite_editor/ui_assets(mob/user)
-	// Reuse character preferences' cached spritesheet, including for a salon artist.
-	return can_change_hair() ? list(get_asset_datum(/datum/asset/spritesheet_batched/preferences)) : list()
+	return can_change_hair() ? list(get_asset_datum(/datum/asset/spritesheet_batched/editor_hair)) : list()
+
+/**
+ * Whether a part of the static data has to go out: the window opens or loads again, or the part changed. The window keeps
+ * what an update leaves out, and most of its static data is the same after every rebuild. A part that goes out is noted as
+ * sent, so ask once for each.
+ *
+ * Arguments:
+ * - part: The part's name.
+ * - key: What it depends on, as text, or the part itself if it's a list that is replaced and never written to.
+ */
+/datum/custom_sprite_editor/proc/needs_static(part, key)
+	if(updates_window && static_sent[part] == key)
+		return FALSE
+	static_sent[part] = key
+	return TRUE
 
 /datum/custom_sprite_editor/ui_static_data(mob/user)
 	// Static data is only built for a send, which carries every pending change.
 	static_dirty = FALSE
 	. = list()
-	if(can_change_hair())
-		.["hairStyles"] = available_hairstyles()
-		.["hairStyleIcons"] = hairstyle_icons()
-	.["context"] = context
-	.["maxCustomColors"] = CUSTOM_SPRITE_MAX_CUSTOM_COLORS
-	if(target == "hair")
-		.["maxAppendages"] = CUSTOM_SPRITE_MAX_APPENDAGES
-		.["maxAppendageName"] = CUSTOM_SPRITE_MAX_APPENDAGE_NAME
-	.["backgrounds"] = custom_sprite_background_tiles()
-	.["defaultBackground"] = preferences?.read_preference(/datum/preference/choiced/background_state)
+	if(needs_static("constants", target))
+		if(can_change_hair())
+			.["hairStyles"] = available_hairstyles()
+			.["hairStyleIcons"] = hairstyle_icons()
+		.["context"] = context
+		.["maxCustomColors"] = CUSTOM_SPRITE_MAX_CUSTOM_COLORS
+		if(target == "hair")
+			.["maxAppendages"] = CUSTOM_SPRITE_MAX_APPENDAGES
+			.["maxAppendageName"] = CUSTOM_SPRITE_MAX_APPENDAGE_NAME
+		.["backgrounds"] = custom_sprite_background_tiles()
+		.["defaultBackground"] = preferences?.read_preference(/datum/preference/choiced/background_state)
 	var/list/copy_look = target == "hair" && resources_ready && resources_hair ? json_decode(resources_hair) : null
 	.["baseCopyInfo"] = resources_ready && (copy_look || istype(src, /datum/custom_sprite_editor/markings)) ? list("source" = REF(src), "style" = copy_look?["style"], "origin" = base_copy_origin(), "height" = workspace.height) : null
-	.["guides"] = guide_urls
+	// Drawn together in a list of their own. The cover rows of the views the window isn't showing follow in an update of theirs.
+	if(needs_static("guides", guide_urls))
+		.["guides"] = guide_urls
 	.["drawMask"] = workspace.draw_mask
 	.["coverMask"] = cover_rows
 	.["coverParts"] = cover_looks ? custom_sprite_cover_labels(cover_looks) : list()
 	.["coverWorn"] = cover_looks ? custom_sprite_cover_worn(cover_looks) : list()
 	if(target == "hair" && resources_ready)
 		var/datum/sprite_accessory/hair/hairstyle = custom_style_hair_accessories(target)[workspace.hair_context?["style"]]
-		.["tryOnHats"] = custom_hair_try_on_ui_data(workspace.height, guide_lift, hairstyle?.y_offset || 0)
+		var/y_offset = hairstyle?.y_offset || 0
+		if(needs_static("hats", "[workspace.height]|[guide_lift?.Join("|")]|[y_offset]"))
+			.["tryOnHats"] = custom_hair_try_on_ui_data(workspace.height, guide_lift, y_offset)
 
 /// Omit unchanged codes. Only the base views belong to the workspace cache, so copy them first.
 /datum/custom_sprite_editor/proc/send_changed_views(list/canvas)
@@ -827,7 +870,7 @@
 	editor_data["serverPalette"] = (sampled_palette | guide_palette) & workspace.palette
 	editor_data["serverSelectedColor"] = selected_color
 	editor_data["sprite"]["selectionPreview"] = TRUE
-	var/list/data = list("editorData" = editor_data, "customTint" = custom_tint, "displayTint" = custom_palette_tint(), "colorMode" = color_mode, "emissive" = workspace.emissive, "emissiveAllowed" = emissives_allowed(), "saveRevision" = save_revision, "saveError" = save_error, "customPalette" = custom_palette, "availableColors" = length(custom_palette) ? workspace.palette : list(), "previews" = preview_urls, "edited" = workspace.edited_directions, "drawBounds" = workspace.draw_bounds, "resourcesReady" = resources_ready, "transferError" = transfer_error, "transferNotice" = transfer_notice, "noticeRevision" = notice_revision, "visibleView" = visible_direction, "strokeNotice" = stroke_notice)
+	var/list/data = list("editorData" = editor_data, "customTint" = custom_tint, "displayTint" = custom_palette_tint(), "colorMode" = color_mode, "emissive" = workspace.emissive, "emissiveAllowed" = emissives_allowed(), "saveRevision" = save_revision, "saveError" = save_error, "customPalette" = custom_palette, "availableColors" = length(custom_palette) ? workspace.palette : list(), "edited" = workspace.edited_directions, "drawBounds" = workspace.draw_bounds, "resourcesReady" = resources_ready, "transferError" = transfer_error, "transferNotice" = transfer_notice, "noticeRevision" = notice_revision, "visibleView" = visible_direction, "strokeNotice" = stroke_notice)
 	if(custom_style_hair_target(target))
 		data["hairStyle"] = pending_hairstyle || workspace.hair_context?["style"]
 		data["hairColor"] = workspace.hair_context?["color"]
@@ -847,8 +890,12 @@
 	data["hideUnderwear"] = hide_underwear
 	// TGUI merges updates, so an absent candidate must explicitly clear the previous preview.
 	data["candidate"] = candidate ? list("source" = candidate["source"], "previews" = candidate["previews"], "summary" = candidate["summary"]) : null
-	// Glows only light the preview with its lights off; turned on again, null clears them.
-	data["glows"] = lights_off ? glow_urls : null
+	// The window keeps what it last got under each key, so a picture only goes out once it's drawn again. Glows light the preview with its lights off; turned on again, null clears them.
+	for(var/view in GLOB.custom_style_directions)
+		for(var/key, picture in list("preview[view]" = preview_urls[view], "glow[view]" = lights_off ? glow_urls[view] : null))
+			if(!(key in sent_pictures) || sent_pictures[key] != picture)
+				sent_pictures[key] = picture
+				data[key] = picture
 	data["bloom"] = user?.client?.prefs?.read_preference(/datum/preference/numeric/emissive_bloom)
 	return data + context_ui_data()
 
@@ -859,6 +906,7 @@
 	if(action == "canvasResync")
 		// A reload or dropped update left the window without a view. Queued strokes defer push() until the drain.
 		sent_views = null
+		sent_pictures = list()
 		push()
 		return FALSE
 	// Strokes over the budget go in first, in order. Until they have, the window can only send more strokes, switch views and turn its preview's lights off or on: anything else is ignored, and the drain's update shows where things stand.
@@ -930,13 +978,13 @@
 			if(!can_hide_parts())
 				return FALSE
 			hide_parts = !hide_parts
-			request_rebuild()
+			request_rebuild(reuse_body = TRUE)
 			return TRUE
 		if("toggleUnderwear")
 			if(!can_hide_underwear())
 				return FALSE
 			hide_underwear = !hide_underwear
-			request_rebuild()
+			request_rebuild(reuse_body = TRUE)
 			return TRUE
 		if("toggleGradient")
 			if(!custom_style_hair_target(target))
@@ -1185,17 +1233,27 @@
 		LAZYSET(choices_by_target, target, choices)
 	return choices
 
-/// Cached preference icon classes for exactly the styles the editor already offers.
+/// Every hairstyle and facial hairstyle on a head, for the editors' own pickers. Character setup draws its lists itself, see the style_lists module.
+/datum/asset/spritesheet_batched/editor_hair
+	name = "editor_hair"
+
+/datum/asset/spritesheet_batched/editor_hair/create_spritesheets()
+	for(var/_target, fields in GLOB.custom_style_hair_preferences)
+		var/datum/preference/choiced/entry = GLOB.preference_entries[fields["style"]]
+		for(var/style in entry.get_choices())
+			var/datum/sprite_accessory/accessory = entry.get_style(style)
+			var/datum/sprite_accessory/hair/hairstyle = astype(accessory, /datum/sprite_accessory/hair)
+			insert_icon(entry.get_spritesheet_key(style), generate_icon_with_head_accessory(accessory, hairstyle?.y_offset))
+
+/// The class of each style the editor offers, in the editor_hair sheet.
 /datum/custom_sprite_editor/proc/hairstyle_icons()
 	var/static/list/icons_by_target
 	var/list/icons = LAZYACCESS(icons_by_target, target)
 	if(isnull(icons))
 		var/datum/preference/choiced/entry = GLOB.preference_entries[GLOB.custom_style_hair_preferences[target]["style"]]
-		var/list/catalog = entry.compile_constant_data()
-		var/list/preference_icons = catalog["icons"]
 		icons = list()
 		for(var/style in available_hairstyles())
-			icons[style] = preference_icons[style]
+			icons[style] = entry.get_spritesheet_key(style)
 		LAZYSET(icons_by_target, target, icons)
 	return icons
 
@@ -1340,7 +1398,7 @@
 /// Takes a newly captured preview look: the visible view is drawn now, the others in the next fire.
 /datum/custom_sprite_editor/proc/adopt_preview(mutable_appearance/look, hash, push)
 	preview_appearance = look
-	preview_width = custom_sprite_preview_width(preview_body)
+	preview_width = max(workspace.width, custom_sprite_preview_width(preview_body))
 	// Pictures reach up as far as the hair does, lifted hairstyles such as Afro (Huge) included.
 	preview_height = max(workspace.height, custom_sprite_preview_height(preview_body))
 	preview_hash = hash

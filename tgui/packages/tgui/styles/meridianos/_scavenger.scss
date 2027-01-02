@@ -3,8 +3,7 @@
 .theme-meridian_scavenger {
   .Window,
   .TitleBar,
-  .Tabs,
-  .PreferencesMenu__appearanceRail {
+  .Tabs {
     background-color: var(--console-surface-base);
     background-image:
       linear-gradient(rgb(0 0 0 / 24%), rgb(0 0 0 / 24%)),
@@ -65,17 +64,10 @@
       inset 0 -1px 0 var(--console-surface-recessed);
   }
 
-  .Tabs,
-  .PreferencesMenu__appearanceRail {
+  .Tabs {
     box-shadow:
       inset 1px 0 0 var(--console-border-control),
       inset -1px 0 0 var(--console-border-subtle);
-  }
-
-  .PreferencesMenu__settings {
-    // PreferenceList uses a translucent black fill. Give it an opaque backing
-    // so the casing texture cannot show through the actual form rows.
-    background-color: var(--console-surface-canvas);
   }
 
   .Section {
@@ -114,8 +106,6 @@
     .Window,
     .TitleBar,
     .Tabs,
-    .PreferencesMenu__appearanceRail,
-    .PreferencesMenu__settings,
     .Section > .Section__title {
       background: Canvas;
       box-shadow: none;

@@ -1,4 +1,4 @@
-/// Supported drawing zones and their editor labels.
+/// Supported drawing zones and their editor labels: limbs and hands, the taur body, then every body part that takes paint.
 GLOBAL_LIST_INIT(custom_marking_zone_labels, list(
 	BODY_ZONE_HEAD = "Head",
 	BODY_ZONE_CHEST = "Torso",
@@ -9,6 +9,28 @@ GLOBAL_LIST_INIT(custom_marking_zone_labels, list(
 	BODY_ZONE_L_LEG = "Left leg",
 	BODY_ZONE_R_LEG = "Right leg",
 	CUSTOM_MARKING_ZONE_TAUR = "Taur lower body",
+	ORGAN_SLOT_EXTERNAL_SNOUT = "Snout",
+	ORGAN_SLOT_EARS = "Ears",
+	ORGAN_SLOT_EXTERNAL_HORNS = "Horns",
+	ORGAN_SLOT_EXTERNAL_FRILLS = "Frills",
+	ORGAN_SLOT_EXTERNAL_SPINES = "Spines",
+	ORGAN_SLOT_EXTERNAL_ANTENNAE = "Antennae",
+	ORGAN_SLOT_EXTERNAL_FLUFF = "Fluff",
+	ORGAN_SLOT_EXTERNAL_HEAD_ACCESSORY = "Head accessory",
+	ORGAN_SLOT_EXTERNAL_NECK_ACCESSORY = "Neck accessory",
+	ORGAN_SLOT_EXTERNAL_POD_HAIR = "Pod hair",
+	ORGAN_SLOT_EXTERNAL_SKRELL_HAIR = "Skrell hair",
+	ORGAN_SLOT_EXTERNAL_CAP = "Mushroom cap",
+	ORGAN_SLOT_EXTERNAL_SYNTH_ANTENNA = "Synth antenna",
+	ORGAN_SLOT_EXTERNAL_XENODORSAL = "Xenodorsal",
+	ORGAN_SLOT_EXTERNAL_XENOHEAD = "Xenohead",
+	ORGAN_SLOT_EXTERNAL_WINGS = "Wings",
+	ORGAN_SLOT_BREASTS = "Breasts",
+	ORGAN_SLOT_PENIS = "Penis",
+	CUSTOM_MARKING_ZONE_PENIS_ERECT = "Erect penis",
+	ORGAN_SLOT_TESTICLES = "Testicles",
+	ORGAN_SLOT_VAGINA = "Vagina",
+	ORGAN_SLOT_BUTT = "Butt",
 ))
 
 /// Serialized cardinal direction keys: Front, Back, Right, Left.
@@ -39,9 +61,13 @@ GLOBAL_LIST_INIT(custom_marking_hand_arms, list(
 	BODY_ZONE_PRECISE_R_HAND = BODY_ZONE_R_ARM,
 ))
 
-/// The bodypart that carries a marking zone's paint.
+/// The bodypart that carries a limb, hand or taur zone's paint. A body part carries its own (custom_marking_part_types()).
 /proc/custom_marking_zone_limb(zone)
 	return zone == CUSTOM_MARKING_ZONE_TAUR ? BODY_ZONE_CHEST : ((zone && GLOB.custom_marking_hand_arms[zone]) || zone)
+
+/// Whether a marking zone is a body part's own, rather than a limb's, a hand's or the taur body's.
+/proc/custom_marking_part_zone(zone)
+	return !!GLOB.custom_marking_zone_labels[zone] && zone != CUSTOM_MARKING_ZONE_TAUR && !(zone in GLOB.marking_zones)
 
 /// The overlay identity for a marking zone, so zone, hand and taur paint on one bodypart stay independent.
 /proc/custom_marking_zone_overlay_type(zone)
@@ -59,15 +85,23 @@ GLOBAL_LIST_INIT(custom_marking_hand_arms, list(
 		if(arm == zone)
 			return hand
 
-/// A zone's own drawing width: the taur spans the wide canvas, everything else the body's 32 pixels.
+/// A zone's own drawing width: the taur and wings span the wide canvas, everything else the body's 32 pixels.
 /proc/custom_marking_zone_width(zone)
-	return zone == CUSTOM_MARKING_ZONE_TAUR ? CUSTOM_SPRITE_TAUR_WIDTH : 32
+	return (zone == CUSTOM_MARKING_ZONE_TAUR || zone == ORGAN_SLOT_EXTERNAL_WINGS) ? CUSTOM_SPRITE_TAUR_WIDTH : 32
+
+/// The most rows a zone's drawing may have: some ears, horns and head accessories reach past the top of the tile.
+/proc/custom_marking_zone_height(zone)
+	return (zone == ORGAN_SLOT_EARS || zone == ORGAN_SLOT_EXTERNAL_HORNS || zone == ORGAN_SLOT_EXTERNAL_HEAD_ACCESSORY) ? CUSTOM_SPRITE_TALL_HEIGHT : 32
+
+/// Whether a drawing's canvas is one its zone saves. A tall zone's drawing stays 32 rows while nothing is painted above them.
+/proc/custom_marking_zone_fits(zone, list/drawing)
+	return custom_sprite_width(drawing) == custom_marking_zone_width(zone) && custom_sprite_height(drawing) <= custom_marking_zone_height(zone)
 
 /// The format owns the canvas dimensions; legacy drawings always remain 32 by 32.
 /proc/custom_sprite_width(list/drawing)
 	return drawing?["version"] == 3 ? CUSTOM_SPRITE_TAUR_WIDTH : 32
 
-/// Tall hair drawings are version 4; every other drawing is 32 rows.
+/// Tall drawings are version 4; every other drawing is 32 rows.
 /proc/custom_sprite_height(list/drawing)
 	return drawing?["version"] == 4 ? CUSTOM_SPRITE_TALL_HEIGHT : 32
 
@@ -274,7 +308,7 @@ GLOBAL_LIST_INIT(custom_marking_hand_arms, list(
 	var/list/clean = list()
 	for(var/body_zone in GLOB.custom_marking_zone_labels)
 		var/list/drawing = custom_sprite_validate(drawings[body_zone])
-		if(drawing && custom_sprite_height(drawing) == 32 && (body_zone == CUSTOM_MARKING_ZONE_TAUR) == (custom_sprite_width(drawing) == CUSTOM_SPRITE_TAUR_WIDTH))
+		if(drawing && custom_marking_zone_fits(body_zone, drawing))
 			clean[body_zone] = drawing
 	return length(clean) ? clean : null
 

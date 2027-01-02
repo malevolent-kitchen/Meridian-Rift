@@ -114,14 +114,23 @@ export type GraffitiUnfinished = Omit<GraffitiLibraryEntry, 'id'> & {
   revealed: GraffitiArt | null;
 };
 
+/** A tile behind the canvas and the pictures. It repeats upward for a tall one. */
 export type CustomSpriteBackground = {
   name: string;
   url: string;
   wideUrl: string;
-  tallUrl: string;
 };
 
-export type CustomSpriteEditorData = {
+/**
+ * Each view's preview picture and its glow, under keys of their own: an update only has those drawn again, and the
+ * window keeps the rest. One that loads again lacks them until its resync. A glow is what glows in the picture, or ""
+ * when nothing does, and comes only while the window has its lights off.
+ */
+type PreviewPictures = Partial<
+  Record<`preview${Dir}` | `glow${Dir}`, string | null>
+>;
+
+export type CustomSpriteEditorData = PreviewPictures & {
   context?: 'preferences' | 'salon' | 'graffiti';
   baseCopyInfo?: BaseCopyInfo | null;
   baseCopyResult?: BaseCopyResult;
@@ -145,17 +154,11 @@ export type CustomSpriteEditorData = {
   availableColors: string[];
   maxCustomColors: number;
   guides: Record<Dir, string>;
-  previews: Record<Dir, string>;
-  /**
-   * Each view's glow, for the preview's lights-off view: what glows in its
-   * picture, or "" when nothing does. Sent only while the window has its
-   * lights off; a view's comes once it's drawn.
-   */
-  glows?: Partial<Record<Dir, string>> | null;
   /** How far what glows blooms with the lights off: the player's bloom setting. */
   bloom?: number | null;
   edited: Record<Dir, boolean>;
   drawBounds: Record<Dir, [number, number, number, number] | null>;
+  /** Which pixels tools may change, "1"/"0" rows. With `regions` the window makes it from those and `lockedRegions`. */
   drawMask?: Partial<Record<Dir, string[]>> | null;
   resourcesReady?: boolean;
   transferError?: string | null;
@@ -170,6 +173,13 @@ export type CustomSpriteEditorData = {
   hideParts?: BooleanLike;
   canHideUnderwear?: BooleanLike;
   hideUnderwear?: BooleanLike;
+  /** Whether the penis can be switched between its two drawings, soft and erect. */
+  canShowErect?: BooleanLike;
+  erect?: BooleanLike;
+  /** How the canvas shows the body, such as with its parts hidden. Strokes send it back. */
+  exposure?: number;
+  /** One of the body's buttons was pressed and the canvas still shows it the old way. */
+  bodyChanging?: BooleanLike;
   showGradient?: BooleanLike;
   maxBaseMarkings?: number;
   lockedDirections?: string[] | null;
@@ -184,6 +194,7 @@ export type CustomSpriteEditorData = {
   applyDuration?: number;
   backgrounds?: CustomSpriteBackground[];
   defaultBackground?: string | null;
+  /** Which region each canvas pixel belongs to: rows of marks, 1-9 then a-z, that count into regionZones. */
   regions?: Partial<Record<Dir, string[]>> | null;
   regionZones?: string[];
   regionLabels?: Record<string, string>;
@@ -191,7 +202,8 @@ export type CustomSpriteEditorData = {
   focusRevision?: number;
   regionMarkings?: Record<string, RegionMarking[]>;
   regionMarkingChoices?: Record<string, string[]>;
-  regionMarkingIcons?: Record<string, Record<string, string>>;
+  /** Marking name -> the number its picker sprite classes end in, whichever zone they're for. */
+  markingIconIds?: Record<string, number>;
   /** Static: the key of the sheets' data for the body as it is now. */
   markingSheetsKey?: string;
   /** Sent once a sheet first asks, and kept. */

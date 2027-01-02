@@ -33,46 +33,57 @@
 /datum/loadout_item/gloves/black
 	name = "Gloves (Black)"
 	item_path = /obj/item/clothing/gloves/color/black
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/brown
 	name = "Gloves (Brown)"
 	item_path = /obj/item/clothing/gloves/color/brown
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/blue
 	name = "Gloves (Blue)"
 	item_path = /obj/item/clothing/gloves/color/blue
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/green
 	name = "Gloves (Green)"
 	item_path = /obj/item/clothing/gloves/color/green
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/grey
 	name = "Gloves (Grey)"
 	item_path = /obj/item/clothing/gloves/color/grey
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/light_brown
 	name = "Gloves (Light Brown)"
 	item_path = /obj/item/clothing/gloves/color/light_brown
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/orange
 	name = "Gloves (Orange)"
 	item_path = /obj/item/clothing/gloves/color/orange
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/purple
 	name = "Gloves (Purple)"
 	item_path = /obj/item/clothing/gloves/color/purple
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/red
 	name = "Gloves (Red)"
 	item_path = /obj/item/clothing/gloves/color/red
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/white
 	name = "Gloves (White)"
 	item_path = /obj/item/clothing/gloves/color/white
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/yellow
 	name = "Gloves (Yellow)"
 	item_path = /obj/item/clothing/gloves/color/ffyellow
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/yellow/get_item_information()
 	. = ..()
@@ -81,18 +92,22 @@
 /datum/loadout_item/gloves/kim
 	name = "Gloves - Aerostatic"
 	item_path = /obj/item/clothing/gloves/kim
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/lalune_long
 	name = "Gloves - Designer"
 	item_path = /obj/item/clothing/gloves/designer
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/evening
 	name = "Gloves - Evening"
 	item_path = /obj/item/clothing/gloves/evening
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/rainbow
 	name = "Gloves - Rainbow"
 	item_path = /obj/item/clothing/gloves/color/rainbow
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/maid_arm_covers
 	name = "Maid Arm Covers (Colorable)"
@@ -109,6 +124,7 @@
 /datum/loadout_item/gloves/recolorable
 	name = "Gloves (Colorable)"
 	item_path = /obj/item/clothing/gloves/recolorable
+	stack = /obj/item/clothing/gloves/recolorable
 
 /datum/loadout_item/gloves/recolorable_fingerless
 	name = "Fingerless Gloves (Colorable)"
@@ -134,14 +150,17 @@
 /datum/loadout_item/gloves/diamondring
 	name = "Ring - Diamond"
 	item_path = /obj/item/clothing/gloves/ring/diamond
+	stack = /obj/item/clothing/gloves/ring
 
 /datum/loadout_item/gloves/goldring
 	name = "Ring - Gold"
 	item_path = /obj/item/clothing/gloves/ring
+	stack = /obj/item/clothing/gloves/ring
 
 /datum/loadout_item/gloves/silverring
 	name = "Ring - Silver"
 	item_path = /obj/item/clothing/gloves/ring/silver
+	stack = /obj/item/clothing/gloves/ring
 
 /*
 *	erp_item

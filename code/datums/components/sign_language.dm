@@ -111,7 +111,7 @@
 	carbon_parent.verb_whisper = initial(carbon_parent.verb_whisper)
 	carbon_parent.verb_sing = initial(carbon_parent.verb_sing)
 	carbon_parent.verb_yell = initial(carbon_parent.verb_yell)
-	carbon_parent.bubble_icon = initial(carbon_parent.bubble_icon)
+	carbon_parent.bubble_icon = carbon_parent.get_spoken_bubble_icon() // @mod WAS: carbon_parent.bubble_icon = initial(carbon_parent.bubble_icon)
 	UnregisterSignal(carbon_parent, list(
 		COMSIG_CARBON_GAIN_ORGAN,
 		COMSIG_MOB_TRY_SPEECH,

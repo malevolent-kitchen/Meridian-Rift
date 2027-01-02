@@ -21,17 +21,24 @@
 			if(editor.workspace.is_point_allowed(x, y, direction))
 				return list(x, y)
 
-/// The editor sends only changed directions and the next history labels. A new window still gets the whole canvas.
+/// The editor sends only changed directions, pictures drawn again and the next history labels. A new window still gets everything.
 /datum/unit_test/custom_sprite_editor_updates/Run()
 	var/datum/client_interface/mock_client = allocate(/datum/client_interface)
 	var/datum/preferences/preferences = allocate(/datum/preferences/preferences_import_test, mock_client)
 	var/datum/custom_sprite_editor/editor = new(preferences, "hair")
 	var/datum/sprite_editor_workspace/custom_sprite/workspace = editor.workspace
-	var/list/first = editor.ui_data(mock_client.mob)["editorData"]["sprite"]["canvas"]
+	editor.refresh_preview(push = FALSE)
+	var/list/update = editor.ui_data(mock_client.mob)
+	TEST_ASSERT(update["preview2"], "A new window must get the preview.")
+	var/list/first = update["editorData"]["sprite"]["canvas"]
 	var/list/point = custom_sprite_test_paintable_point(editor)
 	for(var/tool in list("pencil", "eraser", "pencil"))
 		TEST_ASSERT(workspace.new_transaction(list("type" = tool, "layer" = 1, "dir" = "2", "color" = "[workspace.palette[1]]ff", "points" = list(point.Copy()))), "The [tool] must change the front view.")
-	var/list/data = editor.ui_data(mock_client.mob)["editorData"]
+	update = editor.ui_data(mock_client.mob)
+	TEST_ASSERT(!("preview2" in update), "A stroke whose preview isn't drawn yet must not send the old one again.")
+	editor.refresh_preview(push = FALSE)
+	TEST_ASSERT(editor.ui_data(mock_client.mob)["preview2"], "A preview drawn again must be sent.")
+	var/list/data = update["editorData"]
 	var/list/canvas = data["sprite"]["canvas"]
 	TEST_ASSERT(istext(canvas["views"]["2"]) && isnull(canvas["views"]["4"]), "Only the painted view should be sent again.")
 	TEST_ASSERT(istext(first["views"]["4"]) && canvas["viewSerials"]["hair|4"] == first["viewSerials"]["hair|4"], "The untouched side must retain its codes and serial.")

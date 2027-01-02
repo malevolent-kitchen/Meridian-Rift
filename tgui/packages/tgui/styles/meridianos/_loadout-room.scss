@@ -1,0 +1,814 @@
+// THIS IS AN APHELION UI FILE
+// Character Preferences > Loadout: a room of the Augments page's size and in its
+// colours. See CharacterPreferences/LoadoutRoom/.
+@use './room' as *;
+
+@mixin display($size) {
+  font:
+    #{$size}/ 1 'VCR OSD Mono',
+    Consolas,
+    monospace;
+  text-transform: uppercase;
+}
+
+@mixin lit {
+  color: var(--aug-hot);
+  border-color: var(--aug-hot);
+}
+
+.LoadoutRoom.AugmentsRoom {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / 258px minmax(0, 1fr);
+  grid-template-areas: 'tabs tabs' 'character shelf' 'selected shelf';
+  column-gap: 10px;
+  margin-inline: auto;
+  color: var(--aug-text);
+  background: var(--aug-bg);
+
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  button {
+    cursor: var(--cursor-pointer);
+
+    &:disabled {
+      color: var(--aug-faint);
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px 0 0;
+    font: inherit;
+    color: var(--aug-text);
+    background: none;
+    border: 0;
+    outline: none;
+
+    &::placeholder {
+      color: var(--aug-muted);
+    }
+  }
+}
+
+.AugStage .LoadoutRoom {
+  // MARK: Categories
+
+  &__tabs {
+    display: grid;
+    grid-area: tabs;
+    grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+    grid-auto-rows: 44px;
+    gap: 2px;
+    min-height: 44px;
+    margin-bottom: 10px;
+  }
+
+  &__tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--aug-muted);
+    background: linear-gradient(180deg, var(--aug-panel-hi), var(--aug-panel));
+    border: 1px solid var(--aug-line);
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+
+    .Icon {
+      font-size: 15px;
+    }
+
+    span {
+      @include display(9px);
+    }
+
+    b {
+      @include display(10px);
+
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      color: var(--aug-hot);
+    }
+
+    &:hover {
+      color: var(--aug-text);
+      border-color: var(--aug-line-hi);
+    }
+
+    &[aria-pressed='true'] {
+      @include lit;
+
+      background:
+        linear-gradient(180deg, rgb(var(--aug-hot-rgb) / 20%), transparent),
+        var(--aug-recess);
+    }
+  }
+
+  // MARK: Character
+
+  &__character {
+    grid-area: character;
+    min-width: 0;
+  }
+
+  &__portrait {
+    position: relative;
+    height: 262px;
+    overflow: hidden;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+
+    .brk {
+      pointer-events: none;
+    }
+  }
+
+  &__keys {
+    position: absolute;
+    right: 8px;
+    bottom: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .Button {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 30px;
+      min-height: 0;
+      padding: 0;
+      margin: 0;
+      font-size: 13px;
+      color: var(--aug-hot);
+      background: var(--aug-recess);
+      // Themes take the border off a transparent button, so its frame is its outline.
+      border: 0;
+      outline: 1px solid var(--aug-line);
+      outline-offset: -1px;
+
+      &:hover,
+      &:focus-visible,
+      &[aria-pressed='true'] {
+        outline-color: var(--aug-hot);
+        box-shadow: 0 0 10px rgb(var(--aug-hot-rgb) / 35%);
+      }
+    }
+  }
+
+  &__shownIn {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    width: 104px;
+  }
+
+  // MARK: Presets
+
+  &__presets {
+    display: flex;
+    gap: 4px;
+    height: 36px;
+    margin-top: 10px;
+  }
+
+  &__preset {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__presetKey,
+  &__key {
+    height: 36px;
+    color: var(--aug-muted);
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+
+    &:not(:disabled):hover,
+    &[aria-expanded='true'] {
+      @include lit;
+    }
+  }
+
+  &__presetKey {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 8px;
+    width: 100%;
+    padding: 0 10px;
+
+    small {
+      @include display(9px);
+
+      letter-spacing: 0.16em;
+      color: var(--aug-muted);
+    }
+
+    span {
+      @include one-line;
+
+      grid-row: 2;
+      font-weight: bold;
+      line-height: 17px;
+      color: var(--aug-text);
+    }
+
+    .Icon {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+      font-size: 14px;
+    }
+  }
+
+  &__key {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    font-size: 14px;
+  }
+
+  &__presetList {
+    @include scrolls;
+
+    position: absolute;
+    top: 40px;
+    right: 0;
+    left: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    max-height: 300px;
+    gap: 3px;
+    padding: 6px;
+    background: var(--aug-panel);
+    border: 1px solid var(--aug-hot);
+    box-shadow: 0 14px 30px rgb(0 0 0 / 70%);
+
+    button {
+      @include one-line;
+
+      flex: none;
+      height: 28px;
+      padding: 0 8px;
+      background: var(--aug-recess);
+      border: 1px solid var(--aug-line-dim);
+
+      &:hover,
+      &[aria-selected='true'] {
+        border-color: var(--aug-hot);
+      }
+    }
+  }
+
+  &__presetName {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding-left: 10px;
+    font-weight: bold;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-hot);
+
+    // Over the field's end, for as long as the name won't do.
+    span {
+      position: absolute;
+      top: 38px;
+      left: 0;
+      z-index: 5;
+      padding: 4px 8px;
+      font-size: 11px;
+      background: var(--aug-panel);
+      border: 1px solid var(--aug-hot);
+    }
+  }
+
+  // MARK: Selected
+
+  &__selected {
+    display: flex;
+    flex-direction: column;
+    grid-area: selected;
+    min-height: 0;
+  }
+
+  &__edits {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    margin-block: 6px;
+  }
+
+  &__edit {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 9px;
+    font:
+      11px/1 Verdana,
+      Geneva,
+      sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+
+    &:not(:disabled) .Icon {
+      color: var(--aug-hot);
+    }
+
+    &:not(:disabled):hover {
+      @include lit;
+    }
+  }
+
+  &__clear {
+    margin-left: auto;
+  }
+
+  // A key that waits for its second press.
+  &__clear[data-asking],
+  &__key[data-asking] {
+    &,
+    &:not(:disabled):hover,
+    .Icon {
+      color: var(--aug-bg);
+    }
+
+    background: var(--aug-hot);
+    border-color: var(--aug-hot);
+  }
+
+  &__picks {
+    @include scrolls;
+
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__pick {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 33px;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line-dim);
+    transition: border-color 0.15s;
+
+    &:hover {
+      border-color: var(--aug-hot);
+    }
+  }
+
+  &__pickName {
+    display: grid;
+    flex: 1;
+    grid-template-rows: 10px 14px;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-content: center;
+    gap: 1px 6px;
+    min-width: 0;
+    height: 31px;
+
+    small {
+      @include display(8px);
+
+      line-height: 10px;
+      letter-spacing: 0.1em;
+      color: var(--aug-muted);
+    }
+
+    > span:last-child {
+      @include one-line;
+
+      font-size: 11px;
+      line-height: 14px;
+    }
+  }
+
+  &__pickPicture {
+    position: relative;
+    grid-row: 1 / span 2;
+    height: 31px;
+    margin-top: -3px;
+    overflow: hidden;
+
+    .LoadoutRoom__picture {
+      width: 32px;
+      height: 32px;
+    }
+
+    .LoadoutRoom__noPicture {
+      font-size: 13px;
+    }
+  }
+
+  &__pickCount {
+    @include display(9px);
+
+    padding: 0 4px;
+    color: var(--aug-muted);
+  }
+
+  &__pickKey {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 31px;
+    font-size: 11px;
+    color: var(--aug-muted);
+
+    &:hover,
+    &[aria-pressed='true'] {
+      color: var(--aug-hot);
+    }
+
+    &:hover {
+      background: rgb(var(--aug-hot-rgb) / 14%);
+    }
+  }
+
+  &__none {
+    padding: 22px 10px;
+    color: var(--aug-muted);
+    text-align: center;
+  }
+
+  // The box that changes an item. Its colours are set inline.
+  &__options .Dimmer__inner > .Stack {
+    background-color: var(--aug-panel) !important;
+    border: 1px solid var(--aug-hot);
+  }
+
+  // MARK: Shelf
+
+  &__shelf {
+    display: flex;
+    flex-direction: column;
+    grid-area: shelf;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  &__loading {
+    display: grid;
+    grid-area: shelf;
+    place-items: center;
+  }
+
+  &__shelfHead {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    height: 36px;
+
+    h2 {
+      @include display(19px);
+
+      letter-spacing: 0.08em;
+      color: var(--aug-hot);
+      white-space: nowrap;
+    }
+
+    > span {
+      @include display(11px);
+      @include one-line;
+
+      flex: 1;
+      letter-spacing: 0.1em;
+      color: var(--aug-muted);
+    }
+  }
+
+  &__views {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    width: 116px;
+    padding: 3px;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line-dim);
+
+    button {
+      flex: 1;
+      height: 28px;
+      font-size: 11px;
+      color: var(--aug-muted);
+      text-align: center;
+
+      &:hover {
+        color: var(--aug-text);
+      }
+
+      &[aria-pressed='true'] {
+        color: var(--aug-hot);
+        background: rgb(var(--aug-hot-rgb) / 15%);
+        box-shadow: inset 0 -2px 0 var(--aug-hot);
+      }
+    }
+  }
+
+  &__search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: 214px;
+    height: 36px;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+
+    &:focus-within {
+      border-color: var(--aug-hot);
+    }
+
+    .Icon {
+      width: 32px;
+      font-size: 12px;
+      color: var(--aug-muted);
+      text-align: center;
+    }
+
+    input::-webkit-search-cancel-button {
+      filter: grayscale(1) brightness(1.7);
+    }
+  }
+
+  &__jumps {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 7px;
+
+    button {
+      height: 24px;
+      padding: 0 7px;
+      font-size: 11px;
+      color: var(--aug-muted);
+      white-space: nowrap;
+      background: var(--aug-recess);
+      border: 1px solid var(--aug-line-dim);
+
+      &:hover {
+        color: var(--aug-text);
+        border-color: var(--aug-line-hi);
+      }
+
+      &[aria-pressed='true'] {
+        @include lit;
+      }
+    }
+  }
+
+  &__items {
+    @include scrolls;
+
+    position: relative;
+    flex: 1;
+    margin-top: 8px;
+    overscroll-behavior: contain;
+  }
+
+  &__group h3 {
+    @include display(11px);
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 619px;
+    height: 24px;
+    margin-bottom: 4px;
+    letter-spacing: 0.12em;
+
+    &::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--aug-title) 0 6px,
+        transparent 6px 9px
+      );
+    }
+  }
+
+  &__block {
+    display: grid;
+    grid-template-columns: repeat(6, 99px);
+    // The tiles after an open stack fill its row, and its tray goes under it.
+    grid-auto-flow: row dense;
+    gap: 4px 5px;
+    padding-bottom: 4px;
+    content-visibility: auto;
+  }
+
+  // MARK: Tiles
+
+  &__tile {
+    position: relative;
+    height: 113px;
+    overflow: hidden;
+    background: rgb(var(--aug-line-rgb) / 35%);
+    border: 1px solid var(--aug-line-dim);
+    transition: border-color 0.12s;
+
+    &:hover {
+      border-color: var(--aug-hot);
+
+      .LoadoutRoom__tileName {
+        color: var(--aug-text);
+      }
+    }
+
+    &[aria-pressed='true'] {
+      .LoadoutRoom__tileName {
+        font-weight: bold;
+        color: var(--aug-bg);
+        background: var(--aug-hot);
+      }
+
+      background: rgb(var(--aug-hot-rgb) / 25%);
+      border-color: var(--aug-hot);
+    }
+  }
+
+  &__tilePicture {
+    position: absolute;
+    inset: 0 0 25px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  &__tileName {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    height: 25px;
+    padding: 0 3px;
+    font-size: 10px;
+    line-height: 12px;
+    color: var(--aug-muted);
+    text-align: center;
+    background: rgb(0 0 0 / 42%);
+
+    span {
+      display: -webkit-box;
+      max-width: 100%;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+
+  &__marks {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--aug-text);
+    filter: drop-shadow(0 0 1px var(--aug-bg))
+      drop-shadow(0 0 2px var(--aug-bg));
+  }
+
+  // The edges of two more tiles show under a stack. Its picture and name stay in
+  // line with the tiles beside it.
+  &__stack {
+    --edge: var(--aug-line-hi);
+
+    height: 107px;
+    margin-bottom: 6px;
+    overflow: visible;
+    box-shadow:
+      0 6px 0 -4px var(--aug-recess),
+      0 6px 0 -3px var(--edge),
+      0 14px 0 -9px var(--aug-recess),
+      0 14px 0 -8px var(--edge);
+
+    &:hover,
+    &[aria-expanded='true'] {
+      --edge: var(--aug-hot);
+
+      border-color: var(--aug-hot);
+    }
+
+    // Points from the tray to its stack.
+    &[aria-expanded='true']::after {
+      content: '';
+      position: absolute;
+      top: calc(100% + 9px);
+      left: calc(50% - 5px);
+      z-index: 1;
+      width: 10px;
+      height: 10px;
+      background: var(--aug-recess);
+      border: solid var(--aug-hot);
+      border-width: 1px 0 0 1px;
+      transform: rotate(45deg);
+    }
+
+    .LoadoutRoom__tilePicture {
+      bottom: 19px;
+      clip-path: inset(0 0 6px);
+    }
+
+    .LoadoutRoom__tileName {
+      place-items: end center;
+      padding-bottom: 1px;
+    }
+  }
+
+  // A stack's variants, under its row.
+  &__tray {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(7, 83px);
+    gap: 4px;
+    margin: 3px 0;
+    padding: 6px;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-hot);
+
+    .LoadoutRoom__tile {
+      height: 93px;
+      // To the lower edge of the tray.
+      scroll-margin-bottom: 12px;
+    }
+
+    .LoadoutRoom__picture {
+      width: 64px;
+      height: 64px;
+    }
+  }
+
+  // Item icons are 32 pixels, or 64 for a few large ones, which shrink to fit.
+  &__picture {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    transform: translate(-50%, -50%);
+  }
+
+  &__noPicture {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    color: var(--aug-line-hi);
+  }
+
+  &__figure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    zoom: var(--screen-pixel);
+    transform: var(--close-up);
+    transform-origin: 0 0;
+    image-rendering: pixelated;
+
+    span {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+  }
+}

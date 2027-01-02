@@ -5,11 +5,12 @@
  *
  * - "rows": runs of the tile's columns, each list(first frame row, rows, first source row), counting rows from the
  *   frame's top; a source row of -1 leaves the run empty.
+ * - "drawn_rows": the same runs where the drawing has them already, for what the page lines up with the limbs.
  * - "transform": list(a, b, c, d, e, f), the mob's matrix about its tile's centre with y upwards.
  *
- * The page applies both to the drawing it already has, so a new height or body size needs no new drawing. The rows are
- * a body's that stretches in one piece. One that stretches each image, as a taur does to keep its body its size, has
- * its height drawn in by the flatten (character_preview_flat_height()).
+ * The page applies "rows" and "transform" to the drawing it already has, so a new height or body size needs no new
+ * drawing. The rows are a body's that stretches in one piece. One that stretches each image, as a taur does to keep its
+ * body its size, has its height drawn in by the flatten (character_preview_flat_height()).
  */
 /proc/character_preview_effects(mob/living/carbon/human/body, frame_height, tile_y)
 	. = list()
@@ -25,13 +26,18 @@
 	var/list/rows = character_preview_rows(body, frame_height, tile_y)
 	if (rows)
 		.["rows"] = rows
+	else if (character_preview_stretches(body))
+		// Every limb's image has the same maps.
+		var/mutable_appearance/limb = new
+		body.apply_height(limb, ENTIRE_BODY)
+		.["drawn_rows"] = character_preview_rows(limb, frame_height, tile_y)
 
 /**
- * The runs of frame rows that the mob's displacement filters move, as character_preview_effects() gives them, or
- * null if there are none or one moves more than whole rows. Filters run in the order tg keeps them, each map centred
+ * The runs of frame rows that a mob's or a limb's displacement filters move, as character_preview_effects() gives them,
+ * or null if there are none or one moves more than whole rows. Filters run in the order tg keeps them, each map centred
  * on the tile and then moved by its own offset. The page moves the tile's columns, so each map must cover them.
  */
-/proc/character_preview_rows(atom/movable/body, frame_height, tile_y)
+/proc/character_preview_rows(datum/body, frame_height, tile_y)
 	// A body's maps are a height's shared ones, and frames come in a few sizes, so each set is worked out once.
 	var/key = "[frame_height]|[tile_y]"
 	for (var/list/filter_info as anything in body.filter_data)

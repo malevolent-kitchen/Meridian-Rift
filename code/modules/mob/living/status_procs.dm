@@ -469,6 +469,10 @@
 	var/qname = initial(quirktype.name)
 	if(!SSquirks || !SSquirks.quirks[qname])
 		return FALSE
+	// @mod ADDITION START - ERP switch
+	if(initial(quirktype.erp_quirk) && !can_get_erp_quirks(override_client))
+		return FALSE
+	// @mod ADDITION END
 	var/datum/quirk/quirk = new quirktype()
 	if(quirk.add_to_holder(new_holder = src, client_source = override_client, unique = add_unique, announce = announce))
 		return TRUE
@@ -483,7 +487,7 @@
 	return FALSE
 
 /mob/living/proc/has_quirk(quirktype)
-	for(var/datum/quirk/quirk in quirks)
+	for(var/datum/quirk/quirk as anything in quirks) // @mod WAS: for(var/datum/quirk/quirk in quirks)
 		if(quirk.type == quirktype)
 			return TRUE
 	return FALSE

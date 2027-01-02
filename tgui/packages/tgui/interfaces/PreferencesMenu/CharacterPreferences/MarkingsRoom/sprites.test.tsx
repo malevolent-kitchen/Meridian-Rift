@@ -143,11 +143,14 @@ describe('decoded sheets', () => {
     };
     const originalFetch = globalThis.fetch;
     const file = new Blob(['png']);
-    globalThis.fetch = (() =>
-      Promise.resolve({
+    let requests = 0;
+    globalThis.fetch = (() => {
+      requests++;
+      return Promise.resolve({
         ok: true,
         blob: () => Promise.resolve(file),
-      })) as unknown as typeof fetch;
+      });
+    }) as unknown as typeof fetch;
     const bitmap = { width: 256, height: 256 } as ImageBitmap;
     let decodedFrom: unknown;
     globalThis.createImageBitmap = ((from: unknown) => {
@@ -167,20 +170,30 @@ describe('decoded sheets', () => {
     );
     let unmount: (() => void) | undefined;
     try {
-      const hook = renderHook(() => useSprites(['decoded-test']));
+      const hook = renderHook(
+        ({ usage }: { usage: 'css' | 'canvas' }) =>
+          useSprites(['decoded-test'], usage),
+        { initialProps: { usage: 'css' as 'css' | 'canvas' } },
+      );
       unmount = hook.unmount;
-      // Loaded, but not decoded yet: nothing to draw.
       const [image] = made;
       Object.defineProperty(image, 'complete', { value: true });
       Object.defineProperty(image, 'naturalWidth', { value: 256 });
       act(() => {
         image.dispatchEvent(new Event('load'));
       });
+      // A CSS background only needs the original sheet. The same sheet may
+      // later be needed on a canvas, which still waits for the bitmap.
+      expect(hook.result.current[0]?.source).toBe(image);
+      expect(requests).toBe(0);
+      expect(decodedFrom).toBeUndefined();
+      hook.rerender({ usage: 'canvas' });
       expect(hook.result.current[0]).toBeUndefined();
       await waitFor(() => expect(hook.result.current[0]).toBeDefined());
       expect(hook.result.current[0]?.image).toBe(image);
       expect(hook.result.current[0]?.source).toBe(bitmap);
       // From the file, which decodes apart, not the image, which wouldn't.
+      expect(requests).toBe(1);
       expect(decodedFrom).toBe(file);
     } finally {
       unmount?.();

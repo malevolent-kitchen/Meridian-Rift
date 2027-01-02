@@ -1,5 +1,10 @@
 // THIS IS AN APHELION UI FILE
-import type { DirectionEntry, LayoutEntry } from './types';
+import {
+  type DirectionEntry,
+  editorLabel,
+  facingOf,
+  type LayoutEntry,
+} from './types';
 
 export type PlacementTarget = 'base' | 'pose' | 'arousal';
 
@@ -14,6 +19,28 @@ export function placementBase(entry: LayoutEntry, group?: string) {
   return { ...entry, ...(group ? entry.placement_groups?.[group] : {}) };
 }
 
+const SEEN_FROM = {
+  north: ', seen from behind',
+  south: ', seen from the front',
+  side: ', seen from the side',
+};
+
+/** Says when a change to a part's placement shows. */
+export function placementScope(
+  target: PlacementTarget,
+  view: { direction: string; pose: string; arousal: string },
+  wide: boolean,
+) {
+  if (target === 'base') {
+    const group = placementGroup(wide, view.direction);
+    return `Applies to: every pose${group ? SEEN_FROM[group] : ''}`;
+  }
+  const { pose, direction, arousal } = view;
+  const shown =
+    target === 'arousal' ? [pose, direction, arousal] : [pose, direction];
+  return `Applies to: ${shown.map(editorLabel).join(' · ')}`;
+}
+
 /** Legacy direction entries remain shared fallbacks; every pose gets its own key. */
 export function posePlacement(
   entry: LayoutEntry,
@@ -22,9 +49,7 @@ export function posePlacement(
   arousal: string,
 ) {
   const facing =
-    typeof direction === 'number'
-      ? ({ 1: 'north', 2: 'south', 4: 'east', 8: 'west' }[direction] ?? 'south')
-      : direction;
+    typeof direction === 'number' ? facingOf(direction) : direction;
   const key = `${pose}_${facing}`;
   const saved: Partial<DirectionEntry> =
     entry.advanced[key] ?? entry.advanced[facing] ?? {};

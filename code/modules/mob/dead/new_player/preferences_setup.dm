@@ -97,8 +97,9 @@
 	var/datum/job/no_job = SSjob.get_job_type(/datum/job/unassigned)
 	var/datum/job/preview_job = get_highest_priority_job() || no_job
 	LAZYCLEARLIST(mannequin.dna.mutant_bodyparts) // @mod ADDITION
+	var/outfit = preview_outfit() // @mod ADDITION
 
-	if(preview_pref == PREVIEW_PREF_JOB) // @mod WAS: if(preview_job)
+	if(outfit == PREVIEW_PREF_JOB) // @mod WAS: if(preview_job)
 		// Silicons only need a very basic preview since there is no customization for them.
 		if (istype(preview_job,/datum/job/ai))
 			return image('icons/mob/silicon/ai.dmi', icon_state = resolve_ai_icon(read_preference(/datum/preference/choiced/ai_core_display)), dir = SOUTH)
@@ -119,21 +120,11 @@
 	*/ // @mod REMOVAL END
 	// @mod ADDITION START
 	// The last mode drawn is the preview's own body's: any other body, new each time, is drawn in full.
-	var/needs_update = preview_pref != previous_preview_pref || mannequin != character_preview_view?.body
+	var/needs_update = outfit != previous_preview_pref || mannequin != character_preview_view?.body
 	var/arousal_flag // What the preview sets every genital's arousal to; null for Job and Loadout, which leave it be.
-	switch(preview_pref)
-		if(PREVIEW_PREF_JOB)
-			mannequin.job = preview_job.title
-			mannequin.dress_up_as_job(
-				equipping = show_job_clothes ? preview_job : no_job,
-				visual_only = TRUE,
-				player_client = parent,
-				consistent = TRUE,
-			)
-		if(PREVIEW_PREF_LOADOUT)
-			mannequin.underwear_visibility = NONE
-			var/default_outfit = new /datum/outfit()
-			mannequin.equip_outfit_and_loadout(default_outfit, src, TRUE)
+	switch(outfit)
+		if(PREVIEW_PREF_JOB, PREVIEW_PREF_LOADOUT)
+			dress_preview(mannequin, outfit, show_job_clothes)
 
 		if(PREVIEW_PREF_UNDERWEAR)
 			mannequin.underwear_visibility = NONE
@@ -154,6 +145,9 @@
 		if(PREVIEW_PREF_NAKED_AROUSED)
 			mannequin.underwear_visibility = UNDERWEAR_HIDE_UNDIES | UNDERWEAR_HIDE_SHIRT | UNDERWEAR_HIDE_SOCKS | UNDERWEAR_HIDE_BRA
 			arousal_flag = AROUSAL_FULL
+
+	if(bare_open_list(mannequin))
+		needs_update = TRUE
 
 	if(arousal_flag)
 		for(var/organ_key in list(ORGAN_SLOT_VAGINA, ORGAN_SLOT_PENIS, ORGAN_SLOT_BREASTS, ORGAN_SLOT_ANUS))

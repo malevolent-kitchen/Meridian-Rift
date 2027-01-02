@@ -12,7 +12,7 @@
 
 /// The middle of a region's pixels in a view that nothing drawn over the body covers, as list(x, y), or null.
 /proc/custom_sprite_test_open_region_pixel(datum/custom_sprite_editor/markings/editor, zone, direction = "2")
-	var/index = "[editor.region_zones.Find(zone)]"
+	var/index = custom_sprite_index_char(editor.region_zones.Find(zone))
 	var/list/rows = editor.region_map[direction]
 	var/list/covers = editor.cover_rows[direction]
 	var/list/open = list()
@@ -40,15 +40,16 @@
 	editor.refresh_preview(push = FALSE)
 	TEST_ASSERT(editor.preview_urls["2"], "The hair fixture must have a preview picture.")
 	TEST_ASSERT(!length(editor.glow_urls), "With the lights on, an editor must draw no glow.")
-	TEST_ASSERT(isnull(editor.ui_data(mock_client.mob)["glows"]), "With the lights on, the window must be sent no glows.")
+	TEST_ASSERT(isnull(editor.ui_data(mock_client.mob)["glow2"]), "With the lights on, the window must be sent no glows.")
 	TEST_ASSERT(editor.ui_act("previewLights", list("off" = TRUE), ui, null), "Turning the preview's lights off must update the window.")
 	TEST_ASSERT_EQUAL(editor.glow_urls["2"], "", "A preview with nothing that glows must draw no glow picture.")
 	TEST_ASSERT(editor.ui_act("setEmissive", list("dir" = "2", "enabled" = TRUE), ui, null), "The fixture's hair must be able to glow.")
 	editor.refresh_preview(push = FALSE)
 	TEST_ASSERT(findtext(editor.glow_urls["2"], "data:image/png;base64,") == 1, "Glowing paint must draw a glow picture with the lights off.")
-	TEST_ASSERT_EQUAL(editor.ui_data(mock_client.mob)["glows"]?["2"], editor.glow_urls["2"], "With the lights off, the window must be sent the glows.")
+	TEST_ASSERT_EQUAL(editor.ui_data(mock_client.mob)["glow2"], editor.glow_urls["2"], "With the lights off, the window must be sent the glows.")
 	TEST_ASSERT(editor.ui_act("previewLights", list("off" = FALSE), ui, null), "Turning the preview's lights on again must update the window.")
-	TEST_ASSERT(isnull(editor.ui_data(mock_client.mob)["glows"]), "With the lights on again, the window must be sent no glows.")
+	var/list/lit_again = editor.ui_data(mock_client.mob)
+	TEST_ASSERT(("glow2" in lit_again) && isnull(lit_again["glow2"]), "With the lights on again, the window must be told to drop the glow.")
 	TEST_ASSERT(editor.ui_act("setEmissive", list("dir" = "2", "enabled" = FALSE), ui, null), "The fixture's hair must be able to stop glowing.")
 	editor.refresh_preview(push = FALSE)
 	TEST_ASSERT(isnull(editor.glow_urls["2"]), "With the lights on, a new preview picture must draw no glow.")

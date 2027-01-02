@@ -9,11 +9,11 @@ import { PortraitPreview } from './PortraitPreview';
 import { PresetControls } from './PresetControls';
 import type { PlacementTarget } from './placement';
 import {
-  CYBORG_DIRECTIONS,
   CYBORG_SLOTS,
   type CyborgCustomizationData,
   type CyborgSlot,
   editorLabel,
+  facingOf,
   type LayoutAction,
 } from './types';
 
@@ -112,27 +112,28 @@ export function CyborgCharacterEditor(props: {
           </div>
           <div className="CyborgEditor__row CyborgEditor__divider CyborgEditor__layoutSource">
             <Button
-              tooltip="Edit the current active layout."
+              tooltip="What you're editing. You spawn with it, unless this chassis has a preset of its own."
               selected={!readonly}
               onClick={() => onPreview({ layout_source: 'active' })}
             >
-              Working setup
+              Your setup
             </Button>
             <Button
-              tooltip="View the saved default layout for this model."
+              tooltip="Shows what this chassis spawns with. You can't edit it here."
               selected={readonly}
               disabled={!data.model_default_available}
               onClick={() => onPreview({ layout_source: 'model_default' })}
             >
-              Spawn preview
+              Spawn setup
             </Button>
           </div>
           {readonly && (
             <Button.Confirm
               fluid
+              tooltip="Replaces your setup with this one, so you can edit it."
               onClick={() => onLayout({ operation: 'load_default' })}
             >
-              Load default into active layout
+              Copy into your setup
             </Button.Confirm>
           )}
           <PresetControls
@@ -150,10 +151,10 @@ export function CyborgCharacterEditor(props: {
   const status = (
     <div className="CyborgEditor__status" role="status">
       {tab === 'Profile'
-        ? 'Editing character profile · Changes save automatically'
+        ? 'Changes save automatically.'
         : readonly
-          ? 'Viewing saved model default · Placement editing disabled'
-          : 'Editing working setup · Draft saves automatically; update presets explicitly'}
+          ? 'Showing what you spawn with. Pick Your setup to edit.'
+          : 'Changes save automatically. A preset only changes when you press Update preset.'}
       {data.save_status && (
         <Box mt={0.5}>
           {data.save_status.error ||
@@ -267,10 +268,7 @@ export function CyborgCharacterEditor(props: {
                 </>
               }
               preview={{
-                direction:
-                  Object.keys(CYBORG_DIRECTIONS).find(
-                    (key) => CYBORG_DIRECTIONS[key] === data.direction,
-                  ) || 'south',
+                direction: facingOf(data.direction),
                 pose: data.pose,
                 arousal: data.arousal,
               }}
@@ -292,7 +290,7 @@ export function CyborgCharacterEditor(props: {
               <Section
                 key={key}
                 title={
-                  <span title="Direct HTTPS images (.png, .jpg, .jpeg) from Gyazo (i.gyazo.com), Lensdump (*.l3n.co), Imgbox (images2.imgbox.com or thumbs2.imgbox.com), or BYOND (files.byondhome.com).">
+                  <span title="Direct HTTPS images (.png, .jpg, .jpeg) from Gyazo (i.gyazo.com), Lensdump (*.l3n.co), Imgbox (images2.imgbox.com or thumbs2.imgbox.com), Catbox (files.catbox.moe), or BYOND (files.byondhome.com).">
                     {label}
                   </span>
                 }

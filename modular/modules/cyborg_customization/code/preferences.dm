@@ -99,10 +99,15 @@
 	return
 
 /datum/preference/toggle/see_cyborg_genitalia
-	category = PREFERENCE_CATEGORY_GAME_PREFERENCES
-	savefile_identifier = PREFERENCE_PLAYER
+	parent_type = /datum/preference/toggle/erp
 	savefile_key = "see_cyborg_genitalia"
-	default_value = FALSE
+
+/datum/preference/toggle/see_cyborg_genitalia/apply_to_client_updated(client/client, value)
+	var/mob/viewer = client?.mob
+	if(!viewer)
+		return
+	for(var/obj/effect/client_image_holder/cyborg_customization/holder as anything in GLOB.cyborg_customization_holders)
+		holder.refresh_viewer(viewer)
 
 /// The six cyborg profile fields retain their existing byte budgets. Native
 /// byte-indexed truncation can split UTF-8; find a complete-character prefix.

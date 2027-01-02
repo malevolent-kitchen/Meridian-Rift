@@ -4,6 +4,8 @@
 	var/dirty = FALSE
 	/// Whether the last write failed and still needs a retry.
 	var/last_save_failed = FALSE
+	/// Whether the last write was refused for going over CUSTOM_SPRITE_MAX_SIDECAR_BYTES.
+	var/too_large = FALSE
 	/// The verified prior file, never replaced with a corrupt primary during recovery.
 	var/last_good_json = "\[]"
 	/// Deleted identities must also be removed from the recovery copy before acknowledging a save.
@@ -101,7 +103,8 @@
 	var/previous_json = last_good_json
 	try
 		var/serialized = json_encode(get_entry())
-		if(length(serialized) > CUSTOM_SPRITE_MAX_SIDECAR_BYTES || !write_verified(serialized, staging_path))
+		too_large = length(serialized) > CUSTOM_SPRITE_MAX_SIDECAR_BYTES
+		if(too_large || !write_verified(serialized, staging_path))
 			return FALSE
 		// After fallback the backup may be the only good copy: do not rewrite it.
 		if(rustg_file_read(backup_path) != last_good_json && !write_verified(last_good_json, backup_path))
@@ -125,6 +128,10 @@
 	last_save_failed = FALSE
 	fdel(staging_path)
 	return TRUE
+
+/// Why the last save() failed, safe to show the player.
+/datum/json_savefile/custom_sprites/proc/save_problem()
+	return too_large ? "All your characters' custom drawings together are too big to save. Clear some, on this character or another, then save again." : "Couldn't save to disk."
 
 /datum/preferences
 	/// Lazily loaded drawing sidecar owned by these preferences.

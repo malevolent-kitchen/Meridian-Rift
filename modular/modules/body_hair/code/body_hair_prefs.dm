@@ -39,7 +39,7 @@
 		return FALSE
 	return preferences.read_preference(/datum/preference/toggle/master_erp_preferences) && preferences.read_preference(/datum/preference/toggle/allow_genitals)
 
-/// Body hair's own colour. Hidden while it matches the head hair instead.
+/// Body hair's own colour. Unused while it matches the head hair instead, and the page greys it out.
 /datum/preference/color/body_hair
 	category = PREFERENCE_CATEGORY_SECONDARY_FEATURES
 	savefile_identifier = PREFERENCE_CHARACTER
@@ -47,9 +47,6 @@
 
 /datum/preference/color/body_hair/create_default_value()
 	return BODY_HAIR_DEFAULT_COLOR
-
-/datum/preference/color/body_hair/is_accessible(datum/preferences/preferences)
-	return ..(preferences) && !preferences.read_preference(/datum/preference/toggle/body_hair_matches_hair)
 
 /datum/preference/color/body_hair/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	for(var/feature in list(FEATURE_PITS, FEATURE_PUBES))

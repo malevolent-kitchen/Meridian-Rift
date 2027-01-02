@@ -366,6 +366,10 @@
 #define DIRT_REDRAW_EARS (1<<14)
 /// The suit storage slot's item (update_suit_storage()).
 #define DIRT_REDRAW_SUIT_STORE (1<<15)
+/// Not masks: the views without what some players hide of them (/datum/component/character_visibility).
+#define DIRT_REDRAW_VIEWS (1<<16)
+/// A copied picture can still need a queued bake that its live wearer superseded.
+#define DIRT_REDRAW_COPIES (1<<17)
 
 /// How many pixels skin dirt fades out over before what's worn over it, rather than cut off at its edge.
 #define DIRT_FADE_RINGS 2

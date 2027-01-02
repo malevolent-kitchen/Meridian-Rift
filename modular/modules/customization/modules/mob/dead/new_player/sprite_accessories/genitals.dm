@@ -423,6 +423,9 @@
 	default_color = "#FFCCCC"
 	var/alt_aroused = TRUE
 
+/datum/sprite_accessory/genital/vagina/get_sprite_suffix()
+	return "[icon_state]_0"
+
 /datum/sprite_accessory/genital/vagina/none
 	name = SPRITE_ACCESSORY_NONE
 	icon_state = "none"

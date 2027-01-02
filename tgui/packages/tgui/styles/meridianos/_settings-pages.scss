@@ -1,0 +1,1019 @@
+// THIS IS AN APHELION UI FILE
+@use './room' as *;
+
+// A row between rules, lit while it's pointed at or picked.
+@mixin lit-row {
+  border-top: var(--rule);
+
+  &:last-child {
+    border-bottom: var(--rule);
+  }
+
+  &:hover,
+  &[aria-pressed='true'] {
+    background: var(--row-tint);
+    box-shadow: inset 3px 0 0 var(--aug-hot);
+  }
+}
+
+.AugStage {
+  .SettingsPages {
+    --label-width: 164px;
+    --rule: 1px solid var(--aug-line-dim);
+    --row-tint: linear-gradient(
+      90deg,
+      rgb(var(--aug-hot-rgb) / 0.17),
+      rgb(var(--aug-hot-rgb) / 0.03) 80%
+    );
+
+    &--heart {
+      --label-width: 194px;
+
+      align-items: stretch;
+    }
+
+    position: absolute;
+    inset: 64px 16px 16px;
+    z-index: 3;
+    display: flex;
+    align-items: flex-start;
+
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+  }
+
+  .SettingsPages,
+  .SettingsPopup {
+    :where(input, textarea) {
+      min-width: 0;
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      outline: none;
+
+      &::placeholder {
+        font-weight: normal;
+        color: var(--aug-muted);
+        opacity: 1;
+      }
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--aug-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  // MARK: Sheet
+
+  .SettingsSheet {
+    isolation: isolate;
+    display: flex;
+    flex: 1;
+    max-height: 100%;
+
+    @include cut-card;
+
+    &__scroll {
+      position: relative;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--aug-line) transparent;
+    }
+  }
+
+  .SettingsHeading {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    height: 36px;
+    padding: 0 8px 0 14px;
+
+    h3 {
+      flex: 1;
+      font: 15px/20px var(--vcr);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    > span {
+      font: 12px/20px var(--vcr);
+      color: var(--aug-muted);
+    }
+  }
+
+  // MARK: Blocks
+
+  .SettingsBlock {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+
+    & + .SettingsBlock,
+    & + .SettingsBlock__title {
+      border-top: 1px solid var(--aug-line);
+    }
+
+    &:last-child {
+      flex: 1 0 auto;
+    }
+
+    &__column {
+      min-width: 0;
+    }
+
+    section + section {
+      margin-top: 10px;
+      border-top: var(--rule);
+    }
+
+    &--two,
+    &--three {
+      > .SettingsBlock__column:not(:first-child) {
+        border-left: var(--rule);
+      }
+
+      section {
+        border-bottom: var(--rule);
+      }
+    }
+
+    &--two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &--three {
+      --label-width: 100px;
+
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    &--portrait {
+      --label-width: 128px;
+
+      grid-template-columns: 206px repeat(2, minmax(0, 1fr));
+
+      > .SettingsPortrait {
+        grid-row: 1 / 4;
+        width: 178px;
+        height: 178px;
+        margin: 14px;
+      }
+
+      > .SettingsPortrait + .SettingsBlock__column,
+      > .SettingsBlock__column:last-child {
+        grid-column: 2 / 4;
+      }
+
+      .SettingRow::before {
+        display: none;
+      }
+
+      > .SettingsPortrait + .SettingsBlock__column + .SettingsBlock__column,
+      > .SettingsBlock__column:last-child {
+        .SettingRow__label {
+          padding-left: 0;
+        }
+      }
+    }
+
+    &--speech {
+      grid-template-columns: 292px minmax(0, 1fr);
+
+      > .SettingsPortrait {
+        margin: 14px;
+
+        svg {
+          position: absolute;
+          shape-rendering: crispEdges;
+        }
+      }
+    }
+
+    &__title {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      flex: none;
+      height: 36px;
+      padding: 0 14px;
+      font: 14px/36px var(--vcr);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--aug-hot);
+      background:
+        linear-gradient(
+          rgb(var(--aug-hot-rgb) / 0.06),
+          rgb(var(--aug-hot-rgb) / 0.06)
+        ),
+        var(--aug-panel);
+      border-bottom: 1px solid var(--aug-line);
+
+      .Icon {
+        width: 16px;
+        margin-right: 6px;
+        font-size: 13px;
+      }
+    }
+
+    &__editor {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: calc(100% - 28px);
+      height: 32px;
+      margin: 0 14px 12px;
+      font-weight: bold;
+      color: var(--aug-bg);
+      background: var(--aug-hot);
+
+      &:hover {
+        filter: brightness(1.12);
+      }
+    }
+
+    &__pictures {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0 14px 12px;
+    }
+  }
+
+  .SettingsPortrait {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    font-size: 40px;
+    color: var(--aug-muted);
+    background: var(--preview-background);
+    border: 1px solid var(--aug-line-hi);
+
+    img {
+      position: absolute;
+      max-width: none;
+      transform-origin: 0 0;
+      image-rendering: pixelated;
+    }
+  }
+
+  .SpeechTurn {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+
+    &:first-child {
+      opacity: 1;
+    }
+
+    p {
+      position: absolute;
+      inset: auto 0 0;
+      font-size: 12px;
+      line-height: 22px;
+      text-align: center;
+      color: var(--aug-text);
+      background: var(--aug-panel);
+      border-top: 1px solid var(--aug-line-hi);
+    }
+  }
+
+  .SpeechBubble {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    transform-origin: 0 0;
+  }
+
+  .SpeechBubbles {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 6px;
+    margin: 4px 14px 12px;
+
+    button {
+      position: relative;
+      height: 58px;
+      overflow: hidden;
+      background: var(--preview-background);
+      border: 1px solid var(--aug-line-dim);
+
+      &:hover {
+        border-color: var(--aug-hot);
+      }
+
+      &[aria-pressed='true'] {
+        background: rgb(var(--aug-hot-rgb) / 0.25);
+        border-color: var(--aug-hot);
+      }
+    }
+
+    i {
+      position: absolute;
+      top: -4px;
+      left: calc(50% - 31px);
+      transform: scale(2);
+      transform-origin: 0 0;
+      image-rendering: pixelated;
+    }
+
+    small {
+      position: absolute;
+      inset: auto 0 1px;
+      font-size: 10px;
+      line-height: 12px;
+    }
+  }
+
+  // MARK: Row
+
+  .SettingRow {
+    --arrow: var(--aug-muted);
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 35px;
+    padding-right: 8px;
+    border-top: var(--rule);
+
+    @include hot-bar;
+
+    &:hover,
+    &:focus-within {
+      background: var(--row-tint);
+
+      &::before {
+        transform: none;
+      }
+    }
+
+    &:hover {
+      --arrow: var(--aug-hot);
+    }
+
+    &__label {
+      flex: none;
+      width: var(--label-width);
+      padding: 0 10px 0 14px;
+      color: var(--aug-muted);
+
+      @include one-line;
+    }
+
+    &__value {
+      flex: 1;
+      min-width: 0;
+      font-weight: bold;
+
+      @include one-line;
+
+      &--empty {
+        font-weight: normal;
+        color: var(--aug-muted);
+      }
+    }
+
+    [aria-pressed='false'] .SettingRow__value {
+      font-weight: normal;
+      color: var(--aug-muted);
+    }
+
+    &__input {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      height: 100%;
+      font-weight: bold;
+
+      > .Visuals__copy {
+        font-weight: normal;
+      }
+
+      > .SettingRow__slider + b {
+        min-width: 30px;
+        padding-right: 6px;
+        text-align: right;
+      }
+
+      // A drone's prefix takes the most of it.
+      > .Dropdown + .SettingRow__text {
+        flex: 0 0 40px;
+      }
+    }
+
+    &__text {
+      flex: 1;
+      width: 100%;
+      height: 24px;
+      padding: 0;
+      text-overflow: ellipsis;
+
+      &:focus {
+        box-shadow: 0 1px 0 var(--aug-hot);
+      }
+    }
+
+    &__slider {
+      flex: 1;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--aug-hot);
+    }
+
+    &__key {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      color: var(--aug-muted);
+
+      &:hover {
+        color: var(--aug-hot);
+      }
+    }
+
+    &__open,
+    > .Visuals__switch {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 0;
+      min-width: 0;
+      height: 100%;
+      padding-right: 6px;
+      text-align: left;
+    }
+
+    &__open .Icon {
+      font-size: 10px;
+      color: var(--arrow);
+    }
+
+    > .Visuals__switch i {
+      order: 1;
+    }
+
+    .SettingRow__input .Dropdown,
+    .SettingRow__input .NumberInput {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .SettingRow__input .Dropdown,
+    .SettingRow__input .Dropdown__control,
+    .SettingRow__input .Dropdown__input,
+    .SettingRow__input .NumberInput {
+      height: 26px;
+      padding: 0;
+      font: inherit;
+      min-height: 0;
+      line-height: 26px;
+      // The themes dress every input up by long selectors.
+      color: inherit !important;
+      text-shadow: none !important;
+      background: none !important;
+      border: 0 !important;
+      border-radius: 0;
+      box-shadow: none !important;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+
+    .Dropdown__selected-text {
+      margin: 0;
+      padding: 0;
+      border: 0 !important;
+    }
+
+    .NumberInput__bar {
+      display: none;
+    }
+
+    .NumberInput__content {
+      margin: 0;
+      text-align: left;
+    }
+
+    .Dropdown .Dropdown__input::placeholder {
+      font-weight: inherit;
+      color: inherit;
+    }
+
+    .SettingRow__input .is-nothing {
+      font-weight: normal;
+      color: var(--aug-muted) !important;
+    }
+
+    .Dropdown .Dropdown__icon,
+    .Dropdown .Dropdown__input-chevron {
+      font-size: 10px;
+      color: var(--arrow) !important;
+      background: none !important;
+      border: 0 !important;
+    }
+
+    &--name {
+      height: 65px;
+      border-top: 0;
+
+      &:hover,
+      &:focus-within {
+        background: none;
+      }
+
+      .SettingRow__label {
+        display: none;
+      }
+
+      .SettingRow__text {
+        height: 44px;
+        font:
+          bold 22px/44px Verdana,
+          sans-serif;
+        color: var(--aug-hot);
+      }
+    }
+
+    &--lit {
+      animation: setting-lit 1.8s ease-out;
+    }
+  }
+
+  // MARK: Texts and pictures
+
+  .SettingsChassis {
+    position: relative;
+    display: grid;
+    grid-template-columns: 26px 1fr 26px;
+    align-content: space-between;
+    height: 156px;
+    margin: 0 14px 8px;
+    line-height: 26px;
+    text-align: center;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+
+    img {
+      position: absolute;
+      bottom: 6px;
+      left: calc(50% - 64px);
+      pointer-events: none;
+      image-rendering: pixelated;
+    }
+
+    .SettingRow__key {
+      z-index: 1;
+
+      &:last-child {
+        grid-column: 3;
+      }
+    }
+  }
+
+  .SettingsText {
+    display: block;
+    width: calc(100% - 28px);
+    height: 104px;
+    margin: 0 14px 12px;
+    padding: 8px 10px;
+    line-height: 1.5;
+    resize: none;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+    scrollbar-width: thin;
+    scrollbar-color: var(--aug-line) transparent;
+
+    &:hover,
+    &:focus {
+      border-color: var(--aug-hot);
+    }
+  }
+
+  .SettingsPages--identity .SettingsText {
+    height: 236px;
+  }
+
+  .SettingsPicture {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+
+    i {
+      display: block;
+      image-rendering: pixelated;
+      transform: scale(2);
+    }
+  }
+
+  .SettingsCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    height: 124px;
+    padding: 6px 2px 0;
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+
+    &:hover {
+      border-color: var(--aug-hot);
+      box-shadow: 0 0 10px rgb(var(--aug-hot-rgb) / 0.35);
+    }
+
+    b,
+    > span:last-child {
+      max-width: 100%;
+      font-size: 11px;
+
+      @include one-line;
+    }
+
+    > span:last-child {
+      color: var(--aug-muted);
+    }
+  }
+
+  .SettingsPictures {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(3, 84px);
+    align-content: start;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 0;
+
+    @include scrolls;
+
+    &__choice {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 104px;
+      background: var(--aug-recess);
+      border: 1px solid var(--aug-line-dim);
+
+      &:hover,
+      &[aria-pressed='true'] {
+        border-color: var(--aug-hot);
+      }
+
+      &[aria-pressed='true'] > .SettingsPictures__name {
+        font-weight: bold;
+        color: var(--aug-bg);
+        background: var(--aug-hot);
+      }
+    }
+
+    &__name {
+      display: grid;
+      flex: 1;
+      place-items: center;
+      width: 100%;
+      padding: 0 3px 2px;
+      font-size: 10px;
+      line-height: 12px;
+      text-align: center;
+      color: var(--aug-muted);
+    }
+  }
+
+  // MARK: Writing
+
+  .SettingsWriting {
+    align-self: stretch;
+
+    &__list {
+      flex: 0 0 262px;
+      min-width: 0;
+      overflow: hidden auto;
+      border-right: var(--rule);
+      scrollbar-width: thin;
+      scrollbar-color: var(--aug-line) transparent;
+
+      section + section {
+        margin-top: 14px;
+      }
+    }
+
+    &__text {
+      display: block;
+      width: 100%;
+      height: 50px;
+      padding: 0 14px;
+      text-align: left;
+
+      @include lit-row;
+
+      > span {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      &[aria-pressed='true'] b {
+        color: var(--aug-hot);
+      }
+
+      span span,
+      small {
+        color: var(--aug-muted);
+      }
+
+      small {
+        display: block;
+        margin-top: 2px;
+        font-size: 11px;
+
+        @include one-line;
+      }
+    }
+
+    &__none {
+      font-style: italic;
+    }
+
+    &__editor {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+
+      .SettingsHeading {
+        padding-right: 14px;
+      }
+
+      > p {
+        margin: 0 14px 10px;
+        color: var(--aug-muted);
+      }
+
+      .fa-eye {
+        margin-right: 4px;
+        color: var(--aug-hot);
+      }
+
+      .SettingRow {
+        flex: none;
+        margin: 0 14px 10px;
+        border-bottom: var(--rule);
+
+        --label-width: 330px;
+      }
+
+      .SettingsText {
+        flex: 1;
+        margin-bottom: 14px;
+        padding: 12px 14px;
+        font-size: 13px;
+      }
+    }
+  }
+
+  // MARK: The heart
+
+  .SettingsPages--heart .SettingsText {
+    height: 128px;
+  }
+
+  .CensorBars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    // Only holds the mosaic's filter.
+    > svg {
+      position: absolute;
+    }
+
+    > .SettingsPortrait {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      height: 184px;
+      margin: 0 14px 14px;
+    }
+
+    &__figure {
+      position: relative;
+      place-self: stretch;
+      overflow: hidden;
+    }
+
+    &__tile {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      overflow: hidden;
+      transform-origin: 0 0;
+    }
+
+    &__frames {
+      display: grid;
+      grid-template-columns: repeat(2, 32px);
+    }
+
+    &__frame {
+      position: relative;
+      height: 32px;
+
+      i {
+        position: absolute;
+        top: 0;
+        left: 0;
+        image-rendering: pixelated;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &__frames--moving {
+        animation: censor-bar-frames 2s step-end infinite;
+      }
+    }
+
+    &__looks {
+      display: grid;
+      margin-bottom: 14px;
+
+      button {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 14px;
+        font-weight: bold;
+
+        @include lit-row;
+
+        &[aria-pressed='true'] {
+          color: var(--aug-hot);
+        }
+      }
+
+      // The bar out of the middle of its icon, six times its size.
+      span {
+        position: relative;
+        width: 70px;
+        height: 34px;
+        overflow: hidden;
+        background: var(--preview-background);
+      }
+
+      i {
+        position: absolute;
+        top: -70px;
+        left: -58px;
+        transform-origin: 0 0;
+        scale: 6;
+        image-rendering: pixelated;
+      }
+
+      // Its blocks go a pixel further right and down.
+      .is-mosaic i {
+        top: -73px;
+        left: -61px;
+      }
+    }
+  }
+
+  .ErpSwitch {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    z-index: 6;
+    font: 13px/1 var(--vcr);
+    letter-spacing: 0.1em;
+    color: var(--aug-text);
+    background: var(--aug-recess);
+    border: 1px solid var(--aug-line);
+
+    &:hover {
+      border-color: var(--aug-hot);
+    }
+
+    .Visuals__switch {
+      gap: 10px;
+      height: 34px;
+      padding: 0 12px;
+    }
+
+    b {
+      min-width: 30px;
+      font-weight: normal;
+      text-align: right;
+    }
+
+    i {
+      order: 1;
+    }
+  }
+
+  .ErpIsOff {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 40px 0 32px;
+    text-align: center;
+
+    > .Icon {
+      font-size: 34px;
+      color: var(--aug-line-hi);
+    }
+
+    h3 {
+      font: 20px/1 var(--vcr);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    p {
+      max-width: 360px;
+      line-height: 1.5;
+      color: var(--aug-muted);
+    }
+
+    .SettingsBlock__editor {
+      width: 180px;
+      margin: 6px 0 0;
+    }
+  }
+
+  // MARK: Popup
+
+  .SettingsPopup {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    background: rgb(0 0 0 / 0.4);
+
+    .fly {
+      top: 120px;
+      right: auto;
+      left: 300px;
+      width: 300px;
+      height: 564px;
+    }
+
+    &--wide .fly {
+      left: 150px;
+      width: 600px;
+    }
+
+    .SettingsText {
+      flex: 1;
+      margin-top: 14px;
+    }
+
+    &__count {
+      padding: 0 28px 14px;
+      font: 12px/1 var(--vcr);
+      text-align: right;
+      color: var(--aug-muted);
+    }
+  }
+}
+
+@keyframes setting-lit {
+  0%,
+  60% {
+    box-shadow:
+      inset 0 0 0 1px var(--aug-focus),
+      inset 0 0 14px rgb(var(--aug-hot-rgb) / 0.5);
+  }
+}
+
+@keyframes censor-bar-frames {
+  25% {
+    translate: -32px 0;
+  }
+
+  50% {
+    translate: 0 -32px;
+  }
+
+  75% {
+    translate: -32px -32px;
+  }
+}

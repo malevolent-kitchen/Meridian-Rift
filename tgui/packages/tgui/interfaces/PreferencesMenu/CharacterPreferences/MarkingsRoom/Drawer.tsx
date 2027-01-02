@@ -419,19 +419,16 @@ const SheetPicture = memo(function SheetPicture(props: {
   color: string;
 }) {
   const { icon, body, zone, color } = props;
-  const back = useBlankMarking(icon);
   return (
-    <>
-      <Thumb
-        className="MarkingsRoom__thumb"
-        size={DRAWER_TILE}
-        zoom={DRAWER_ZOOM[zone]}
-        centre={zoneMiddle(zone)}
-        body={body}
-        markings={icon ? [{ icon, color }] : []}
-      />
-      {!!back && <span className="MarkingsRoom__back">BACK ONLY</span>}
-    </>
+    <Thumb
+      className="MarkingsRoom__thumb"
+      size={DRAWER_TILE}
+      zoom={DRAWER_ZOOM[zone]}
+      centre={zoneMiddle(zone)}
+      body={body}
+      markings={icon ? [{ icon, color }] : []}
+      showBackOnly
+    />
   );
 });
 

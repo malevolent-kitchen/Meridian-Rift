@@ -80,6 +80,8 @@
 		list("a taur to human digitigrade", SPECIES_HUMAN, DIGITIGRADE_LEGS, null, FALSE),
 		list("human digitigrade to a mammal taur", SPECIES_MAMMAL, NORMAL_LEGS, null, TRUE),
 		list("a taur to human plantigrade", SPECIES_HUMAN, NORMAL_LEGS, null, FALSE),
+		list("human plantigrade to a human taur", SPECIES_HUMAN, NORMAL_LEGS, null, TRUE),
+		list("a taur to its own species with the other legs", SPECIES_HUMAN, DIGITIGRADE_LEGS, null, FALSE),
 	)
 	for(var/list/switch_step as anything in switches)
 		var/step_name = switch_step[1]
@@ -101,3 +103,13 @@
 		if(length(switch_step) >= 5)
 			TEST_ASSERT_EQUAL(!!preferences.character_preview_view.body.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR), switch_step[5], "[step_name]: the preview must apply the selected taur toggle")
 		check_preview(preferences, step_name, switch_step[3] == DIGITIGRADE_LEGS)
+
+	// A stump stands in for a missing leg. Without it the character has both legs again, in the shape asked for.
+	preferences.write_preference(legs_pref, NORMAL_LEGS)
+	preferences.augments = list(AUGMENT_SLOT_L_LEG = /datum/augment_item/limb/l_leg/stump)
+	preferences.character_preview_view.update_body()
+	TEST_ASSERT_NULL(preferences.character_preview_view.body.get_bodypart(BODY_ZONE_L_LEG), "The preview must show the leg missing")
+	preferences.write_preference(legs_pref, DIGITIGRADE_LEGS)
+	preferences.augments = list()
+	preferences.character_preview_view.update_body()
+	check_preview(preferences, "a missing leg to human digitigrade", TRUE)

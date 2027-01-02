@@ -12,7 +12,7 @@
 		to_chat(artist, span_warning(problem))
 		return
 	var/choice = "Draw"
-	if(length(custom_sprite_salon_previous(recipient, target)))
+	if(length(custom_sprite_salon_previous(recipient, target, artist = artist)))
 		choice = tgui_alert(artist, "Draw a new custom [label] for [recipient], or restore the [label] they had before their last change?", "Custom [label]", list("Draw", "Restore previous", "Cancel"))
 	switch(choice)
 		if("Draw")

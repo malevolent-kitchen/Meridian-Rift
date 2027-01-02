@@ -143,7 +143,7 @@
 	var/list/penis
 	/// The uncut cover's colours, "#rrggbb".
 	var/list/uncut
-	/// The cover's colours, less the flap the cut takes.
+	/// The cover's colours, less what today's cut takes.
 	var/list/kept
 	/// Today's print, as kinds.
 	var/list/print
@@ -171,7 +171,7 @@
 	var/list/print_path
 	/// The same for the reference print.
 	var/list/reference_path
-	/// Today's print where it lies over the kept cover, as indices in column then row order.
+	/// Today's print where it lies over the kept cover, as indices.
 	var/list/liftable
 	// The result.
 	/// What the rule draws over the cover: encoded sources (BULGE_HEM_SOURCE()).
@@ -418,7 +418,7 @@
 		today_cuts[index] = cut_today
 		today_masks[index] = mask_today
 		var/datum/bulge_hem_side/side = new
-		side.setup(facing, uncut, penis, flap, spec.print, spec.reference)
+		side.setup(facing, uncut, penis, cut_today, spec.print, spec.reference)
 		side.clear = bulge_hem_mirrored(clear, mirrored)
 		var/datum/bulge_hem_lift/lift
 		if(facing == SOUTH)
@@ -426,8 +426,7 @@
 			if(east.mode == "cue-hemline")
 				lift = bulge_hem_lift(spec, facing, uncut, penis, east.palette)
 		else if(any_penis)
-			side.flap = bulge_hem_pixels(spec.flap_first, facing, mirrored)
-			side.constants(TRUE)
+			side.constants(bulge_hem_pixels(spec.flap_first, facing, mirrored), TRUE)
 			side.side_rule(FALSE)
 			if(side.mode == "cue-hemline")
 				lift = bulge_hem_lift(spec, facing, uncut, penis, side.palette, side.top)
@@ -492,11 +491,11 @@
 				cut_today += at
 		today_cuts[index] = cut_today
 		var/datum/bulge_hem_side/side = new
-		side.setup(facing, uncut, penis, gone, drape, reference)
+		side.setup(facing, uncut, penis, cut_today, drape, reference)
 		if(facing == SOUTH)
 			side.south_band(east.mode, TRUE)
 		else
-			side.constants(FALSE)
+			side.constants(bulge_hem_mirrored(gone, mirrored), FALSE)
 			side.side_rule(TRUE)
 			if(facing == EAST)
 				east = side
@@ -660,35 +659,39 @@
 	var/mode = modes[index]
 	return list("mode" = mode, "hangs" = (mode == "hanging" || mode == "south hanging"), "path" = paths[index], "cut" = cuts[index], "mask" = masks[index], "cloth" = cloth)
 
-/// Work west as east. Keep the original cover and a copy without the flap.
+/// Work west as east. Keep the original cover and a copy without what today's cut takes (`taken`, as indices).
 /datum/bulge_hem_side/proc/setup(facing, list/cover, list/sprite, list/taken, datum/bulge_print_template/today, datum/bulge_print_template/sample)
 	var/mirrored = facing == WEST
 	penis = bulge_hem_mirrored(sprite, mirrored)
 	uncut = bulge_hem_mirrored(cover, mirrored)
-	flap = bulge_hem_mirrored(taken, mirrored)
 	print = bulge_hem_pixels(today, facing, mirrored)
 	reference = bulge_hem_pixels(sample, facing, mirrored)
-	kept = new /list(1024)
-	for(var/at in 1 to 1024)
-		if(uncut[at] && !flap[at])
-			kept[at] = uncut[at]
+	kept = uncut.Copy()
+	for(var/at in taken)
+		kept[mirrored ? BULGE_HEM_MIRROR(at) : at] = null
 
-/// Reads the rule's constants off the cover and the flap. With `palette_bottom`, as a skirt has it, the hem's bottom
-/// row counts only cloth-coloured pixels. Without it, any pixel counts.
-/datum/bulge_hem_side/proc/constants(palette_bottom)
+/// Reads the rule's constants off the cover and the `flap`, which it keeps. With `palette_bottom`, as a skirt has it,
+/// the hem's bottom row counts only cloth-coloured pixels. Without it, any pixel counts.
+/datum/bulge_hem_side/proc/constants(list/flap, palette_bottom)
+	src.flap = flap
 	palette = alist()
+	liftable = list()
+	shaft_tops = new /list(32)
 	var/list/flap_rows = new /list(32)
 	var/list/flap_columns = new /list(32)
 	back = 31
 	flap_top = 31
 	for(var/at in 1 to 1024)
-		if(!flap[at])
-			continue
-		flap_rows[BULGE_HEM_ROW(at) + 1] = TRUE
-		flap_columns[BULGE_HEM_COLUMN(at) + 1] = TRUE
-		back = min(back, BULGE_HEM_COLUMN(at))
-		flap_top = min(flap_top, BULGE_HEM_ROW(at))
-	for(var/at in 1 to 1024)
+		if(print[at] && kept[at])
+			liftable += at
+		if(penis[at] && isnull(shaft_tops[BULGE_HEM_COLUMN(at) + 1]))
+			shaft_tops[BULGE_HEM_COLUMN(at) + 1] = BULGE_HEM_ROW(at)
+		if(flap[at])
+			flap_rows[BULGE_HEM_ROW(at) + 1] = TRUE
+			flap_columns[BULGE_HEM_COLUMN(at) + 1] = TRUE
+			back = min(back, BULGE_HEM_COLUMN(at))
+			flap_top = min(flap_top, BULGE_HEM_ROW(at))
+	for(var/at in flap_top * 32 + 1 to 1024)
 		if(uncut[at] && flap_rows[BULGE_HEM_ROW(at) + 1])
 			palette[uncut[at]] = TRUE
 	top = flap_top
@@ -698,29 +701,21 @@
 			break
 		top--
 	bottom = -1
-	for(var/at in 1 to 1024)
+	for(var/at in 1024 to 1 step -1)
 		if(uncut[at] && flap_columns[BULGE_HEM_COLUMN(at) + 1] && (!palette_bottom || palette[uncut[at]]))
-			bottom = max(bottom, BULGE_HEM_ROW(at))
+			bottom = BULGE_HEM_ROW(at)
+			break
 	strip_start = back + 1
 	print_path = bulge_hem_print_line(print, back)
 	reference_path = bulge_hem_print_line(reference, back)
-	liftable = list()
-	shaft_tops = new /list(32)
-	for(var/column in 0 to 31)
-		for(var/row in 0 to 31)
-			var/at = row * 32 + column + 1
-			if(print[at] && kept[at])
-				liftable += at
-			if(penis[at] && isnull(shaft_tops[column + 1]))
-				shaft_tops[column + 1] = row
 
 /// Returns a print's top pixel in each column forward of `back`, as indices, columns ascending.
 /proc/bulge_hem_print_line(list/print, back)
 	. = list()
 	for(var/column in back + 1 to 31)
-		for(var/row in 0 to 31)
-			if(print[row * 32 + column + 1])
-				. += row * 32 + column + 1
+		for(var/at in column + 1 to 1024 step 32)
+			if(print[at])
+				. += at
 				break
 
 /// Returns whether most of the penis outside the cover is below the hem's bottom row, so it hangs below the hem.
@@ -1100,22 +1095,28 @@
 	// Hanging, or nothing to lift, leaves the cover whole
 	var/static/list/whole_modes = list("hanging", "south hanging", "no penis", "south no penis")
 	var/whole = (mode in whole_modes)
+	// Every pixel reads these, and a local is quicker to read
+	var/list/uncut = src.uncut
+	var/list/penis = src.penis
+	var/list/drape = src.drape
+	var/list/band = src.band
 	var/list/cut_tile = new /list(1024)
 	var/list/mask_tile = new /list(1024)
 	var/list/cloth_tile = new /list(1024)
 	var/list/kind_tile = new /list(1024)
 	for(var/at in 1 to 1024)
-		var/tile_at = mirrored ? BULGE_HEM_MIRROR(at) : at
-		var/source = band?[at]
-		// A cover pixel put back in its own place outside the band needs neither a cut nor a copy.
-		var/restored = !source && drape[at] == BULGE_HEM_SOURCE(BULGE_HEM_COVER, at) && uncut[at]
-		if(!whole && uncut[at] && !restored && (!kept[at] || erase[at]))
-			cut_tile[tile_at] = TRUE
-		if(penis[at] && !drape[at] && (front[at] || clear?[at]))
-			mask_tile[tile_at] = TRUE
-		if(restored)
+		var/draped = drape[at]
+		var/source = draped || band?[at]
+		if(!source && !uncut[at] && !penis[at])
 			continue
-		source = drape[at] || source
+		// A cover pixel put back in its own place outside the band needs neither a cut nor a copy.
+		if(uncut[at] && draped == BULGE_HEM_SOURCE(BULGE_HEM_COVER, at) && !band?[at])
+			continue
+		var/tile_at = mirrored ? BULGE_HEM_MIRROR(at) : at
+		if(!whole && uncut[at] && (!kept[at] || erase[at]))
+			cut_tile[tile_at] = TRUE
+		if(penis[at] && !draped && (front[at] || clear?[at]))
+			mask_tile[tile_at] = TRUE
 		if(!source)
 			continue
 		var/source_at = BULGE_HEM_FROM_AT(source)

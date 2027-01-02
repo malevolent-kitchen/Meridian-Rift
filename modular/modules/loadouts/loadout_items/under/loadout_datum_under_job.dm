@@ -128,26 +128,37 @@
 	name = "Scrubs (Red)"
 	item_path = /obj/item/clothing/under/rank/medical/scrubs/nova/red
 	group = "Workwear"
+	stack = /obj/item/clothing/under/rank/medical/scrubs/blue
+
+/datum/loadout_item/under/miscellaneous/blackscrubs
+	name = "Scrubs (Black)"
+	item_path = /obj/item/clothing/under/rank/medical/scrubs/coroner
+	group = "Workwear"
+	stack = /obj/item/clothing/under/rank/medical/scrubs/blue
 
 /datum/loadout_item/under/miscellaneous/bluescrubs
 	name = "Scrubs (Blue)"
 	item_path = /obj/item/clothing/under/rank/medical/scrubs/blue
 	group = "Workwear"
+	stack = /obj/item/clothing/under/rank/medical/scrubs/blue
 
 /datum/loadout_item/under/miscellaneous/greenscrubs
 	name = "Scrubs (Green)"
 	item_path = /obj/item/clothing/under/rank/medical/scrubs/green
 	group = "Workwear"
+	stack = /obj/item/clothing/under/rank/medical/scrubs/blue
 
 /datum/loadout_item/under/miscellaneous/purplescrubs
 	name = "Scrubs (Purple)"
 	item_path = /obj/item/clothing/under/rank/medical/scrubs/purple
 	group = "Workwear"
+	stack = /obj/item/clothing/under/rank/medical/scrubs/blue
 
 /datum/loadout_item/under/miscellaneous/whitescrubs
 	name = "Scrubs (White)"
 	item_path = /obj/item/clothing/under/rank/medical/scrubs/nova/white
 	group = "Workwear"
+	stack = /obj/item/clothing/under/rank/medical/scrubs/blue
 
 /datum/loadout_item/under/jumpsuit/sol_emt
 	name = "Sol Emergency Medical Uniform"
@@ -262,6 +273,12 @@
 /datum/loadout_item/under/jumpsuit/impcmoskirt
 	name = "Chief Medical Officer's Naval Skirt"
 	item_path = /obj/item/clothing/under/imperialskirt/cmo
+	restricted_roles = list(JOB_CHIEF_MEDICAL_OFFICER)
+	group = "Job-Locked"
+
+/datum/loadout_item/under/jumpsuit/cmo_scrubs
+	name = "Chief Medical Officer's Scrubs"
+	item_path = /obj/item/clothing/under/rank/medical/chief_medical_officer/scrubs
 	restricted_roles = list(JOB_CHIEF_MEDICAL_OFFICER)
 	group = "Job-Locked"
 

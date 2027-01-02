@@ -173,9 +173,9 @@ GLOBAL_LIST_INIT(custom_hair_try_on_hats, list(
 /**
  * Where a try-on hat's hair mask keeps and trims paint on the hair canvas: per view, `height` rows,
  * top row first, of eight hex digits. Each digit is four pixels, the leftmost in its high bit: set
- * where the mask keeps paint, clear where it trims. That's a quarter of a character a pixel, and the
- * window sends these with every rebuild. The mask is lowered by the hairstyle's `y_offset` and
- * carried upward as its top row, as it is on the paint itself. Cached.
+ * where the mask keeps paint, clear where it trims. That's a quarter of a character a pixel, as the
+ * window gets these anew for each canvas height and `y_offset`. The mask is lowered by the hairstyle's
+ * `y_offset` and carried upward as its top row, as it is on the paint itself. Cached.
  */
 /proc/custom_hair_try_on_mask_rows(hat_key, height, y_offset)
 	var/static/list/cache = list()

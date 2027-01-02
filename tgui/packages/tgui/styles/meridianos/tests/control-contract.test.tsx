@@ -5,21 +5,13 @@ import { join } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import type { CSSProperties } from 'react';
 import { compileAsync } from 'sass-embedded';
-import {
-  Button,
-  Dropdown,
-  Icon,
-  NoticeBox,
-  Stack,
-  Tabs,
-} from 'tgui-core/components';
+import { Button, Dropdown, NoticeBox, Stack } from 'tgui-core/components';
 
 import {
   MERIDIAN_THEME_IDS,
   resolveMeridianTheme,
 } from '../../../constants/theme';
 import { PriorityButton } from '../../../interfaces/PreferencesMenu/CharacterPreferences/JobsPage';
-import { LOADOUT_CATEGORY_TABS_CLASS } from '../../../interfaces/PreferencesMenu/CharacterPreferences/loadout';
 
 /** The stylesheets under test live one level up from this directory. */
 const styleRoot = join(import.meta.dir, '..');
@@ -318,15 +310,6 @@ describe('MeridianOS shared control geometry', () => {
             </div>
             <Button aria-label="Section action">Apply</Button>
           </div>
-          <Tabs className={LOADOUT_CATEGORY_TABS_CLASS} fluid>
-            <Tabs.Tab selected>
-              <span>
-                <Icon name="hat-cowboy" />
-                <br />
-                Head
-              </span>
-            </Tabs.Tab>
-          </Tabs>
         </div>,
       );
 
@@ -351,9 +334,6 @@ describe('MeridianOS shared control geometry', () => {
       const sectionDropdown = sectionDropdownControl.closest('.Dropdown')!;
       const sectionAction = view.getByLabelText('Section action');
       const sectionButtons = sectionAction.parentElement!;
-      const loadoutCategoryTab = view
-        .getByText('Head')
-        .closest('.Tab') as HTMLElement;
       const iconContent = iconOnly.querySelector(
         '.Button__content',
       ) as HTMLElement;
@@ -445,8 +425,6 @@ describe('MeridianOS shared control geometry', () => {
       ]) {
         expect(getComputedStyle(control).verticalAlign).toBe('middle');
       }
-      expect(getComputedStyle(loadoutCategoryTab).paddingTop).toBe('3px');
-      expect(getComputedStyle(loadoutCategoryTab).paddingBottom).toBe('3px');
       expect(
         getComputedStyle(selectedTab.querySelector('.Tab__left')!).display,
       ).toBe('inline-flex');

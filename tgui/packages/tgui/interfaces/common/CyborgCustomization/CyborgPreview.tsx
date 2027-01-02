@@ -9,6 +9,7 @@ import {
   type PlacementTarget,
   placementBase,
   placementGroup,
+  placementScope,
   posePlacement,
 } from './placement';
 import { dragPlacement, fitPreview, previewBounds } from './previewGeometry';
@@ -17,6 +18,7 @@ import {
   type CyborgCustomizationData,
   type CyborgSlot,
   editorLabel,
+  facingOf,
   type LayoutAction,
   type PlacementCommand,
 } from './types';
@@ -54,7 +56,15 @@ export function CyborgPreview({
   } | null>(null);
   const editable = data.allowed && data.layout_source !== 'model_default';
   const placing = mode === 'parts' && editable && !previewPending;
-  const placementScope = placementGroup(!!data.wide, data.direction);
+  const scope = placementScope(
+    placementTarget,
+    {
+      direction: facingOf(data.direction),
+      pose: data.pose,
+      arousal: data.arousal,
+    },
+    !!data.wide,
+  );
 
   const editingPosition = (part: CyborgSlot) => {
     const entry = data.store.active[part];
@@ -438,13 +448,13 @@ export function CyborgPreview({
           <Button
             selected={zoom === null}
             onClick={fitCamera}
-            tooltip="Fit the current body and parts. Framing stays fixed while editing; click again to refit."
+            tooltip="Zooms so the whole body fits."
           >
             Fit
           </Button>
           <Button
             selected={zoom === matchedZoom}
-            tooltip="Match the current in-game map size, including its zoom. Click again after resizing the map. Body size is preserved."
+            tooltip="The same size as on your game map. Click it again after you resize the map."
             onClick={matchGameZoom}
           >
             1:1
@@ -452,7 +462,7 @@ export function CyborgPreview({
           <span className="CyborgPreview__divider" />
           <Button
             color="teal"
-            tooltip="Center the chassis without changing zoom."
+            tooltip="Puts the body in the middle and keeps the zoom."
             onClick={() => {
               setPan({ x: 0, y: 0 });
               setAnchor({ x: 0, y: rendered.body_height / 2 - 16 });
@@ -476,7 +486,7 @@ export function CyborgPreview({
             icon="play"
             selected={data.moving}
             color={data.moving ? 'good' : 'default'}
-            tooltip="Play the chassis movement animation. Stops part placement."
+            tooltip="Plays the walking animation. You can't place parts while it plays."
             onClick={() => onPreview?.({ moving: !data.moving })}
           >
             Movement
@@ -540,22 +550,14 @@ export function CyborgPreview({
         <Box color="label" mt={0.5}>
           {mode === 'camera'
             ? 'Drag to pan · Scroll to zoom'
-            : placementTarget !== 'base'
-              ? `Editing ${editorLabel(data.pose)} · ${editorLabel(Object.keys(CYBORG_DIRECTIONS).find((key) => CYBORG_DIRECTIONS[key] === data.direction) || 'south')} · ${placementTarget === 'arousal' ? editorLabel(data.arousal) : 'All arousal states'} · Preview paused`
-              : `Placement applies to ${
-                  placementScope === 'side'
-                    ? 'East / West only'
-                    : placementScope
-                      ? `${editorLabel(placementScope)} only`
-                      : 'all views'
-                } · Scroll to zoom`}
+            : `${scope} · Scroll to zoom`}
         </Box>
         <details className="CyborgPreview__settings">
           <summary>Camera settings</summary>
           <Button.Checkbox
             checked={showReference}
             onClick={() => setShowReference(!showReference)}
-            tooltip="A fixed normal-size human and 32-pixel tile, unaffected by cyborg body size."
+            tooltip="A normal-size human and one tile, to compare with."
           >
             Size reference
           </Button.Checkbox>

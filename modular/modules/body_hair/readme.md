@@ -20,8 +20,8 @@ long beards.
 
 **Armpit and pubic hair.** Character options under the secondary features: armpit hair (Trimmed, Natural,
 Untamed) and pubic hair (the same three, plus Landing Strip, Heart and Arrow; only with ERP preferences and
-genitals allowed). Both default to none. They take the hair colour and follow it while "Body hair matches hair
-color" is on, which is the default; turned off, a colour picker appears for their own colour.
+genitals allowed). Both default to none. They take the hair colour and follow it while "Match hair color" is
+on, which is the default. Their own colour is greyed out until it's turned off.
 
 Each is a mutant bodypart like genitals: the choice goes into `dna.mutant_bodyparts`, species organ regeneration
 grows a small hidden organ, and its overlay draws `<style>_<m|f>` from `icons/body_hair.dmi` over the skin and

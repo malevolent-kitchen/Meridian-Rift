@@ -4,9 +4,11 @@
 
 /// The first canvas pixel a region owns in one view, as list(x, y), or null.
 /proc/custom_sprite_test_region_pixel(datum/custom_sprite_editor/markings/editor, zone, direction = "2")
-	var/index = "[editor.region_zones.Find(zone)]"
+	if(!(zone in editor.region_zones))
+		return null
+	var/index = custom_sprite_index_char(editor.region_zones.Find(zone))
 	var/list/rows = editor.region_map[direction]
-	for(var/y in 1 to 32)
+	for(var/y in 1 to length(rows))
 		var/x = findtext(rows[y], index)
 		if(x)
 			return list(x - 1, y - 1)
@@ -66,7 +68,7 @@
 
 /// A pixel a region's own mask covers but a different limb owns on the canvas, as list(direction, x, y), or null.
 /proc/custom_sprite_test_hidden_pixel(datum/custom_sprite_editor/markings/editor, zone)
-	var/index = "[editor.region_zones.Find(zone)]"
+	var/index = custom_sprite_index_char(editor.region_zones.Find(zone))
 	var/list/masks = custom_sprite_body_draw_mask(editor.preview_body, zone, custom_marking_zone_width(zone))
 	for(var/direction in list("4", "8", "1", "2"))
 		var/list/rows = editor.region_map[direction]
@@ -75,7 +77,7 @@
 				var/owner = copytext(rows[y], x, x + 1)
 				if(owner == "0" || owner == index || copytext(masks[direction][y], x, x + 1) != "1")
 					continue
-				if(editor.region_zones[text2num(owner)] != custom_marking_partner(zone))
+				if(custom_sprite_region_owner(rows, editor.region_zones, x - 1, y - 1) != custom_marking_partner(zone))
 					return list(direction, x - 1, y - 1)
 
 /// The whole-body editor saves only changed regions, in one write, leaving other regions' saves byte for byte, and a cleared region saves as unmarked.

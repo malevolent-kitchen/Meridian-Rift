@@ -4,13 +4,14 @@
 		return FALSE
 	return !CONFIG_GET(flag/disable_erp_preferences) && !CONFIG_GET(flag/disable_tums_preferences)
 
+/// The largest sprite this player sees on anyone. Zero hides them all, including their own.
+/datum/preferences/proc/largest_belly_seen()
+	var/datum/preference/limit = GLOB.preference_entries[/datum/preference/numeric/erp_belly_maxsize]
+	return limit.is_applicable(src) ? read_preference(limit.type) : 0
+
 /// Recheck only this viewer when their visibility or size limit changes.
 /datum/preferences/proc/refresh_belly_visibility()
-	var/mob/viewer = parent?.mob
-	if(QDELETED(viewer))
-		return
-	for(var/datum/atom_hud/alternate_appearance/erp/belly/appearance in GLOB.active_alternate_appearances)
-		appearance.check_hud(viewer)
+	SScharacter_visibility.refresh_viewer(parent)
 
 /// Prey consent is character-wide, including for characters without the quirk.
 /datum/preferences/proc/leave_belly()
@@ -29,7 +30,7 @@
 	var/datum/tgui/editor = SStgui.get_open_ui(player, GLOB.erp_belly_prefshelper)
 	editor?.send_update()
 
-/// Update active participation as well as viewing, without changing saved child settings.
+/// Updates the player's mob after they turn bellies on or off. Their saved belly settings don't change.
 /datum/preferences/proc/tums_master_changed()
 	var/mob/living/carbon/human/wearer = parent?.mob
 	if(istype(wearer))
@@ -37,10 +38,6 @@
 			leave_belly()
 		var/datum/quirk/belly/quirk = wearer.get_quirk(/datum/quirk/belly)
 		quirk?.process(0)
-	// Preview rendering can open the AI portrait picker. Preference callbacks must never wait for it.
-	if(character_preview_view && (/datum/quirk/belly::name in all_quirks))
-		INVOKE_ASYNC(character_preview_view, TYPE_PROC_REF(/atom/movable/screen/map_view/char_preview, update_body))
-	refresh_belly_visibility()
 
 /datum/preference/toggle/master_erp_preferences/apply_to_client_updated(client/client, value)
 	. = ..()
@@ -53,7 +50,11 @@
 
 /datum/preference/toggle/erp/belly_master/apply_to_client_updated(client/client, value)
 	. = ..()
-	client?.prefs?.tums_master_changed()
+	var/datum/preferences/preferences = client?.prefs
+	preferences?.tums_master_changed()
+	preferences?.refresh_belly_visibility()
+	if(/datum/quirk/belly::name in preferences?.all_quirks)
+		preferences.redraw_character_preview()
 
 /// Master visibility preference.  If this is off, everything else is.
 /datum/preference/toggle/erp/belly_master
@@ -68,7 +69,7 @@
 
 	return TRUE
 
-/// Belly sprite visibility pref, used for blocking out the alt_appearance.
+/// Belly sprite visibility pref. Off hides them all, whatever the size limit.
 /datum/preference/toggle/erp/belly
 	category = PREFERENCE_CATEGORY_MANUALLY_RENDERED
 	savefile_key = "erp_belly_base"

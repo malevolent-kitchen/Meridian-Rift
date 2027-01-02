@@ -420,6 +420,8 @@
 				back = /obj/item/storage/backpack/udc
 			if(GUNCASE)
 				back = /obj/item/storage/toolbox/guncase/nova
+			if(SADDLEBAGS)
+				back = H.can_wear_saddle() ? /obj/item/storage/backpack/saddlebags : backpack
 			// @mod ADDITION END
 			else
 				back = backpack //Department backpack

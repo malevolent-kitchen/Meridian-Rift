@@ -343,6 +343,10 @@
 		json_data["static_data"] = static_data
 	if(src_object.tgui_shared_states)
 		json_data["shared"] = src_object.tgui_shared_states
+	// @mod ADDITION START - TGUI_UPDATES
+	if(known_data)
+		drop_known_data(json_data, custom_data, with_static_data)
+	// @mod ADDITION END
 	return json_data
 
 /**

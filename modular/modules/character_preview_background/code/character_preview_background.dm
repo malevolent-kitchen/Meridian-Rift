@@ -5,8 +5,10 @@
 	// The page draws the background behind the character preview's drawing.
 	should_update_preview = FALSE
 
+/// The custom sprite editors' backgrounds. The character preview only takes the plain ones.
 GLOBAL_LIST_INIT(background_state_options, list(
 	"Black",
+	"Dark",
 	"Grey",
 	"White",
 	"White Tiles",
@@ -17,10 +19,10 @@ GLOBAL_LIST_INIT(background_state_options, list(
 ))
 
 /datum/preference/choiced/background_state/create_default_value()
-	return GLOB.background_state_options[1]
+	return "Dark"
 
 /datum/preference/choiced/background_state/init_possible_values()
-	return GLOB.background_state_options
+	return list("Black", "Dark", "Grey", "White")
 
 /datum/preference/choiced/background_state/apply_to_human(mob/living/carbon/human/target, value, datum/preferences/preferences)
 	return

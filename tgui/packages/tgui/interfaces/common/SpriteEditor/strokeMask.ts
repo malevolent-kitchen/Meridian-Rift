@@ -1,5 +1,5 @@
 // THIS IS AN APHELION UI FILE
-import type { SpriteData } from './Types/types';
+import type { LayerTarget, SpriteData } from './Types/types';
 
 /** The server's CUSTOM_SPRITE_INDEX_ALPHABET: one base-64 digit per character. */
 const MASK_ALPHABET =
@@ -28,12 +28,12 @@ export const encodeStrokeMask = (
 /**
  * The layer a transaction names. A canvas that shows one of several layers names its layer by index
  * and id, so a stroke for a layer that undo has since moved is refused rather than landing on another.
+ * One that can show the body several ways names that too.
  */
 export const strokeLayer = (
   data: SpriteData | undefined,
   layer: number,
-): { layer: number; layerId?: string } =>
-  data?.layerTarget ?? { layer: layer + 1 };
+): LayerTarget => data?.layerTarget ?? { layer: layer + 1 };
 
 /** A stroke's pixels as its transaction carries them: a mask where the server reads one, otherwise a point list. */
 export const strokePixels = (

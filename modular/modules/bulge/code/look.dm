@@ -90,6 +90,8 @@
 	var/list/palette = same_cover ? bulge_palette : null
 	bulge_clear_images()
 	bulge_remember(wearer, penis, cover, restraint, root, leaf, over)
+	// what it lifts can stay the same while its closed shape changes
+	SScharacter_visibility.on_stains_changed(wearer)
 	if(!family || family == /datum/bulge_family/none || !standing || held == 0)
 		return FALSE // Nothing covers it with a bulge, the cover is not drawn, or the underwear holds it in completely.
 	if(slot == BODY_LAYER)
@@ -145,8 +147,12 @@
 					if(clearance && bulge_mask_shows(clearance))
 						bulge_anatomy_mask = clearance
 
-		// Filters and matrices need adaptive cloth. A missing print falls back to that same palette.
-		if(bulge_template && printed && leaf && !bulge_cover_filtered && bulge_shape_size(shape_family, hard, size, shape) <= initial(shape_family.print_cap))
+		// A hem made entirely of moved garment pixels still needs a place for the closed cloth and its blocker.
+		if(fit?.cut && !bulge_template)
+			bulge_template = bulge_empty_hem()
+			if(printed && !bulge_cover_filtered)
+				bulge_patch = bulge_template.mask_union
+		else if(bulge_template && printed && leaf && !bulge_cover_filtered && bulge_shape_size(shape_family, hard, size, shape) <= initial(shape_family.print_cap))
 			var/colour = (leaf.color && leaf.color != COLOR_WHITE && leaf.color != "#ffffff") ? leaf.color : null
 			bulge_patch = bulge_print_patch(sprite, state, bulge_template, colour, fit)
 		if(bulge_template && !bulge_patch)
@@ -312,6 +318,19 @@
 		drawn.name = BULGE_CLOTH_NAME
 		LAZYADD(bulge_over, drawn)
 
+/// Returns the shape of a lifted cover's cloth for players who hide penises: the one it draws while underwear holds the penis
+/// in (bulge_resolve()), as nothing fills the lifted one for them either. Null while the look lifts no cover.
+/datum/bodypart_overlay/mutant/genital/penis/proc/bulge_closed_shape()
+	RETURN_TYPE(/datum/bulge_print_template)
+	if(bulge_hangs || (!bulge_uniform_cut && !bulge_body_cut))
+		return null
+	var/datum/bulge_family/family = bulge_cover_family(bulge_uniform_cut ? bulge_wearer.w_uniform : SSaccessories.underwear_list[bulge_wearer.underwear])
+	if(!family)
+		return null
+	var/obj/item/organ/genital/penis/penis = bulge_wearer.organs_slot[ORGAN_SLOT_PENIS]
+	var/digi = isvox(bulge_wearer) || (bulge_bodyshape & BODYSHAPE_DIGITIGRADE)
+	return bulge_shape(initial(family.held_shapes_of) || family, !initial(family.loincloth), bulge_size(bulge_length), digi, bulge_accessory.type, penis.uses_skintones)
+
 /// The testicles a look shows behind its cover with the penis: present, hidden by that cover, and not closed off.
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_shown_testicles(mob/living/carbon/human/wearer)
 	var/obj/item/organ/genital/testicles/testicles = wearer?.get_organ_slot(ORGAN_SLOT_TESTICLES)
@@ -327,8 +346,8 @@
 
 /**
  * Records what the anatomy a look draws is drawn from beyond its sprite (bulge_anatomy): the penis's colours, alpha,
- * emissive colours and dye, and the shown testicles' overlay with their sprite suffix, the same of theirs, their
- * sprite accessory and the mess drawn on them (dirt_share_key(): the look draws it with them, and a wash or a new
+ * emissive colours, dye and custom paint, and the shown testicles' overlay with their sprite suffix, the same of theirs,
+ * their sprite accessory and the mess drawn on them (dirt_share_key(): the look draws it with them, and a wash or a new
  * splat changes it, which nothing else here sees); and returns the hash of the render keys the penis and those
  * testicles draw with in the open, for the look's key, after DIRT_PRIVATE_KEY when those keys carry it. Those keys (the
  * mutant overlays' icon_render_key()) read nothing else that can change while a look draws: the penis's sprites, the
@@ -342,13 +361,14 @@
 	var/datum/bodypart_overlay/mutant/genital/testicles_overlay = testicles?.bodypart_overlay
 	// Colours and emissive flags are kept as copies, so that a list changed in place still compares as changed.
 	var/list/colours = draw_color
-	bulge_anatomy = list(islist(colours) ? colours.Copy() : colours, alpha, emissive_eligibility_by_color_index?.Copy(), dye_color, testicles_overlay)
+	bulge_anatomy = list(islist(colours) ? colours.Copy() : colours, alpha, emissive_eligibility_by_color_index?.Copy(), dye_color,
+		custom_paint_key(chest), testicles_overlay)
 	var/list/keys = icon_render_key(chest) // The penis's own key: the look's is not set yet.
 	if(testicles_overlay)
 		colours = testicles_overlay.draw_color
 		bulge_anatomy += list(testicles_overlay.sprite_suffix, islist(colours) ? colours.Copy() : colours, testicles_overlay.alpha,
 			testicles_overlay.emissive_eligibility_by_color_index?.Copy(), testicles_overlay.dye_color, testicles_overlay.sprite_datum,
-			testicles_overlay.dirt_share_key(chest))
+			testicles_overlay.dirt_share_key(chest), testicles_overlay.custom_paint_key(chest))
 		keys += testicles_overlay.icon_render_key(chest)
 	var/joined = jointext(keys, "-")
 	// mess drawn with the anatomy keeps the hash off tg's shared limb_icon_cache, as the keys it hashes did
@@ -361,16 +381,19 @@
  */
 /datum/bodypart_overlay/mutant/genital/penis/proc/bulge_anatomy_unchanged(mob/living/carbon/human/wearer)
 	var/list/known = bulge_anatomy
-	if(!(known[1] ~= draw_color) || known[2] != alpha || !(known[3] ~= emissive_eligibility_by_color_index) || known[4] != dye_color)
+	var/obj/item/organ/genital/penis/penis = wearer.organs_slot[ORGAN_SLOT_PENIS]
+	if(!(known[1] ~= draw_color) || known[2] != alpha || !(known[3] ~= emissive_eligibility_by_color_index) || known[4] != dye_color \
+		|| known[5] != custom_paint_key(penis.bodypart_owner))
 		return FALSE
 	var/obj/item/organ/genital/testicles/testicles = bulge_anatomy_behind ? bulge_shown_testicles(wearer) : null
 	var/datum/bodypart_overlay/mutant/genital/testicles_overlay = testicles?.bodypart_overlay
-	if(testicles_overlay != known[5])
+	if(testicles_overlay != known[6])
 		return FALSE
-	return !testicles_overlay || (known[6] == testicles_overlay.sprite_suffix && (known[7] ~= testicles_overlay.draw_color) \
-		&& known[8] == testicles_overlay.alpha && (known[9] ~= testicles_overlay.emissive_eligibility_by_color_index) \
-		&& known[10] == testicles_overlay.dye_color && known[11] == testicles_overlay.sprite_datum \
-		&& known[12] == testicles_overlay.dirt_share_key(testicles.bodypart_owner))
+	return !testicles_overlay || (known[7] == testicles_overlay.sprite_suffix && (known[8] ~= testicles_overlay.draw_color) \
+		&& known[9] == testicles_overlay.alpha && (known[10] ~= testicles_overlay.emissive_eligibility_by_color_index) \
+		&& known[11] == testicles_overlay.dye_color && known[12] == testicles_overlay.sprite_datum \
+		&& known[13] == testicles_overlay.dirt_share_key(testicles.bodypart_owner) \
+		&& known[14] == testicles_overlay.custom_paint_key(testicles.bodypart_owner))
 
 /**
  * What of the penis its bulge look still shows, for interactions (INTERACTION_REQUIRE_SELF_POKES_OUT and
@@ -667,7 +690,7 @@
 			return entry
 	return null
 
-/// The drawn sprite of a worn appearance: the appearance itself, or the first child of the KEEP_TOGETHER root
+/// The drawn sprite of a worn appearance: the appearance itself, or the first overlay of the KEEP_TOGETHER root
 /// build_worn_icon() nests separate overlays under. Null when it draws none.
 /proc/bulge_drawn_leaf(image/root)
 	RETURN_TYPE(/image)

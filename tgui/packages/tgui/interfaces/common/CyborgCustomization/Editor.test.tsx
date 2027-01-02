@@ -361,7 +361,7 @@ it('exposes keyboard-operated editor pages, placement scopes and named native ch
   fireEvent.keyDown(screen.getByRole('button', { name: 'Appearance' }), {
     key: ' ',
   });
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Shared placement' }), {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Every pose' }), {
     key: 'Enter',
   });
   expect(
@@ -677,7 +677,7 @@ it('restores an invalid hex entry to the accepted color without sending a change
       onAction={(action) => actions.push(action)}
     />,
   );
-  const hex = screen.getAllByRole('textbox').at(-1) as HTMLInputElement;
+  const hex = screen.getByLabelText('Color channel 1 hex') as HTMLInputElement;
   fireEvent.focus(hex);
   fireEvent.change(hex, { target: { value: '#zzzzzz' } });
   fireEvent.blur(hex);
@@ -858,7 +858,7 @@ it('uses the same pose target for visual dragging and sliders without mirroring 
   expect(
     (
       screen.getByLabelText(
-        'Override: Horizontal position exact value',
+        'Horizontal position exact value',
       ) as HTMLInputElement
     ).value,
   ).toBe('5');
@@ -868,7 +868,7 @@ it('uses the same pose target for visual dragging and sliders without mirroring 
     target: { scope: 'arousal', arousal: 'partial' },
     changes: { pixel_y: 8 },
   });
-  fireEvent.click(screen.getByText('Shared placement'));
+  fireEvent.click(screen.getByText('Every pose'));
   dragPart(1, 0);
   expect(actions[2]).toMatchObject({
     operation: 'set_placement',
@@ -929,7 +929,9 @@ it('describes the actual placement scope and missing sprites, and restores camer
   const view = render(<CyborgPreview data={data} {...props} />);
   fireEvent.click(screen.getByText('Place parts'));
   expect(
-    screen.getByText('Placement applies to South only · Scroll to zoom'),
+    screen.getByText(
+      'Applies to: every pose, seen from the front · Scroll to zoom',
+    ),
   ).toBeTruthy();
   expect(
     screen.getByText(
@@ -938,15 +940,19 @@ it('describes the actual placement scope and missing sprites, and restores camer
   ).toBeTruthy();
   view.rerender(<CyborgPreview data={{ ...data, direction: 4 }} {...props} />);
   expect(
-    screen.getByText('Placement applies to East / West only · Scroll to zoom'),
+    screen.getByText(
+      'Applies to: every pose, seen from the side · Scroll to zoom',
+    ),
   ).toBeTruthy();
   view.rerender(<CyborgPreview data={{ ...data, direction: 1 }} {...props} />);
   expect(
-    screen.getByText('Placement applies to North only · Scroll to zoom'),
+    screen.getByText(
+      'Applies to: every pose, seen from behind · Scroll to zoom',
+    ),
   ).toBeTruthy();
   view.rerender(<CyborgPreview data={{ ...data, wide: false }} {...props} />);
   expect(
-    screen.getByText('Placement applies to all views · Scroll to zoom'),
+    screen.getByText('Applies to: every pose · Scroll to zoom'),
   ).toBeTruthy();
   view.rerender(
     <CyborgPreview data={{ ...data, allowed: false }} {...props} />,
@@ -1171,9 +1177,7 @@ it('rounds exact pixel positions to whole numbers in base and override controls'
     changes: { pixel_x: -16 },
   });
   view.rerender(<LayoutControls {...props} placementTarget="pose" />);
-  const vertical = screen.getByLabelText(
-    'Override: Vertical position exact value',
-  );
+  const vertical = screen.getByLabelText('Vertical position exact value');
   fireEvent.change(vertical, { target: { value: '15.6' } });
   fireEvent.blur(vertical);
   expect(actions.at(-1)).toMatchObject({
@@ -1209,6 +1213,7 @@ it('separates authored sprite sizes from a 200 percent maximum scale and filters
   render(
     <LayoutControls
       {...baseControls}
+      placementTarget="pose"
       store={layoutStore()}
       part={{
         sizes: [
@@ -1235,10 +1240,10 @@ it('separates authored sprite sizes from a 200 percent maximum scale and filters
 });
 
 it.each([
-  'placement',
-  'colors',
-  'overrides',
-])('confirms reset %s independently', (kind) => {
+  ['placement', 'reset_position'],
+  ['colors', 'reset_colors'],
+  ['poses', 'reset_overrides'],
+])('confirms reset %s independently', (kind, operation) => {
   const actions: Record<string, unknown>[] = [];
   render(
     <LayoutControls
@@ -1250,12 +1255,7 @@ it.each([
   fireEvent.click(screen.getByText(`Reset ${kind}`));
   expect(actions).toEqual([]);
   fireEvent.click(screen.getByText('Confirm?'));
-  expect(actions).toEqual([
-    {
-      operation: `reset_${kind === 'placement' ? 'position' : kind}`,
-      slot: 'penis',
-    },
-  ]);
+  expect(actions).toEqual([{ operation, slot: 'penis' }]);
 });
 
 it('selects an unselected part while dragging and sends one atomic placement, while camera panning never edits', () => {
@@ -1478,7 +1478,7 @@ it('edits the selected part and disables placement while inspecting a model defa
   };
   const view = render(<CyborgCharacterEditor {...props} />);
   fireEvent.click(screen.getByText('Sheath', { exact: true }));
-  fireEvent.click(screen.getByText('Shared placement'));
+  fireEvent.click(screen.getByText('Every pose'));
   expect(screen.getByText('silicon_sheath_sprite')).toBeTruthy();
   fireEvent.change(screen.getByRole('slider', { name: 'Vertical position' }), {
     target: { value: '15' },
@@ -1517,12 +1517,11 @@ it('applies an arousal override to the state visible in the preview', () => {
       }}
     />,
   );
-  fireEvent.change(
-    screen.getByRole('slider', { name: 'Override: Vertical position' }),
-    { target: { value: '15' } },
-  );
+  fireEvent.change(screen.getByRole('slider', { name: 'Vertical position' }), {
+    target: { value: '15' },
+  });
   fireEvent.pointerUp(
-    screen.getByRole('slider', { name: 'Override: Vertical position' }),
+    screen.getByRole('slider', { name: 'Vertical position' }),
   );
   expect(actions.at(-1)).toMatchObject({
     operation: 'set_placement',
@@ -1718,7 +1717,7 @@ it.each([
     />
   );
   const view = render(editor(data));
-  fireEvent.click(screen.getByText('Shared placement'));
+  fireEvent.click(screen.getByText('Every pose'));
   fireEvent.change(
     screen.getByRole('slider', { name: 'Horizontal position' }),
     {

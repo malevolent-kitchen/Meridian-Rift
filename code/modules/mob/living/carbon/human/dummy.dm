@@ -89,6 +89,18 @@ INITIALIZE_IMMEDIATE(/mob/living/carbon/human/dummy)
 	update_lips(null, null, null, update = FALSE)
 	cut_overlays(TRUE)
 	clear_filters()
+	// @mod ADDITION START - Body size. A species that can't have one would keep the last character's
+	transform = null
+	dna.current_body_size = BODY_SIZE_NORMAL
+	// Before anything of the next character is on: some of the last one's quirks reset the height, hair or limbs as they go.
+	cleanse_quirk_datums()
+	// Preferences only ever turn these on, so the next character would keep the last one's second eye color or see-through hair.
+	eye_color_heterochromatic = FALSE
+	hair_alpha = null
+	// A taur body gives back the legs it replaced when it goes. Those are the last character's, so it has to make new ones.
+	var/obj/item/organ/taur_body/taur = get_organ_slot(ORGAN_SLOT_EXTERNAL_TAUR)
+	taur?.old_legs_species_type = null
+	// @mod ADDITION END
 
 /mob/living/carbon/human/dummy/setup_human_dna()
 	randomize_human_normie(src, randomize_mutations = FALSE)

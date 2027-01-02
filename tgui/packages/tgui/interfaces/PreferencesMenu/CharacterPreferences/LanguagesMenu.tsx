@@ -1,4 +1,5 @@
 // THIS IS A NOVA SECTOR UI FILE
+import { memo, useMemo } from 'react';
 import { useBackend } from 'tgui/backend';
 import { BlockQuote, Box, Button, Section, Stack } from 'tgui-core/components';
 
@@ -72,10 +73,12 @@ export function KnownLanguage(props: { language: Language }) {
   );
 }
 
-export function UnknownLanguage(props: { language: Language }) {
-  const { act, data } = useBackend<PreferencesMenuData>();
-  const noPoints =
-    data.selected_languages.length === data.total_language_points;
+const UnknownLanguage = memo(function UnknownLanguage(props: {
+  language: Language;
+  noPoints: boolean;
+}) {
+  const { act } = useBackend<PreferencesMenuData>();
+  const { noPoints } = props;
   return (
     <Stack.Item>
       <Section
@@ -126,16 +129,22 @@ export function UnknownLanguage(props: { language: Language }) {
       </Section>
     </Stack.Item>
   );
-}
+});
 
 export function LanguagesPage() {
   const { data } = useBackend<PreferencesMenuData>();
   // The window's data names each language; its description and icon come once, with the constant data.
   const info = useServerPrefs()?.languages;
+  const noPoints =
+    data.selected_languages.length === data.total_language_points;
   const described = (language: Language): Language => ({
     ...info?.[language.name],
     ...language,
   });
+  const available = useMemo(
+    () => data.unselected_languages.map(described),
+    [data.unselected_languages, info],
+  );
   return (
     <>
       <Section textAlign="center">
@@ -163,8 +172,8 @@ export function LanguagesPage() {
             }
           >
             <Stack vertical>
-              {data.unselected_languages.map(described).map((val) => (
-                <UnknownLanguage key={val.icon} language={val} />
+              {available.map((val) => (
+                <UnknownLanguage key={val.icon} language={val} noPoints={noPoints} />
               ))}
             </Stack>
           </Section>

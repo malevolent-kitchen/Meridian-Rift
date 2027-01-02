@@ -1,13 +1,5 @@
 // THIS IS AN APHELION UI FILE
 import {
-  autoUpdate,
-  flip,
-  hide,
-  offset,
-  shift,
-  useFloating,
-} from '@floating-ui/react';
-import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEventHandler,
@@ -25,7 +17,7 @@ import {
 import { useBackend } from 'tgui/backend';
 import { Icon } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
-
+import { TileTooltip } from '../../../../common/TileTooltip';
 import type {
   AugmentPaintServerData,
   PreferencesMenuData,
@@ -399,53 +391,8 @@ export function ThumbTip() {
   const target = useDeferredValue(
     useSyncExternalStore(subscribeTip, () => pointed),
   );
-  // Kept mounted, with no tile at first: useFloating's root context keeps the
-  // first reference it's given, so one mounted on a tile would stay on it.
-  const { refs, floatingStyles, middlewareData, update } = useFloating({
-    elements: { reference: target?.tile ?? null },
-    placement: 'top',
-    middleware: [
-      offset(6),
-      flip({ padding: 8 }),
-      shift({ padding: 8 }),
-      hide(),
-    ],
-    // Placed again as the grid or the window scrolls or resizes, and as the
-    // opening animations end, below. A tile never changes size, and the name
-    // changes with its tile.
-    whileElementsMounted: (reference, floating, update) =>
-      autoUpdate(reference, floating, update, {
-        elementResize: false,
-        layoutShift: false,
-      }),
-  });
-  // A tile moves by itself only while the picker opens: the flyout unfolds
-  // and the tiles slide in. Placed again as each of those ends.
-  const tile = target?.tile;
-  useEffect(() => {
-    const flyout = tile?.closest('.fly');
-    flyout?.addEventListener('animationend', update);
-    return () => flyout?.removeEventListener('animationend', update);
-  }, [tile, update]);
   useEffect(() => () => setPointed(null), []);
-  // A tile the search took away, gone before the grid has dropped its name.
-  if (!target?.tile.isConnected) {
-    return null;
-  }
-  return (
-    <div
-      ref={refs.setFloating}
-      className={classes([
-        'Tooltip',
-        'AugStage__tip',
-        middlewareData.hide?.referenceHidden && 'AugStage__tip--hidden',
-      ])}
-      style={floatingStyles}
-      aria-hidden="true"
-    >
-      {target.name}
-    </div>
-  );
+  return <TileTooltip target={target} className="AugStage__tip" />;
 }
 
 // MARK: The grid

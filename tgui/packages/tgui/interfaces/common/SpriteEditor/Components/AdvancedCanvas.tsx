@@ -180,6 +180,7 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
           typeof pixel === 'string' ? pixel : colorToCssString(pixel);
         */ // @mod REMOVAL END
         // @mod ADDITION START
+        if (pixel === '#00000000') return;
         context.fillStyle =
           typeof pixel === 'string'
             ? (pixelColor?.(pixel) ?? pixel)
@@ -275,9 +276,10 @@ export const AdvancedCanvas = (props: AdvancedCanvasProps) => {
             ].join(','),
             // @mod ADDITION START
             backgroundSize:
-              background || backgroundImage ? '100% 100%' : undefined,
+              background || backgroundImage ? '100% auto' : undefined,
             backgroundRepeat:
-              background || backgroundImage ? 'no-repeat' : undefined,
+              background || backgroundImage ? 'repeat-y' : undefined,
+            backgroundPosition: 'bottom',
             imageRendering: 'pixelated',
             // @mod ADDITION END
             outline: '2px solid black',

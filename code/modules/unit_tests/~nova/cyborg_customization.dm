@@ -235,6 +235,9 @@
 	TEST_ASSERT_EQUAL(robot.cyborg_appearance_revision, revision, "Identical usage controls rebuilt native appearance.")
 	TEST_ASSERT(robot.cyborg_appearance_holder.shown_image == unchanged_image, "Identical usage controls replaced the image.")
 	TEST_ASSERT_EQUAL(preferences.save_preferences_calls, saves, "Identical viewer controls wrote the whole preference file.")
+	robot.cyborg_runtime_action(list("operation" = "viewer", "value" = TRUE, "character_slot" = 2), robot)
+	TEST_ASSERT(robot in robot.cyborg_appearance_holder.who_sees_us, "Turning the viewer control on doesn't show the parts.")
+	TEST_ASSERT_EQUAL(preferences.save_preferences_calls, saves + 1, "Turning the viewer control on didn't save it.")
 	apply_cyborg_customization(robot, preferences)
 	TEST_ASSERT(!LAZYACCESS(robot.cyborg_appearance_active, "penis"), "Reconnect must preserve an explicit hidden state.")
 	TEST_ASSERT_EQUAL(robot.cyborg_appearance_choices["penis"], "Dogborg Knotted", "Reconnect must preserve the model's saved sprite.")
@@ -247,6 +250,29 @@
 	TEST_ASSERT_EQUAL(middleware.draft_revision, draft_revision, "Selecting the current model created another draft revision.")
 	TEST_ASSERT(!middleware.dirty && !middleware.draft_timer, "Selecting the current model scheduled another save.")
 	robot.ckey = null
+
+/// A player who chose to see genitals on cyborgs doesn't see them while their ERP switch is off.
+/datum/unit_test/cyborg_viewer_erp_switch
+	parent_type = /datum/unit_test/mock_player_preferences
+
+/datum/unit_test/cyborg_viewer_erp_switch/Run()
+	if(CONFIG_GET(flag/disable_erp_preferences))
+		TEST_NOTICE(src, "The config disables the ERP settings.")
+		return
+	var/mob/living/silicon/robot/robot = EASY_ALLOCATE()
+	var/mob/living/carbon/human/consistent/viewer = allocate(/mob/living/carbon/human/consistent)
+	var/datum/preferences/preferences = create_preferences(viewer)
+	var/obj/effect/client_image_holder/cyborg_customization/holder = allocate(/obj/effect/client_image_holder/cyborg_customization, robot, list())
+	var/datum/preference/erp_switch = GLOB.preference_entries[/datum/preference/toggle/master_erp_preferences]
+	var/datum/preference/see_parts = GLOB.preference_entries[/datum/preference/toggle/see_cyborg_genitalia]
+	preferences.update_preference(erp_switch, TRUE)
+	preferences.update_preference(see_parts, TRUE)
+	TEST_ASSERT(viewer in holder.who_sees_us, "Opting in doesn't show the parts.")
+	preferences.update_preference(erp_switch, FALSE)
+	TEST_ASSERT(!preferences.read_preference(see_parts.type), "The setting reads as on with ERP off.")
+	TEST_ASSERT(!(viewer in holder.who_sees_us), "Turning ERP off leaves the parts shown.")
+	preferences.update_preference(erp_switch, TRUE)
+	TEST_ASSERT(viewer in holder.who_sees_us, "Turning ERP on again lost the choice to see the parts.")
 
 /// Edits after a preset or default action reach neither the old draft nor the saved presets and defaults
 /datum/unit_test/cyborg_action_snapshot_isolation/Run()

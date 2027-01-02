@@ -6,7 +6,7 @@
 	icon = 'modular/modules/customization/modules/taur_mechanics/icons/saddles.dmi'
 	worn_icon = 'modular/modules/customization/modules/taur_mechanics/icons/saddles.dmi'
 	worn_icon_taur_snake = 'modular/modules/customization/modules/taur_mechanics/icons/saddles.dmi'
-	supports_variations_flags = BODYSHAPE_TAUR_HOOF|BODYSHAPE_TAUR_PAW
+	gets_cropped_on_taurs = FALSE
 
 /obj/item/riding_saddle/Initialize(mapload)
 	. = ..()
@@ -54,7 +54,7 @@
 	icon = 'modular/modules/customization/modules/taur_mechanics/icons/saddles.dmi'
 	worn_icon = 'modular/modules/customization/modules/taur_mechanics/icons/saddles.dmi'
 	worn_icon_taur_snake = 'modular/modules/customization/modules/taur_mechanics/icons/saddles.dmi'
-	supports_variations_flags = BODYSHAPE_TAUR_HOOF|BODYSHAPE_TAUR_PAW
+	gets_cropped_on_taurs = FALSE
 
 	storage_type = /datum/storage/saddlebags
 

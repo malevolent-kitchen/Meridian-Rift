@@ -3,6 +3,7 @@
 
 @include meta.load-css('../interfaces/PreferencesMenu.scss');
 @include meta.load-css('./species.scss');
+@include meta.load-css('./quirks-personality.scss');
 @include meta.load-css('./character_preview.scss');
 @include meta.load-css('./portrait-arrival.scss');
 @include meta.load-css('./markings-room.scss');
@@ -10,13 +11,11 @@
 @include meta.load-css('./augments-stage.scss');
 @include meta.load-css('./augments-overlay.scss');
 @include meta.load-css('./augments-paint.scss');
+@include meta.load-css('./visuals.scss');
+@include meta.load-css('./loadout-room.scss');
+@include meta.load-css('./settings-pages.scss');
 
 .PreferencesMenu {
-  &__LoadoutCategoryTabs > .Tab {
-    // Balance the selection indicator below the two-line icon/label strip.
-    padding-top: var(--tab-indicator-size);
-  }
-
   &__Jobs {
     --job-priority-size: 18px;
     --job-priority-gap: 6px;

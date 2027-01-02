@@ -49,20 +49,25 @@
 /datum/loadout_item/shoes/sandals
 	name = "Sandals"
 	item_path = /obj/item/clothing/shoes/sandal
+	stack = /obj/item/clothing/shoes/sandal
 
 /datum/loadout_item/shoes/recolorable_sandals
 	name = "Sandals  (Colorable)"
 	item_path = /obj/item/clothing/shoes/colorable_sandals
+	stack = /obj/item/clothing/shoes/sandal
 
 /datum/loadout_item/shoes/sandals_black
 	name = "Sandals (Black)"
 	item_path = /obj/item/clothing/shoes/sandal/alt
+	stack = /obj/item/clothing/shoes/sandal
 
 /datum/loadout_item/shoes/sandals_laced
 	name = "Sandals - Velcro"
+	stack = /obj/item/clothing/shoes/sandal
 
 /datum/loadout_item/shoes/sandals_laced_black
 	name = "Sandals - Velcro (Black)"
+	stack = /obj/item/clothing/shoes/sandal
 
 /datum/loadout_item/shoes/sportshoes
 	name = "Sport Shoes"
@@ -92,6 +97,7 @@
 /datum/loadout_item/shoes/jackboots/frontier
 	name = "Boots - Heavy Frontier"
 	item_path = /obj/item/clothing/shoes/jackboots/frontier_colonist
+	stack = null
 
 /datum/loadout_item/shoes/timbs
 	name = "Boots - Hiking"
@@ -100,18 +106,22 @@
 /datum/loadout_item/shoes/jackboots
 	name = "Boots - Jackboots"
 	item_path = /obj/item/clothing/shoes/jackboots
+	stack = /obj/item/clothing/shoes/jackboots
 
 /datum/loadout_item/shoes/recolorable_jackboots
 	name = "Boots - Jackboots  (Colorable)"
 	item_path = /obj/item/clothing/shoes/jackboots/recolorable
+	stack = /obj/item/clothing/shoes/jackboots
 
 /datum/loadout_item/shoes/jackboots/toeless
 	name = "Toeless Jackboots"
 	item_path = /obj/item/clothing/shoes/jackboots/toeless
+	stack = null
 
 /datum/loadout_item/shoes/jackboots/heel //Donator reward for Thedragmeme, unrestricted at their request
 	name = "Boots - Jackboots, High-Heel"
 	item_path = /obj/item/clothing/shoes/jackboots/heel
+	stack = null
 
 /datum/loadout_item/shoes/kneeboot
 	name = "Boots - Jackboots, Knee"
@@ -160,45 +170,54 @@
 /datum/loadout_item/shoes/greyscale_sneakers
 	name = "Sneakers  (Colorable)"
 	item_path = /obj/item/clothing/shoes/sneakers
+	stack = /obj/item/clothing/shoes/sneakers
 
 /datum/loadout_item/shoes/black_sneakers
 	name = "Sneakers (Black)"
 	item_path = /obj/item/clothing/shoes/sneakers/black
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/shoes/blue_sneakers
 	name = "Sneakers (Blue)"
 	item_path = /obj/item/clothing/shoes/sneakers/blue
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/shoes/brown_sneakers
 	name = "Sneakers (Brown)"
 	item_path = /obj/item/clothing/shoes/sneakers/brown
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/shoes/green_sneakers
 	name = "Sneakers (Green)"
 	item_path = /obj/item/clothing/shoes/sneakers/green
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/shoes/orange_sneakers
 	name = "Sneakers (Orange)"
 	item_path = /obj/item/clothing/shoes/sneakers/orange
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/shoes/purple_sneakers
 	name = "Sneakers (Purple)"
 	item_path = /obj/item/clothing/shoes/sneakers/purple
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/shoes/white_sneakers
 	name = "Sneakers (White)"
 	item_path = /obj/item/clothing/shoes/sneakers/white
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/shoes/yellow_sneakers
 	name = "Sneakers (Yellow)"
 	item_path = /obj/item/clothing/shoes/sneakers/yellow
+	stack = /obj/item/clothing/shoes/sneakers
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /*
@@ -208,26 +227,32 @@
 /datum/loadout_item/shoes/wraps_colorable
 	name = "Wraps  (Colorable)"
 	item_path = /obj/item/clothing/shoes/wraps/colourable
+	stack = /obj/item/clothing/shoes/wraps/colourable
 
 /datum/loadout_item/shoes/bluecuffs
 	name = "Wraps (Blue)"
 	item_path = /obj/item/clothing/shoes/wraps/blue
+	stack = /obj/item/clothing/shoes/wraps/colourable
 
 /datum/loadout_item/shoes/gildedcuffs
 	name = "Wraps (Gilded)"
 	item_path = /obj/item/clothing/shoes/wraps
+	stack = /obj/item/clothing/shoes/wraps/colourable
 
 /datum/loadout_item/shoes/redcuffs
 	name = "Wraps (Red)"
 	item_path = /obj/item/clothing/shoes/wraps/red
+	stack = /obj/item/clothing/shoes/wraps/colourable
 
 /datum/loadout_item/shoes/silvercuffs
 	name = "Wraps (Silver)"
 	item_path = /obj/item/clothing/shoes/wraps/silver
+	stack = /obj/item/clothing/shoes/wraps/colourable
 
 /datum/loadout_item/shoes/clothwrap
 	name = "Wraps - Cloth"
 	item_path = /obj/item/clothing/shoes/wraps/cloth
+	stack = /obj/item/clothing/shoes/wraps/colourable
 
 /*
 *	COSTUME
@@ -339,7 +364,9 @@
 /datum/loadout_item/shoes/donator/blackjackboots
 	name = "Boots - Jackboots (Black)"
 	item_path = /obj/item/clothing/shoes/jackboots/black
+	stack = /obj/item/clothing/shoes/jackboots
 
 /datum/loadout_item/shoes/donator/rainbow
 	name = "Sneakers - Rainbow"
 	item_path = /obj/item/clothing/shoes/sneakers/rainbow
+	stack = /obj/item/clothing/shoes/sneakers

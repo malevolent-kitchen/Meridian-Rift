@@ -1,4 +1,6 @@
 // THIS IS AN APHELION UI FILE
+import { mapValues } from 'es-toolkit';
+
 import type { ShadeRenderer } from '../SpriteEditor/drawBounds';
 
 /** A rectangle: x, y, width, height. */
@@ -19,9 +21,10 @@ const TAGS: Record<string, string> = {
   taur: 'TAUR',
 };
 
+/** The mark a region's pixels have in the rows, 1-9 then a-z, or null for a region the canvas doesn't show. */
 const regionChar = (zones: string[], zone?: string | null) => {
   const index = zone ? zones.indexOf(zone) + 1 : 0;
-  return index > 0 ? String(index) : null;
+  return index > 0 ? index.toString(36) : null;
 };
 
 /** The region owning a pixel in one view, or null. */
@@ -31,9 +34,30 @@ export const regionAt = (
   x: number,
   y: number,
 ): string | null => {
-  const index = Number(rows?.[y]?.[x] ?? 0);
+  const index = parseInt(rows?.[y]?.[x] ?? '0', 36);
   return index > 0 ? (zones[index - 1] ?? null) : null;
 };
+
+/** The marks locked regions have in the rows, as text, so it's equal while the same ones are locked. */
+export const lockedMarks = (
+  zones: string[],
+  locked?: Record<string, string> | null,
+): string =>
+  zones
+    .filter((zone) => locked?.[zone])
+    .map((zone) => regionChar(zones, zone))
+    .join('');
+
+/** One view's draw mask: 1 where a region owns the pixel whose mark isn't among the locked ones. */
+export const paintableRows = (
+  rows: string[] | undefined,
+  locked: string,
+): string[] | undefined =>
+  rows?.map((row) =>
+    Array.from(row, (mark) =>
+      mark === '0' || locked.includes(mark) ? '0' : '1',
+    ).join(''),
+  );
 
 /** Inclusive pixel bounds [minX, minY, maxX, maxY] of a region in one view, or null when it isn't there. */
 export const regionBounds = (
@@ -117,6 +141,10 @@ export const tagPosition = (
   const top = bounds[1] * scale - padding - tagHeight - 2;
   return top >= 0 ? [left, top] : [left, (bounds[3] + 1) * scale + padding + 2];
 };
+
+/** The picker sprite class of every marking for one zone. */
+export const markingIcons = (zone: string, ids: Record<string, number>) =>
+  mapValues(ids, (id) => `body_marking___${zone}___${id}`);
 
 /** A short uppercase name for the canvas tag. */
 export const regionTag = (zone: string, label: string) =>

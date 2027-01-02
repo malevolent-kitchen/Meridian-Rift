@@ -34,46 +34,57 @@
 /datum/loadout_item/belts/fanny_pack_black
 	name = "Fannypack (Black)"
 	item_path = /obj/item/storage/belt/fannypack/black
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_blue
 	name = "Fannypack (Blue)"
 	item_path = /obj/item/storage/belt/fannypack/blue
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_brown
 	name = "Fannypack (Brown)"
 	item_path = /obj/item/storage/belt/fannypack
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_cyan
 	name = "Fannypack (Cyan)"
 	item_path = /obj/item/storage/belt/fannypack/cyan
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_green
 	name = "Fannypack (Green)"
 	item_path = /obj/item/storage/belt/fannypack/green
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_orange
 	name = "Fannypack (Orange)"
 	item_path = /obj/item/storage/belt/fannypack/orange
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_pink
 	name = "Fannypack (Pink)"
 	item_path = /obj/item/storage/belt/fannypack/pink
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_purple
 	name = "Fannypack (Purple)"
 	item_path = /obj/item/storage/belt/fannypack/purple
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_red
 	name = "Fannypack (Red)"
 	item_path = /obj/item/storage/belt/fannypack/red
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_white
 	name = "Fannypack (White)"
 	item_path = /obj/item/storage/belt/fannypack/white
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/fanny_pack_yellow
 	name = "Fannypack (Yellow)"
 	item_path = /obj/item/storage/belt/fannypack/yellow
+	stack = /obj/item/storage/belt/fannypack
 
 /datum/loadout_item/belts/lantern
 	name = "Lantern"
@@ -98,18 +109,22 @@
 /datum/loadout_item/belts/cin_surplus_chestrig
 	name = "Belt - CIN Surplus (Colorable)"
 	item_path = /obj/item/storage/belt/military/cin_surplus
+	stack = /obj/item/storage/belt/military/cin_surplus
 
 /datum/loadout_item/belts/cin_surplus_chestrig_desert
 	name = "Belt - CIN Surplus (Desert)"
 	item_path = /obj/item/storage/belt/military/cin_surplus/desert
+	stack = /obj/item/storage/belt/military/cin_surplus
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/belts/cin_surplus_chestrig_forest
 	name = "Belt - CIN Surplus (Forest)"
 	item_path = /obj/item/storage/belt/military/cin_surplus/forest
+	stack = /obj/item/storage/belt/military/cin_surplus
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
 
 /datum/loadout_item/belts/cin_surplus_chestrig_marine
 	name = "Belt - CIN Surplus (Marine)"
 	item_path = /obj/item/storage/belt/military/cin_surplus/marine
+	stack = /obj/item/storage/belt/military/cin_surplus
 	loadout_flags = parent_type::loadout_flags | LOADOUT_FLAG_BLOCK_GREYSCALING
