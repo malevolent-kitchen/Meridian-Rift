@@ -228,7 +228,11 @@
 	CIRCUIT_TRIGGER
 	if(!connected_meter)
 		return
-	var/datum/gas_mixture/environment = connected_meter.target.return_air()
+	var/datum/gas_mixture/environment = connected_meter.target?.return_air() // @mod WAS: var/datum/gas_mixture/environment = connected_meter.target.return_air()
+	// @mod ADDITION START - The meter can be loose, or its pipe can be waiting for a network
+	if(!environment)
+		return
+	// @mod ADDITION END
 	pressure.set_output(environment.return_pressure())
 	temperature.set_output(environment.temperature)
 

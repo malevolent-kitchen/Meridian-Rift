@@ -12,7 +12,7 @@
 	var/current_emergency = SSshuttle.emergency
 	. = ..()
 	SSshuttle.emergency = current_emergency
-	SSshuttle.backup_shuttle = src
+	SSshuttle.backup_shuttle ||= src // @mod WAS - Previews initialize too: SSshuttle.backup_shuttle = src
 
 /obj/docking_port/mobile/emergency/backup/Destroy(force)
 	if(SSshuttle.backup_shuttle == src)

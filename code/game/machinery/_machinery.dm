@@ -544,7 +544,7 @@
 		stack_trace("trying to set the power usage associated with NO_POWER_USE in update_mode_power_usage()!")
 		return FALSE
 
-	unset_static_power() //completely remove our static_power_usage from our area, then readd new_usage
+	var/old_usage = unset_static_power() // @mod WAS: unset_static_power() //completely remove our static_power_usage from our area, then readd new_usage
 
 	switch(use_power_mode)
 		if(IDLE_POWER_USE)
@@ -554,6 +554,10 @@
 
 	if(use_power_mode == use_power)
 		static_power_usage = new_usage
+	// @mod ADDITION START
+	else
+		static_power_usage = old_usage
+	// @mod ADDITION END
 
 	var/area/our_area = get_area(src)
 

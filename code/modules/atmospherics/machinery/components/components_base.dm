@@ -143,7 +143,7 @@
 /obj/machinery/atmospherics/components/nullify_node(i)
 	if(parents[i])
 		nullify_pipenet(parents[i])
-	airs[i] = null
+	//airs[i] = null // @mod REMOVAL - Shuttle moves come through here too, and we still need our gas after one
 	return ..()
 
 /obj/machinery/atmospherics/components/on_construction(mob/user)
@@ -218,7 +218,18 @@
 	return list()
 
 /obj/machinery/atmospherics/components/set_pipenet(datum/pipeline/reference, obj/machinery/atmospherics/target_component)
+	/* // @mod REMOVAL START
 	parents[nodes.Find(target_component)] = reference
+	*/ // @mod REMOVAL END
+	// @mod ADDITION START
+	var/port = nodes.Find(target_component)
+	if(!port) // A loading map can reach us before we have looked for our own neighbors
+		atmos_init()
+		port = nodes.Find(target_component)
+	if(parents[port]) // An unconnected port can already have a network of its own
+		reference.merge(parents[port])
+	parents[port] = reference
+	// @mod ADDITION END
 
 /obj/machinery/atmospherics/components/return_pipenet(obj/machinery/atmospherics/target_component = nodes[1]) //returns parents[1] if called without argument
 	return parents[nodes.Find(target_component)]
@@ -414,6 +425,7 @@
 			continue
 		var/datum/gas_mixture/parents_air = parent.air
 		parents_air.merge(air)
+		parent.update = TRUE // @mod ADDITION - It could be idle
 	if(to_release)
 		var/turf/local_turf = get_turf(src)
 		local_turf.assume_air(to_release)

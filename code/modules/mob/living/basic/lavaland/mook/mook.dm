@@ -157,7 +157,11 @@
 
 /mob/living/basic/mining/mook/throw_at(atom/target, range, speed, mob/thrower, spin=1, diagonals_first = 0, datum/callback/callback, force, gentle = FALSE, quickstart = TRUE, throw_type_path = /datum/thrownthing)
 	change_combatant_state(state = MOOK_ATTACK_ACTIVE)
-	return ..()
+	. = ..() // @mod WAS: return ..()
+	// @mod ADDITION START - We only land if we were actually thrown
+	if(!.)
+		change_combatant_state(state = MOOK_ATTACK_NEUTRAL)
+	// @mod ADDITION END
 
 /mob/living/basic/mining/mook/throw_impact(atom/hit_atom, datum/thrownthing/throwingdatum)
 	. = ..()

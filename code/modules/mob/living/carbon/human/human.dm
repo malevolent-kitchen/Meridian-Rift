@@ -23,7 +23,7 @@
 	. = ..()
 
 	AddComponent(/datum/component/personal_crafting, ui_human_crafting)
-	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 0.6, -6) // @mod WAS - AESTHETICS: AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
+	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, HUMAN_FOOTSTEP_VOLUME, -6) // @mod WAS - AESTHETICS: AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	AddComponent(/datum/component/bloodysoles/feet)
 	// @mod ADDITION START - DIRT
 #ifdef DIRT_SOURCES

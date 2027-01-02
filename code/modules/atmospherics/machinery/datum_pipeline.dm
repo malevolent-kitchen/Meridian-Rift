@@ -114,6 +114,11 @@
 						pipenetwarnings--
 						if(pipenetwarnings == 0)
 							log_mapping("build_pipeline(): further messages about pipenets will be suppressed")
+					// @mod ADDITION START - Its old network would stay around for good, still holding on to every pipe in it
+					volume += item.parent.air.volume
+					merge(item.parent)
+					continue
+					// @mod ADDITION END
 
 				members += item
 				possible_expansions += item

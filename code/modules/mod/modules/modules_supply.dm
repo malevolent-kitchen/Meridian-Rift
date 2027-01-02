@@ -610,6 +610,10 @@
 	var/hide_upgrade = FALSE
 	/// How much hide is required to reinforce the MOD
 	var/hide_amount = 2 // These are rather rare as of now, should be increased later once other methods of crossing lava are removed
+	// @mod ADDITION START
+	/// Timer that takes the ball filters off once we have unrolled
+	var/filter_timer
+	// @mod ADDITION END
 
 /datum/armor/mod_sphere_transform
 	melee = 20 // Can get up to 70 armor when ash covered and ballin, which is as good as a HECK suit... but you can't really attack anymore
@@ -657,13 +661,14 @@
 
 /obj/item/mod/module/sphere_transform/on_activation(mob/activator)
 	playsound(src, 'sound/items/modsuit/ballin.ogg', 100, TRUE)
+	deltimer(filter_timer) // @mod ADDITION
 	mod.wearer.add_filter("mod_ball", 1, alpha_mask_filter(icon = icon('icons/mob/clothing/modsuit/mod_modules.dmi', "ball_mask"), flags = MASK_INVERSE))
 	mod.wearer.add_filter("mod_blur", 2, angular_blur_filter(size = 15))
 	mod.wearer.add_filter("mod_outline", 3, outline_filter(color = "#000000AA"))
 	mod.wearer.add_offsets(REF(src), y_add = -4)
 	mod.wearer.SpinAnimation(1.5, tag = "sphere_transform")
 	mod.wearer.add_traits(user_traits, REF(src))
-	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
+	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, HUMAN_FOOTSTEP_VOLUME, -6) // @mod WAS: mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_OBJ_ROBOT, 1, -6, sound_vary = TRUE)
 	mod.wearer.add_movespeed_mod_immunities(REF(src), /datum/movespeed_modifier/damage_slowdown)
 	mod.wearer.add_movespeed_modifier(/datum/movespeed_modifier/sphere)
@@ -677,12 +682,16 @@
 	if(!deleting)
 		playsound(src, 'sound/items/modsuit/ballin.ogg', 100, TRUE, frequency = -1)
 	mod.wearer.remove_offsets(REF(src))
-	addtimer(CALLBACK(mod.wearer, TYPE_PROC_REF(/datum, remove_filter), list("mod_ball", "mod_blur", "mod_outline")), animate_time)
+	filter_timer = addtimer(CALLBACK(mod.wearer, TYPE_PROC_REF(/datum, remove_filter), list("mod_ball", "mod_blur", "mod_outline")), animate_time, TIMER_STOPPABLE) // @mod WAS: addtimer(CALLBACK(mod.wearer, TYPE_PROC_REF(/datum, remove_filter), list("mod_ball", "mod_blur", "mod_outline")), animate_time)
 	mod.wearer.remove_traits(user_traits, REF(src))
 	mod.wearer.remove_movespeed_mod_immunities(REF(src), /datum/movespeed_modifier/damage_slowdown)
 	animate(mod.wearer, tag = "sphere_transform")
 	mod.wearer.RemoveElement(/datum/element/footstep, FOOTSTEP_OBJ_ROBOT, 1, -6, sound_vary = TRUE)
-	mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
+	//mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6) // @mod REMOVAL
+	// @mod ADDITION START
+	if(!QDELETED(mod.wearer))
+		mod.wearer.AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, HUMAN_FOOTSTEP_VOLUME, -6)
+	// @mod ADDITION END
 	mod.wearer.remove_movespeed_modifier(/datum/movespeed_modifier/sphere)
 	UnregisterSignal(mod.wearer, list(COMSIG_MOB_STATCHANGE, COMSIG_CARBON_GET_FIRE_OVERLAY))
 	mod.wearer.update_appearance(UPDATE_ICON)
@@ -713,33 +722,18 @@
 	if(!.)
 		return
 	drain_power(use_energy_cost)
-	/* // @mod REMOVAL START
 	INVOKE_ASYNC(src, PROC_REF(fire_missile), target)
 	for (var/i in 1 to 2)
 		addtimer(CALLBACK(src, PROC_REF(fire_missile), target), 0.2 SECONDS * i)
 
 /obj/item/mod/module/sphere_transform/proc/fire_missile(atom/target)
+	// @mod ADDITION START - We fire three in a row, and the first can already be the end of the target
+	if(!active || !get_turf(target))
+		return
+	// @mod ADDITION END
 	var/obj/projectile/bullet/mining_missile/missile = new(mod.wearer.loc)
 	missile.aim_projectile(target, mod.wearer)
 	missile.firer = mod.wearer
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START - Each delayed shot needs the original wearer and a target still on the map
-	var/mob/living/firer = mod.wearer
-	INVOKE_ASYNC(src, PROC_REF(fire_missile), target, firer)
-	for (var/i in 1 to 2)
-		addtimer(CALLBACK(src, PROC_REF(fire_missile), target, firer), 0.2 SECONDS * i)
-
-/obj/item/mod/module/sphere_transform/proc/fire_missile(atom/target, mob/living/firer)
-	if (!active || QDELETED(mod) || mod.wearer != firer)
-		return
-	if (QDELETED(firer) || QDELETED(target) || !get_turf(firer) || !get_turf(target))
-		return
-
-	var/obj/projectile/bullet/mining_missile/missile = new(firer.loc)
-	if (!missile.aim_projectile(target, firer))
-		return
-	missile.firer = firer
-	// @mod ADDITION END
 	if (isliving(target))
 		missile.set_homing_target(target)
 	playsound(src, 'sound/items/weapons/gun/general/rocket_launch.ogg', 30, TRUE)

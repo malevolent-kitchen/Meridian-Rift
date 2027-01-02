@@ -51,6 +51,11 @@
 	return TRUE
 
 /datum/action/cooldown/mob_cooldown/mook_ability/mook_leap/proc/launch_towards_target(atom/target)
+	// @mod ADDITION START - Landing ends the wind up, but not every leap takes off
+	if(is_mook && owner)
+		var/mob/living/basic/mining/mook/mook_owner = owner
+		mook_owner.change_combatant_state(state = MOOK_ATTACK_NEUTRAL)
+	// @mod ADDITION END
 	if(QDELETED(owner) || QDELETED(target))
 		return
 	var/turf/target_turf = get_turf(target)

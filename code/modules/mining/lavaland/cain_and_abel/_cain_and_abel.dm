@@ -61,9 +61,11 @@
 		unset_user(old_loc)
 
 /obj/item/cain_and_abel/proc/unset_user(mob/living/source)
+	/* // @mod REMOVAL START - We might not be the only one listening to it
 	if(HAS_TRAIT(source, TRAIT_RELAYING_ATTACKER))
 		source.RemoveElement(/datum/element/relay_attackers)
 
+	*/ // @mod REMOVAL END
 	set_combo(new_value = 0, user = source)
 	UnregisterSignal(source, list(COMSIG_ATOM_WAS_ATTACKED, COMSIG_MOB_UPDATE_HELD_ITEMS))
 
@@ -139,6 +141,10 @@
 	else
 		for (var/i in 1 to combo_count - new_value)
 			remove_wisp(current_wisps[i], instant)
+	// @mod ADDITION START - Fading wisps would count towards the next combo
+	if(!new_value)
+		current_wisps.Cut()
+	// @mod ADDITION END
 
 	combo_count = new_value
 
@@ -191,6 +197,10 @@
 	UnregisterSignal(source, COMSIG_QDELETING)
 
 /obj/item/cain_and_abel/proc/fire_wisp(atom/user, atom/target)
+	// @mod ADDITION START - The volley is queued in one go, so we can lose the combo or the target before our turn
+	if(!combo_count || !get_turf(target))
+		return
+	// @mod ADDITION END
 	user.fire_projectile(/obj/projectile/dagger_wisp, target)
 	set_combo(combo_count - 1, user, TRUE)
 

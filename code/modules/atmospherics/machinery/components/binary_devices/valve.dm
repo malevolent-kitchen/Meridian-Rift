@@ -43,7 +43,7 @@ It's like a regular ol' straight pipe, but you can turn it on and off.
 		playsound(src, 'sound/effects/gas_hissing.ogg', 50)
 		update_parents()
 		var/datum/pipeline/parent1 = parents[1]
-		parent1.reconcile_air()
+		parent1?.reconcile_air() // @mod WAS - A side still waiting for its network catches up once it has one: parent1.reconcile_air()
 		investigate_log("was opened by [usr ? key_name(usr) : "a remote signal"]", INVESTIGATE_ATMOS)
 		balloon_alert_to_viewers("valve opened")
 		vent_movement |= VENTCRAWL_ALLOWED

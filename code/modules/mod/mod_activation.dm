@@ -111,7 +111,7 @@
 	return FALSE
 
 /obj/item/mod/control/proc/can_preserve_suit_storage(obj/item/new_suit, obj/item/stored_item)
-	if(!istype(new_suit, /obj/item/clothing/suit) || !stored_item) // @mod WAS: if(!isclothing(new_suit) || !stored_item)
+	if(!isclothing(new_suit) || !stored_item)
 		return FALSE
 	if(HAS_TRAIT(stored_item, TRAIT_NODROP))
 		return FALSE
@@ -124,26 +124,12 @@
 
 /// Moves a MOD part between the wearer and the suit without forcing valid suit-storage contents to drop.
 /obj/item/mod/control/proc/transfer_part_to_loc(obj/item/part, atom/newloc, force = FALSE, preserve_suit_storage = FALSE)
-	/* // @mod REMOVAL START
 	if(!preserve_suit_storage)
-		return wearer.transferItemToLoc(part, newloc, force = force)
-	if(!wearer.temporarilyRemoveItemFromInventory(part, force, idrop = FALSE, newloc = newloc))
+		return wearer.transferItemToLoc(part, newloc, force = force) && part.loc == newloc // @mod WAS - Hoods fold back into their suit when taken off, and some clothing deletes itself: return wearer.transferItemToLoc(part, newloc, force = force)
+	if(!wearer.temporarilyRemoveItemFromInventory(part, force, idrop = FALSE, newloc = newloc) || part.loc != wearer) // @mod WAS: if(!wearer.temporarilyRemoveItemFromInventory(part, force, idrop = FALSE, newloc = newloc))
 		return FALSE
 	part.forceMove(newloc)
 	return TRUE
-	*/ // @mod REMOVAL END
-	// @mod ADDITION START
-	// Unequipping can delete clothing or move it elsewhere, e.g. a hood folding into its suit.
-	if(!preserve_suit_storage)
-		wearer.transferItemToLoc(part, newloc, force = force)
-	else
-		var/atom/original_location = part.loc
-		if(!wearer.temporarilyRemoveItemFromInventory(part, force, idrop = FALSE, newloc = newloc))
-			return FALSE
-		if(!QDELETED(part) && part.loc == original_location)
-			part.forceMove(newloc)
-	return !QDELETED(part) && part.loc == newloc
-	// @mod ADDITION END
 
 /// Retract a part of the suit from the user.
 /obj/item/mod/control/proc/retract(mob/user, obj/item/part, instant = FALSE)

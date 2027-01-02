@@ -290,14 +290,15 @@
 		unsafe_release = TRUE
 
 	var/deconstruct = FALSE
-	if(!(default_pry_open(tool) & ITEM_INTERACT_SUCCESS))
+	if(!(default_pry_open(user, tool) & ITEM_INTERACT_SUCCESS)) // @mod WAS: if(!(default_pry_open(tool) & ITEM_INTERACT_SUCCESS))
 		deconstruct = can_crowbar_deconstruct()
 
 	if(unsafe_release)
 		internal_connector.gas_connector.unsafe_pressure_release(user, internal_pressure)
 
-	tool.play_tool_sound(src, 50)
+	//tool.play_tool_sound(src, 50) // @mod REMOVAL
 	if(deconstruct)
+		tool.play_tool_sound(src, 50) // @mod ADDITION - Prying already plays its own
 		deconstruct(TRUE)
 	return ITEM_INTERACT_SUCCESS
 

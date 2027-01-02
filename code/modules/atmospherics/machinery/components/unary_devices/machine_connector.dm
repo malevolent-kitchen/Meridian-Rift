@@ -18,9 +18,13 @@
 	SSair.start_processing_machine(connected_machine)
 	register_with_machine()
 	gas_connector.set_init_directions()
-	gas_connector.atmos_init()
+	//gas_connector.atmos_init() // @mod REMOVAL
 	SSair.add_to_rebuild_queue(gas_connector)
 	RegisterSignal(gas_connector, COMSIG_QDELETING, PROC_REF(connector_deleted))
+	// @mod ADDITION START - Our neighbor has to know about us too. Loading maps connect everything once it is all in place
+	if(SSatoms.initialized != INITIALIZATION_INNEW_MAPLOAD)
+		reconnect_connector()
+	// @mod ADDITION END
 
 /datum/gas_machine_connector/Destroy()
 	connected_machine = null
@@ -96,7 +100,7 @@
 /datum/gas_machine_connector/proc/destroy_connected_machine()
 	SIGNAL_HANDLER
 
-	disconnect_connector()
+	//disconnect_connector() // @mod REMOVAL - The connector disconnects itself when deleted, and it can be gone before the machine is
 	SSair.stop_processing_machine(connected_machine)
 	unregister_from_machine()
 	qdel(src)
@@ -132,6 +136,8 @@
  * Handles air relocation to the pipe network/environment
  */
 /datum/gas_machine_connector/proc/relocate_airs(mob/user)
+	gas_connector.relocate_airs() // @mod ADDITION - It also knows what to do while our network is being rebuilt
+	/* // @mod REMOVAL START
 	var/turf/local_turf = get_turf(connected_machine)
 	var/datum/gas_mixture/inside_air = gas_connector.airs[1]
 	if(inside_air.total_moles() > 0)
@@ -145,3 +151,4 @@
 				local_turf.assume_air(inside_air)
 				return
 		parents_air.merge(inside_air)
+	*/ // @mod REMOVAL END

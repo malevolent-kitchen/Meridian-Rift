@@ -408,6 +408,10 @@
 	if(istype(reference, /obj/machinery/atmospherics/pipe))
 		var/obj/machinery/atmospherics/pipe/P = reference
 		P.destroy_network()
+	// @mod ADDITION START - A stacked pipe can point at us without us pointing back
+	if(!(reference in nodes))
+		return
+	// @mod ADDITION END
 	nodes[nodes.Find(reference)] = null
 	update_appearance()
 

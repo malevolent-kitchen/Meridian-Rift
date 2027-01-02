@@ -143,6 +143,7 @@
 	var/area/local_area = get_room_area()
 	if(local_area)
 		on = FALSE
+	update_current_power_usage() // @mod ADDITION - Otherwise our area keeps paying for us
 	QDEL_NULL(cell)
 	return ..()
 
@@ -232,6 +233,10 @@
 /obj/machinery/light/on_exit_area(datum/source, area/area_to_unregister)
 	..()
 	UnregisterSignal(area_to_unregister, COMSIG_AREA_FIRE_CHANGED)
+	// @mod ADDITION START - We are already standing in the new area, so this has to name the old one
+	area_to_unregister.removeStaticPower(static_power_used, AREA_USAGE_STATIC_LIGHT)
+	static_power_used = 0
+	// @mod ADDITION END
 
 /obj/machinery/light/proc/handle_fire(area/source, new_fire)
 	SIGNAL_HANDLER
