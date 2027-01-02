@@ -221,6 +221,10 @@ GLOBAL_LIST_INIT(typecache_holodeck_linked_floorcheck_ok, typecacheof(list(/turf
 
 	spawning_simulation = TRUE
 	active = (map_id != offline_program)
+	// @mod ADDITION START - Once a program runs again we forget the one that a shutdown saved, otherwise it comes back each time someone picks Offline
+	if(active)
+		last_program = null
+	// @mod ADDITION END
 	update_mode_power_usage(ACTIVE_POWER_USE, initial(active_power_usage))
 	program = map_id
 
