@@ -492,7 +492,7 @@ INITIALIZE_IMMEDIATE(/obj/item/organ)
 				"[organ_flags & ORGAN_UNREMOVABLE ? "Repair" : "Replace or clean"] surgically. Otherwise irreparable.", add_tooltips) // @mod WAS: "Replace or clean surgically. Otherwise irreparable.", add_tooltips)
 
 		return conditional_tooltip("[colored ? "<font color='#29b90f'>" : ""][shown_text] Irradiated[colored ? "</font>" : ""]", \
-			"Replace or clean surgically, or use specialty medication, such as [/datum/reagent/medicine/potass_iodide::name] or [/datum/reagent/medicine/pen_acid::name].", add_tooltips)
+			"[organ_flags & ORGAN_UNREMOVABLE ? "Supply [/datum/reagent/space_cleaner::name]" : "Replace or clean surgically"], or use specialty medication, such as [/datum/reagent/medicine/potass_iodide::name] or [/datum/reagent/medicine/pen_acid::name].", add_tooltips) // @mod WAS: "Replace or clean surgically, or use specialty medication, such as [/datum/reagent/medicine/potass_iodide::name] or [/datum/reagent/medicine/pen_acid::name].", add_tooltips)
 
 	var/tech_text = ""
 	if(owner.has_reagent(/datum/reagent/inverse/technetium))
